@@ -1,0 +1,4 @@
+# Bí mật cục bộ
+.env
+.env.*
+!.env.example
