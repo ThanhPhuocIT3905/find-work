@@ -6,3 +6,5 @@
 # AI Agent Skills & Lock file
 .agents/
 skills-lock.json
+
+.fake
