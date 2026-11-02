@@ -1,7 +1,17 @@
 server:
   port: 8080
 
+# Cấu hình Supabase Storage
+supabase:
+  url: https://iruomuoqayiqtwygswzx.supabase.co
+  key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlydW9tdW9xYXlpcXR3eWdzd3p4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5MjM5NjUwNywiZXhwIjoyMTA3OTcyNTA3fQ.faOCSTcPV8nbCyDxJnkf70GsFyS_T60BQ7kvje4q4HY
+  bucket: findwork-uploads
+
 spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
   application:
     name: find-work-backend
 
@@ -31,3 +41,5 @@ jwt:
 app:
   cors:
     allowed-origins: http://localhost:3000
+
+    
