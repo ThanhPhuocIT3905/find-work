@@ -7,11 +7,20 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.security.Principal;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ApplicationService {
     ApplicationResponse applyJob(ApplyJobRequest request, Principal principal);
-    Page<ApplicationResponse> getMyApplications(Principal principal, Pageable pageable);
-    Page<ApplicationResponse> getJobApplications(UUID jobId, Principal principal, Pageable pageable);
+
+    Page<ApplicationResponse> getMyApplications(Principal principal, ApplicationStatus status, Pageable pageable);
+
+    Optional<ApplicationResponse> getMyApplicationForJob(UUID jobId, Principal principal);
+
+    ApplicationResponse withdrawApplication(UUID applicationId, Principal principal);
+
+    Page<ApplicationResponse> getJobApplications(
+            UUID jobId, ApplicationStatus status, String keyword, Principal principal, Pageable pageable);
+
     ApplicationResponse updateApplicationStatus(UUID applicationId, ApplicationStatus newStatus, Principal principal);
 }

@@ -3,9 +3,12 @@ package com.jobportal.backend.service.impl;
 import com.jobportal.backend.dto.request.ApplyJobRequest;
 import com.jobportal.backend.dto.response.ApplicationResponse;
 import com.jobportal.backend.entity.*;
+import com.jobportal.backend.exception.ForbiddenOperationException;
+import com.jobportal.backend.exception.ResourceNotFoundException;
 import com.jobportal.backend.repository.ApplicationRepository;
 import com.jobportal.backend.repository.CompanyRepository;
 import com.jobportal.backend.repository.JobRepository;
+import com.jobportal.backend.repository.SeekerProfileRepository;
 import com.jobportal.backend.repository.UserRepository;
 import com.jobportal.backend.service.ApplicationService;
 import lombok.RequiredArgsConstructor;
@@ -13,18 +16,29 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.security.Principal;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class ApplicationServiceImpl implements ApplicationService {
 
+    private static final Set<ApplicationStatus> WITHDRAWABLE_STATUSES = Set.of(
+            ApplicationStatus.APPLIED,
+            ApplicationStatus.REVIEWING,
+            ApplicationStatus.SHORTLISTED
+    );
+
     private final ApplicationRepository applicationRepository;
     private final JobRepository jobRepository;
     private final UserRepository userRepository;
     private final CompanyRepository companyRepository;
+    private final SeekerProfileRepository seekerProfileRepository;
 
     @Override
     @Transactional
@@ -32,21 +46,41 @@ public class ApplicationServiceImpl implements ApplicationService {
         User candidate = getUser(principal);
 
         Job job = jobRepository.findById(request.jobId())
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tin tuyển dụng"));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tin tuyển dụng"));
+
+        if (job.getStatus() == JobStatus.ACTIVE
+                && job.getDeadline() != null
+                && job.getDeadline().isBefore(Instant.now())) {
+            job.setStatus(JobStatus.EXPIRED);
+            jobRepository.save(job);
+        }
 
         if (job.getStatus() != JobStatus.ACTIVE) {
             throw new IllegalArgumentException("Tin tuyển dụng này hiện không còn nhận hồ sơ ứng tuyển");
+        }
+
+        if (job.getDeadline() != null && job.getDeadline().isBefore(Instant.now())) {
+            throw new IllegalArgumentException("Tin tuyển dụng đã hết hạn nộp hồ sơ");
         }
 
         if (applicationRepository.existsByJobIdAndUserId(job.getId(), candidate.getId())) {
             throw new IllegalArgumentException("Bạn đã nộp hồ sơ ứng tuyển cho vị trí này rồi!");
         }
 
+        String resumeUrl = resolveResumeUrl(request.resumeUrl(), candidate);
+        String coverLetter = StringUtils.hasText(request.coverLetter())
+                ? request.coverLetter().trim()
+                : null;
+
+        if (coverLetter != null && coverLetter.length() > 5000) {
+            throw new IllegalArgumentException("Thư giới thiệu tối đa 5000 ký tự");
+        }
+
         Application application = Application.builder()
                 .job(job)
                 .user(candidate)
-                .resumeUrl(request.resumeUrl().trim())
-                .coverLetter(request.coverLetter())
+                .resumeUrl(resumeUrl)
+                .coverLetter(coverLetter)
                 .status(ApplicationStatus.APPLIED)
                 .build();
 
@@ -56,36 +90,75 @@ public class ApplicationServiceImpl implements ApplicationService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ApplicationResponse> getMyApplications(Principal principal, Pageable pageable) {
+    public Page<ApplicationResponse> getMyApplications(
+            Principal principal, ApplicationStatus status, Pageable pageable) {
         User candidate = getUser(principal);
-        return applicationRepository.findAllByUserId(candidate.getId(), pageable).map(ApplicationResponse::fromEntity);
+        return applicationRepository
+                .findByUserAndStatus(candidate.getId(), status, pageable)
+                .map(ApplicationResponse::fromEntity);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ApplicationResponse> getJobApplications(UUID jobId, Principal principal, Pageable pageable) {
-        Company recruiterCompany = getCompanyOfUser(principal);
-
-        Job job = jobRepository.findById(jobId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tin tuyển dụng"));
-
-        if (!job.getCompany().getId().equals(recruiterCompany.getId())) {
-            throw new IllegalArgumentException("Bạn không có quyền xem hồ sơ ứng tuyển của công ty khác!");
-        }
-
-        return applicationRepository.findAllByJobId(jobId, pageable).map(ApplicationResponse::fromEntity);
+    public Optional<ApplicationResponse> getMyApplicationForJob(UUID jobId, Principal principal) {
+        User candidate = getUser(principal);
+        return applicationRepository.findByJobIdAndUserId(jobId, candidate.getId())
+                .map(ApplicationResponse::fromEntity);
     }
 
     @Override
     @Transactional
-    public ApplicationResponse updateApplicationStatus(UUID applicationId, ApplicationStatus newStatus, Principal principal) {
-        Company recruiterCompany = getCompanyOfUser(principal);
-
+    public ApplicationResponse withdrawApplication(UUID applicationId, Principal principal) {
+        User candidate = getUser(principal);
         Application application = applicationRepository.findById(applicationId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy hồ sơ ứng tuyển"));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ ứng tuyển"));
+
+        if (!application.getUser().getId().equals(candidate.getId())) {
+            throw new ForbiddenOperationException("Bạn không có quyền rút hồ sơ ứng tuyển của người khác");
+        }
+
+        if (!WITHDRAWABLE_STATUSES.contains(application.getStatus())) {
+            throw new IllegalArgumentException(
+                    "Không thể rút hồ sơ khi nhà tuyển dụng đã đưa ra kết quả cuối cùng");
+        }
+
+        ApplicationResponse response = ApplicationResponse.fromEntity(application);
+        applicationRepository.delete(application);
+        return response;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ApplicationResponse> getJobApplications(
+            UUID jobId, ApplicationStatus status, String keyword, Principal principal, Pageable pageable) {
+        Company recruiterCompany = getCompanyOfUser(principal);
+        Job job = jobRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tin tuyển dụng"));
+
+        if (!job.getCompany().getId().equals(recruiterCompany.getId())) {
+            throw new ForbiddenOperationException("Bạn không có quyền xem hồ sơ ứng tuyển của công ty khác");
+        }
+
+        String normalizedKeyword = StringUtils.hasText(keyword) ? keyword.trim() : "";
+        return applicationRepository
+                .findByJobAndFilters(jobId, status, normalizedKeyword, pageable)
+                .map(ApplicationResponse::fromEntity);
+    }
+
+    @Override
+    @Transactional
+    public ApplicationResponse updateApplicationStatus(
+            UUID applicationId, ApplicationStatus newStatus, Principal principal) {
+        Company recruiterCompany = getCompanyOfUser(principal);
+        Application application = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ ứng tuyển"));
 
         if (!application.getJob().getCompany().getId().equals(recruiterCompany.getId())) {
-            throw new IllegalArgumentException("Bạn không có quyền cập nhật trạng thái hồ sơ của công ty khác!");
+            throw new ForbiddenOperationException("Bạn không có quyền cập nhật trạng thái hồ sơ của công ty khác");
+        }
+
+        if (newStatus == null) {
+            throw new IllegalArgumentException("Trạng thái hồ sơ không được để trống");
         }
 
         application.setStatus(newStatus);
@@ -93,9 +166,21 @@ public class ApplicationServiceImpl implements ApplicationService {
         return ApplicationResponse.fromEntity(updated);
     }
 
+    private String resolveResumeUrl(String requestedResumeUrl, User candidate) {
+        if (StringUtils.hasText(requestedResumeUrl)) {
+            return requestedResumeUrl.trim();
+        }
+        return seekerProfileRepository.findByUserId(candidate.getId())
+                .map(SeekerProfile::getResumeUrl)
+                .filter(StringUtils::hasText)
+                .map(String::trim)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Vui lòng tải lên CV hoặc cập nhật CV trong hồ sơ trước khi ứng tuyển"));
+    }
+
     private User getUser(Principal principal) {
         return userRepository.findByEmail(principal.getName())
-                .orElseThrow(() -> new IllegalArgumentException("Người dùng không tồn tại"));
+                .orElseThrow(() -> new ResourceNotFoundException("Người dùng không tồn tại"));
     }
 
     private Company getCompanyOfUser(Principal principal) {

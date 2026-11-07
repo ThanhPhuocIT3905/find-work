@@ -2,6 +2,7 @@ package com.jobportal.backend.controller;
 
 import com.jobportal.backend.dto.request.UpdateApplicationStatusRequest;
 import com.jobportal.backend.dto.response.ApplicationResponse;
+import com.jobportal.backend.entity.ApplicationStatus;
 import com.jobportal.backend.service.ApplicationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,10 +27,14 @@ public class RecruiterApplicationController {
     @GetMapping("/jobs/{jobId}/applications")
     public ResponseEntity<Page<ApplicationResponse>> getJobApplications(
             @PathVariable UUID jobId,
+            @RequestParam(required = false) ApplicationStatus status,
+            @RequestParam(required = false) String keyword,
             Principal principal,
             @PageableDefault(size = 10, sort = "appliedAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(applicationService.getJobApplications(jobId, principal, pageable));
+        return ResponseEntity.ok(
+                applicationService.getJobApplications(jobId, status, keyword, principal, pageable)
+        );
     }
 
     // Cập nhật trạng thái hồ sơ ứng viên (REVIEWING, SHORTLISTED, ACCEPTED, REJECTED)

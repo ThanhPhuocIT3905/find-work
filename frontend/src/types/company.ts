@@ -4,6 +4,8 @@ export interface CompanyRequest {
   website?: string;
   description?: string;
   location?: string;
+  industry?: string;
+  taxCode?: string;
 }
 
 export interface CompanyResponse {
@@ -13,5 +15,7 @@ export interface CompanyResponse {
   website?: string;
   description?: string;
   location?: string;
+  industry?: string;
+  taxCode?: string;
   createdAt: string;
 }

@@ -1,3 +1,5 @@
+import { JobStatus } from "@/types/job";
+
 export type ApplicationStatus =
   | "APPLIED"
   | "REVIEWING"
@@ -10,6 +12,9 @@ export interface Application {
   jobId: string;
   jobTitle: string;
   companyName: string;
+  companyLogoUrl?: string;
+  jobStatus?: JobStatus;
+  jobDeadline?: string;
   candidateId: string;
   candidateName: string;
   candidateEmail: string;
@@ -22,13 +27,13 @@ export interface Application {
 
 export interface ApplicationPageResponse {
   content: Application[];
-  totalElements: number;
-  totalPages: number;
-  size: number;
-  number: number;
-  first: boolean;
-  last: boolean;
-  empty: boolean;
+  totalElements?: number;
+  totalPages?: number;
+  size?: number;
+  number?: number;
+  first?: boolean;
+  last?: boolean;
+  empty?: boolean;
   page?: {
     totalElements: number;
     totalPages: number;

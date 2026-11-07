@@ -2,6 +2,7 @@ package com.jobportal.backend.dto.response;
 
 import com.jobportal.backend.entity.Application;
 import com.jobportal.backend.entity.ApplicationStatus;
+import com.jobportal.backend.entity.JobStatus;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -11,6 +12,9 @@ public record ApplicationResponse(
         UUID jobId,
         String jobTitle,
         String companyName,
+        String companyLogoUrl,
+        JobStatus jobStatus,
+        Instant jobDeadline,
         UUID candidateId,
         String candidateName,
         String candidateEmail,
@@ -26,6 +30,9 @@ public record ApplicationResponse(
                 app.getJob().getId(),
                 app.getJob().getTitle(),
                 app.getJob().getCompany().getName(),
+                app.getJob().getCompany().getLogoUrl(),
+                app.getJob().getStatus(),
+                app.getJob().getDeadline(),
                 app.getUser().getId(),
                 app.getUser().getFullName(),
                 app.getUser().getEmail(),

@@ -37,8 +37,29 @@ public class Job {
     @Column(columnDefinition = "TEXT")
     private String requirements;
 
+    @Column(columnDefinition = "TEXT")
+    private String benefits;
+
+    @Column(length = 50)
+    private String experience;
+
+    @Column(length = 50)
+    private String level;
+
+    @Column(length = 100)
+    private String education;
+
+    @Column
+    private Integer quantity;
+
+    @Column(name = "work_mode", length = 50)
+    private String workMode;
+
     @Column(length = 150)
     private String location;
+
+    @Column(length = 100)
+    private String category;
 
     @Column(name = "salary_min")
     private Integer salaryMin;

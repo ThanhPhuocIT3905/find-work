@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { AuthProvider } from "@/context/AuthContext";
@@ -6,9 +7,17 @@ import { Toaster } from "sonner";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 
+// Navbar đọc pathname và phiên đăng nhập ở runtime; cho phép route chờ dữ liệu
+// thay vì ép prerender toàn bộ layout.
+export const instant = false;
+
 export const metadata: Metadata = {
-  title: "Find Work - Nền tảng kết nối việc làm và tuyển dụng",
-  description: "Tìm kiếm cơ hội nghề nghiệp và kết nối với các doanh nghiệp hàng đầu.",
+  title: {
+    default: "FindWork - Việc làm, tuyển dụng & cẩm nang nghề nghiệp",
+    template: "%s | FindWork",
+  },
+  description:
+    "Tìm việc làm phù hợp, kết nối với nhà tuyển dụng hàng đầu và trau dồi kỹ năng nghề nghiệp trên FindWork.",
 };
 
 export default function RootLayout({
@@ -18,10 +27,19 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi">
-      <body className="min-h-screen bg-slate-50 text-slate-900 flex flex-col antialiased">
+      <body className="flex min-h-screen flex-col bg-canvas pb-[calc(49px+env(safe-area-inset-bottom))] text-ink antialiased lg:pb-0">
         <QueryProvider>
           <AuthProvider>
-            <Navbar />
+            <Suspense
+              fallback={
+                <div
+                  className="h-[58px] border-b border-line bg-white"
+                  aria-hidden
+                />
+              }
+            >
+              <Navbar />
+            </Suspense>
             <main className="flex-1">{children}</main>
             <Footer />
             <Toaster position="top-right" richColors />

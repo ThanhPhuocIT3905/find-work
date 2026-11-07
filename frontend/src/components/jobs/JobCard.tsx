@@ -1,119 +1,227 @@
+"use client";
+
 import Link from "next/link";
-import { Job } from "@/types/job";
-import { MapPin, DollarSign, Clock, Building2, Briefcase } from "lucide-react";
+import type { Job } from "@/types/job";
+import {
+  formatSalaryShort,
+  isJobOpen,
+  isNewJob,
+  timeAgo,
+  initials,
+} from "@/lib/format";
+import { useSavedJobs } from "@/lib/saved-jobs";
+import { toast } from "sonner";
+import { MapPin, Coins, Heart } from "lucide-react";
 
 interface JobCardProps {
   job: Job;
+  compact?: boolean;
+  /**
+   * `row` — thẻ ngang dùng cho danh sách dạng danh bạ.
+   * `box` — thẻ vuông gọn dùng cho lưới nhiều cột trên desktop.
+   */
+  variant?: "row" | "box";
 }
 
-export function JobCard({ job }: JobCardProps) {
-  // Format hiển thị mức lương
-  const formatSalary = () => {
-    if (job.isNegotiable || (!job.salaryMin && !job.salaryMax)) {
-      return "Thỏa thuận";
-    }
-    const formatNumber = (num?: number) => {
-      if (!num) return "";
-      return num >= 1000000 ? `${num / 1000000} tr` : num.toLocaleString("vi-VN");
-    };
-
-    if (job.salaryMin && job.salaryMax) {
-      return `${formatNumber(job.salaryMin)} - ${formatNumber(job.salaryMax)} ${job.currency || "VND"}`;
-    }
-    if (job.salaryMin) return `Từ ${formatNumber(job.salaryMin)} ${job.currency || "VND"}`;
-    return `Lên đến ${formatNumber(job.salaryMax)} ${job.currency || "VND"}`;
-  };
-
-  const getJobTypeLabel = (type: string) => {
-    switch (type) {
-      case "FULL_TIME": return "Toàn thời gian";
-      case "PART_TIME": return "Bán thời gian";
-      case "REMOTE": return "Làm việc từ xa";
-      case "HYBRID": return "Linh hoạt (Hybrid)";
-      case "INTERNSHIP": return "Thực tập sinh";
-      default: return type;
-    }
-  };
-
+/**
+ * Thẻ việc làm dùng chung cho toàn hệ thống.
+ * - `row`: logo trái, nội dung phải, phù hợp danh sách 1 cột.
+ * - `box`: bố cục gọn trong lưới 2–3 cột, nhấn vào logo + tiêu đề + chip lương/địa điểm.
+ */
+export function JobCard({ job, compact = false, variant = "row" }: JobCardProps) {
   const companyName = job.company?.name || "Doanh nghiệp tuyển dụng";
+  const open = isJobOpen(job);
+  const { isSaved, toggle } = useSavedJobs();
+  const saved = isSaved(job.id);
+  const isNew = isNewJob(job.createdAt);
+  const hot = isNew && open;
 
-  return (
-    <div className="bg-white rounded-2xl p-5 border border-slate-200/90 hover:border-blue-500 hover:shadow-lg transition-all duration-200 flex flex-col justify-between group">
-      <div>
-        {/* Header thẻ: Logo & Tiêu đề */}
-        <div className="flex items-start gap-3.5">
-          <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0 overflow-hidden text-blue-600 font-bold">
+  const handleToggleSaved = () => {
+    const nowSaved = toggle(job);
+    toast.success(
+      nowSaved ? "Đã lưu tin tuyển dụng." : "Đã bỏ lưu tin tuyển dụng.",
+    );
+  };
+
+  if (variant === "box") {
+    return (
+      <article className="cl-card cl-card-hover group relative flex flex-col p-4">
+        <div className="flex items-start gap-3">
+          <Link
+            href={`/jobs/${job.id}`}
+            className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-1.5"
+            aria-hidden
+            tabIndex={-1}
+          >
             {job.company?.logoUrl ? (
-              <img src={job.company.logoUrl} alt={companyName} className="w-full h-full object-cover" />
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={job.company.logoUrl}
+                alt={companyName}
+                className="h-full w-full object-contain"
+                loading="lazy"
+              />
             ) : (
-              <Building2 className="w-6 h-6 text-blue-500" />
+              <span className="flex h-full w-full items-center justify-center rounded-lg bg-sky text-sm font-bold text-brand">
+                {initials(companyName)}
+              </span>
             )}
-          </div>
+          </Link>
 
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 flex-1">
             <Link
               href={`/jobs/${job.id}`}
-              className="text-base font-bold text-slate-900 group-hover:text-blue-600 line-clamp-1 transition-colors"
+              className="line-clamp-2 text-[15px] font-semibold leading-6 text-ink transition-colors group-hover:text-brand"
+              title={job.title}
             >
               {job.title}
             </Link>
-            <p className="text-xs text-slate-500 line-clamp-1 mt-1 font-medium">{companyName}</p>
-          </div>
-        </div>
-
-        {/* Thông tin nhanh: Lương, Địa điểm, Loại hình */}
-        <div className="mt-4 flex flex-wrap gap-y-2 gap-x-4 text-xs text-slate-600">
-          <div className="flex items-center gap-1 text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-md">
-            <DollarSign className="w-3.5 h-3.5" />
-            <span>{formatSalary()}</span>
-          </div>
-          <div className="flex items-center gap-1 font-medium text-slate-500">
-            <MapPin className="w-3.5 h-3.5 text-slate-400" />
-            <span>{job.location || "Toàn quốc"}</span>
-          </div>
-          <div className="flex items-center gap-1 font-medium text-slate-500">
-            <Briefcase className="w-3.5 h-3.5 text-slate-400" />
-            <span>{getJobTypeLabel(job.jobType)}</span>
-          </div>
-        </div>
-
-        {/* Danh sách Tags Kỹ năng */}
-        {job.skills && job.skills.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {job.skills.slice(0, 4).map((skill, index) => (
-              <span
-                key={index}
-                className="px-2 py-0.5 bg-slate-100 text-slate-600 text-xs rounded-md font-medium"
+            {job.company?.id ? (
+              <Link
+                href={`/companies/${job.company.id}`}
+                className="mt-1 line-clamp-1 text-xs text-muted transition hover:text-brand"
+                title={companyName}
               >
-                {skill}
-              </span>
-            ))}
-            {job.skills.length > 4 && (
-              <span className="px-1.5 py-0.5 text-slate-400 text-xs font-medium">
-                +{job.skills.length - 4}
-              </span>
+                {companyName}
+              </Link>
+            ) : (
+              <p className="mt-1 line-clamp-1 text-xs text-muted">{companyName}</p>
             )}
           </div>
-        )}
-      </div>
-
-      {/* Footer: Hạn nộp & Nút Xem chi tiết */}
-      <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-        <div className="flex items-center gap-1">
-          <Clock className="w-3.5 h-3.5" />
-          <span>
-            {job.deadline
-              ? `Hạn: ${new Date(job.deadline).toLocaleDateString("vi-VN")}`
-              : "Tuyển liên tục"}
-          </span>
         </div>
-        <Link
-          href={`/jobs/${job.id}`}
-          className="text-blue-600 font-semibold hover:underline text-xs"
-        >
-          Ứng tuyển &rarr;
-        </Link>
+
+        <div className="mt-auto flex items-end justify-between gap-2 pt-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-ink-soft">
+              <Coins className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+              <span className="line-clamp-1">{formatSalaryShort(job)}</span>
+            </span>
+            <span className="flex min-w-0 items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-muted">
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <span className="line-clamp-1">
+                {job.location || "Toàn quốc"}
+              </span>
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleToggleSaved}
+            aria-label={saved ? "Bỏ lưu tin tuyển dụng" : "Lưu tin tuyển dụng"}
+            aria-pressed={saved}
+            title={saved ? "Bỏ lưu tin" : "Lưu tin để xem sau"}
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition ${
+              saved
+                ? "border-danger/30 bg-rose-50 text-danger"
+                : "border-brand/30 text-brand hover:border-brand hover:bg-sky"
+            }`}
+          >
+            <Heart className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
+          </button>
+        </div>
+      </article>
+    );
+  }
+
+  return (
+    <article className="cl-card cl-card-hover group relative flex gap-3 p-4 sm:gap-4 sm:p-5">
+      {hot && !compact && (
+        <span className="cl-badge-hot absolute left-0 top-0 z-10 rounded-br-lg rounded-tl-[12px]">
+          HOT JOB
+        </span>
+      )}
+
+      {/* Logo công ty */}
+      <Link
+        href={`/jobs/${job.id}`}
+        className="mt-3 flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-1.5 sm:mt-0 sm:h-[84px] sm:w-[84px]"
+        aria-hidden
+        tabIndex={-1}
+      >
+        {job.company?.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={job.company.logoUrl}
+            alt={companyName}
+            className="h-full w-full object-contain"
+            loading="lazy"
+          />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center rounded-lg bg-sky text-sm font-bold text-brand">
+            {initials(companyName)}
+          </span>
+        )}
+      </Link>
+
+      {/* Nội dung */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <Link
+              href={`/jobs/${job.id}`}
+              className="line-clamp-2 text-[15px] font-semibold leading-6 text-ink transition-colors group-hover:text-brand sm:text-base"
+              title={job.title}
+            >
+              {job.title}
+            </Link>
+            {job.company?.id ? (
+              <Link
+                href={`/companies/${job.company.id}`}
+                className="mt-0.5 line-clamp-1 text-xs text-muted transition hover:text-brand"
+              >
+                {companyName}
+              </Link>
+            ) : (
+              <p className="mt-0.5 line-clamp-1 text-xs text-muted">
+                {companyName}
+              </p>
+            )}
+          </div>
+          {!open && (
+            <span className="shrink-0 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-danger">
+              Đã đóng
+            </span>
+          )}
+        </div>
+
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+          <span className="flex items-center gap-1">
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            <span className="line-clamp-1">{job.location || "Toàn quốc"}</span>
+          </span>
+          <span className="text-line">|</span>
+          <span>{timeAgo(job.createdAt) || "Mới đăng"}</span>
+          {!compact && job.category && (
+            <>
+              <span className="hidden text-line sm:inline">|</span>
+              <span className="hidden line-clamp-1 text-brand sm:inline">
+                {job.category}
+              </span>
+            </>
+          )}
+        </div>
+
+        <div className="mt-auto flex items-end justify-between gap-2 pt-2">
+          <p className="flex items-center gap-1.5 text-sm font-bold text-ink">
+            <Coins className="h-4 w-4 shrink-0 text-amber-500" />
+            <span className="line-clamp-2">{formatSalaryShort(job)}</span>
+          </p>
+          <button
+            type="button"
+            onClick={handleToggleSaved}
+            aria-label={saved ? "Bỏ lưu tin tuyển dụng" : "Lưu tin tuyển dụng"}
+            aria-pressed={saved}
+            title={saved ? "Bỏ lưu tin" : "Lưu tin để xem sau"}
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
+              saved
+                ? "border-danger bg-rose-50 text-danger"
+                : "border-line text-muted hover:border-brand/40 hover:bg-sky hover:text-brand"
+            }`}
+          >
+            <Heart className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
+          </button>
+        </div>
       </div>
-    </div>
+    </article>
   );
 }

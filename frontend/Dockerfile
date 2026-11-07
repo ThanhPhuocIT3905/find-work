@@ -18,6 +18,10 @@ COPY . .
 # Tắt Telemetry của Next.js khi build
 ENV NEXT_TELEMETRY_DISABLED 1
 
+# NEXT_PUBLIC_* được nhúng vào bundle tại BUILD TIME, phải truyền qua build arg
+ARG NEXT_PUBLIC_API_URL=http://localhost:8080/api
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+
 RUN npm run build
 
 # 4. Production image

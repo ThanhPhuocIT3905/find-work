@@ -7,5 +7,8 @@ public record AdminDashboardStats(
         long totalCompanies,
         long totalJobs,
         long totalActiveJobs,
-        long totalApplications
+        long totalClosedJobs,
+        long totalApplications,
+        long totalPendingApplications,
+        long totalBannedUsers
 ) {}

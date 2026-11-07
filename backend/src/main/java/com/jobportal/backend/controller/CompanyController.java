@@ -1,10 +1,13 @@
 package com.jobportal.backend.controller;
 
 import com.jobportal.backend.dto.request.CompanyRequest;
+import com.jobportal.backend.dto.response.CompanyPublicResponse;
 import com.jobportal.backend.dto.response.CompanyResponse;
 import com.jobportal.backend.service.CompanyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,6 +34,15 @@ public class CompanyController {
     @GetMapping("/recruiter/company")
     public ResponseEntity<CompanyResponse> getMyCompany(Principal principal) {
         return ResponseEntity.ok(companyService.getMyCompany(principal));
+    }
+
+    // Public danh sách công ty (tìm kiếm + phân trang)
+    @GetMapping("/public/companies")
+    public ResponseEntity<Page<CompanyPublicResponse>> getPublicCompanies(
+            @RequestParam(required = false) String keyword,
+            Pageable pageable
+    ) {
+        return ResponseEntity.ok(companyService.getPublicCompanies(keyword, pageable));
     }
 
     // Public xem thông tin công ty bất kỳ

@@ -40,6 +40,12 @@ public class Company {
     @Column(length = 150)
     private String location;
 
+    @Column(length = 150)
+    private String industry;
+
+    @Column(name = "tax_code", length = 50)
+    private String taxCode;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private Instant createdAt;

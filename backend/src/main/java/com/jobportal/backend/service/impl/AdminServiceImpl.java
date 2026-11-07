@@ -2,6 +2,7 @@ package com.jobportal.backend.service.impl;
 
 import com.jobportal.backend.dto.response.*;
 import com.jobportal.backend.entity.*;
+import com.jobportal.backend.exception.ResourceNotFoundException;
 import com.jobportal.backend.repository.*;
 import com.jobportal.backend.service.AdminService;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.UUID;
 
@@ -25,15 +27,18 @@ public class AdminServiceImpl implements AdminService {
     @Transactional(readOnly = true)
     public AdminDashboardStats getDashboardStats() {
         long totalUsers = userRepository.count();
-        long totalCandidates = userRepository.findAll().stream()
-                .filter(u -> u.getRole() == Role.ROLE_CANDIDATE).count();
-        long totalRecruiters = userRepository.findAll().stream()
-                .filter(u -> u.getRole() == Role.ROLE_RECRUITER).count();
+        long totalCandidates = userRepository.countByRole(Role.ROLE_CANDIDATE);
+        long totalRecruiters = userRepository.countByRole(Role.ROLE_RECRUITER);
         long totalCompanies = companyRepository.count();
         long totalJobs = jobRepository.count();
-        long totalActiveJobs = jobRepository.findAll().stream()
-                .filter(j -> j.getStatus() == JobStatus.ACTIVE).count();
+        long totalActiveJobs = jobRepository.countByStatus(JobStatus.ACTIVE);
+        long totalClosedJobs = jobRepository.countByStatus(JobStatus.CLOSED)
+                + jobRepository.countByStatus(JobStatus.EXPIRED);
         long totalApplications = applicationRepository.count();
+        long totalPendingApplications = applicationRepository.countByStatus(ApplicationStatus.APPLIED)
+                + applicationRepository.countByStatus(ApplicationStatus.REVIEWING)
+                + applicationRepository.countByStatus(ApplicationStatus.SHORTLISTED);
+        long totalBannedUsers = userRepository.countByStatus(UserStatus.BANNED);
 
         return new AdminDashboardStats(
                 totalUsers,
@@ -42,14 +47,72 @@ public class AdminServiceImpl implements AdminService {
                 totalCompanies,
                 totalJobs,
                 totalActiveJobs,
-                totalApplications
+                totalClosedJobs,
+                totalApplications,
+                totalPendingApplications,
+                totalBannedUsers
         );
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<UserResponse> getAllUsers(Pageable pageable) {
-        return userRepository.findAll(pageable).map(user -> UserResponse.builder()
+    public Page<UserResponse> getAllUsers(
+            String keyword, Role role, UserStatus status, Pageable pageable) {
+        String normalizedKeyword = StringUtils.hasText(keyword) ? keyword.trim() : "";
+        return userRepository.searchUsers(normalizedKeyword, role, status, pageable)
+                .map(this::mapUser);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse updateUserStatus(UUID userId, UserStatus status) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng"));
+
+        if (user.getRole() == Role.ROLE_ADMIN) {
+            throw new IllegalArgumentException("Không thể thay đổi trạng thái của tài khoản Admin");
+        }
+        if (status == null) {
+            throw new IllegalArgumentException("Trạng thái người dùng không được để trống");
+        }
+
+        user.setStatus(status);
+        return mapUser(userRepository.save(user));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<CompanyResponse> getAllCompanies(String keyword, Pageable pageable) {
+        String normalizedKeyword = StringUtils.hasText(keyword) ? keyword.trim() : "";
+        return companyRepository.searchCompanies(normalizedKeyword, pageable)
+                .map(CompanyResponse::fromEntity);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<JobResponse> getAllJobs(String keyword, JobStatus status, Pageable pageable) {
+        String normalizedKeyword = StringUtils.hasText(keyword) ? keyword.trim() : "";
+        return jobRepository.searchAdminJobs(normalizedKeyword, status, pageable)
+                .map(job -> JobResponse.fromEntity(job, applicationRepository.countByJobId(job.getId())));
+    }
+
+    @Override
+    @Transactional
+    public JobResponse updateJobStatus(UUID jobId, JobStatus status) {
+        Job job = jobRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tin tuyển dụng"));
+
+        if (status == null) {
+            throw new IllegalArgumentException("Trạng thái tin tuyển dụng không được để trống");
+        }
+
+        job.setStatus(status);
+        Job saved = jobRepository.save(job);
+        return JobResponse.fromEntity(saved, applicationRepository.countByJobId(saved.getId()));
+    }
+
+    private UserResponse mapUser(User user) {
+        return UserResponse.builder()
                 .id(user.getId())
                 .email(user.getEmail())
                 .fullName(user.getFullName())
@@ -57,53 +120,7 @@ public class AdminServiceImpl implements AdminService {
                 .avatarUrl(user.getAvatarUrl())
                 .role(user.getRole())
                 .status(user.getStatus())
-                .build());
-    }
-
-    @Override
-    @Transactional
-    public UserResponse updateUserStatus(UUID userId, UserStatus status) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy người dùng"));
-
-        if (user.getRole() == Role.ROLE_ADMIN) {
-            throw new IllegalArgumentException("Không thể thay đổi trạng thái của tài khoản Admin");
-        }
-
-        user.setStatus(status);
-        User saved = userRepository.save(user);
-
-        return UserResponse.builder()
-                .id(saved.getId())
-                .email(saved.getEmail())
-                .fullName(saved.getFullName())
-                .phone(saved.getPhone())
-                .avatarUrl(saved.getAvatarUrl())
-                .role(saved.getRole())
-                .status(saved.getStatus())
+                .createdAt(user.getCreatedAt())
                 .build();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Page<CompanyResponse> getAllCompanies(Pageable pageable) {
-        return companyRepository.findAll(pageable).map(CompanyResponse::fromEntity);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Page<JobResponse> getAllJobs(Pageable pageable) {
-        return jobRepository.findAll(pageable).map(JobResponse::fromEntity);
-    }
-
-    @Override
-    @Transactional
-    public JobResponse updateJobStatus(UUID jobId, JobStatus status) {
-        Job job = jobRepository.findById(jobId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tin tuyển dụng"));
-
-        job.setStatus(status);
-        Job saved = jobRepository.save(job);
-        return JobResponse.fromEntity(saved);
     }
 }

@@ -5,6 +5,7 @@ import com.jobportal.backend.entity.UserStatus;
 import lombok.Builder;
 import lombok.Data;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Data
@@ -17,4 +18,5 @@ public class UserResponse {
     private String avatarUrl;
     private Role role;
     private UserStatus status;
+    private Instant createdAt;
 }

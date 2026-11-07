@@ -3,6 +3,8 @@ package com.jobportal.backend.controller;
 import com.jobportal.backend.dto.request.UpdateUserStatusRequest;
 import com.jobportal.backend.dto.response.*;
 import com.jobportal.backend.entity.JobStatus;
+import com.jobportal.backend.entity.Role;
+import com.jobportal.backend.entity.UserStatus;
 import com.jobportal.backend.service.AdminService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,12 +30,15 @@ public class AdminController {
         return ResponseEntity.ok(adminService.getDashboardStats());
     }
 
-    // 2. Danh sách tất cả người dùng
+    // 2. Danh sách tất cả người dùng (tìm kiếm + lọc)
     @GetMapping("/users")
     public ResponseEntity<Page<UserResponse>> getAllUsers(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Role role,
+            @RequestParam(required = false) UserStatus status,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(adminService.getAllUsers(pageable));
+        return ResponseEntity.ok(adminService.getAllUsers(keyword, role, status, pageable));
     }
 
     // 3. Khóa hoặc Mở khóa tài khoản người dùng (ACTIVE / BANNED)
@@ -45,20 +50,23 @@ public class AdminController {
         return ResponseEntity.ok(adminService.updateUserStatus(id, request.status()));
     }
 
-    // 4. Danh sách tất cả công ty
+    // 4. Danh sách tất cả công ty (tìm kiếm)
     @GetMapping("/companies")
     public ResponseEntity<Page<CompanyResponse>> getAllCompanies(
+            @RequestParam(required = false) String keyword,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(adminService.getAllCompanies(pageable));
+        return ResponseEntity.ok(adminService.getAllCompanies(keyword, pageable));
     }
 
-    // 5. Danh sách tất cả tin tuyển dụng
+    // 5. Danh sách tất cả tin tuyển dụng (tìm kiếm + lọc trạng thái)
     @GetMapping("/jobs")
     public ResponseEntity<Page<JobResponse>> getAllJobs(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) JobStatus status,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(adminService.getAllJobs(pageable));
+        return ResponseEntity.ok(adminService.getAllJobs(keyword, status, pageable));
     }
 
     // 6. Ẩn hoặc đóng tin tuyển dụng vi phạm

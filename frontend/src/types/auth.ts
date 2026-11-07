@@ -9,6 +9,7 @@ export interface User {
   avatarUrl?: string;
   role: Role;
   status: UserStatus;
+  createdAt?: string;
 }
 
 export interface AuthResponse {

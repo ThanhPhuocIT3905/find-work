@@ -14,7 +14,14 @@ public record JobResponse(
         String title,
         String description,
         String requirements,
+        String benefits,
+        String experience,
+        String level,
+        String education,
+        Integer quantity,
+        String workMode,
         String location,
+        String category,
         Integer salaryMin,
         Integer salaryMax,
         Boolean isNegotiable,
@@ -23,16 +30,31 @@ public record JobResponse(
         JobStatus status,
         List<String> skills,
         Instant deadline,
-        Instant createdAt
+        Instant createdAt,
+        Instant updatedAt,
+        Long applicationCount,
+        Boolean isExpired
 ) {
     public static JobResponse fromEntity(Job job) {
+        return fromEntity(job, null);
+    }
+
+    public static JobResponse fromEntity(Job job, Long applicationCount) {
+        boolean expired = job.getDeadline() != null && job.getDeadline().isBefore(Instant.now());
         return new JobResponse(
                 job.getId(),
                 CompanyResponse.fromEntity(job.getCompany()),
                 job.getTitle(),
                 job.getDescription(),
                 job.getRequirements(),
+                job.getBenefits(),
+                job.getExperience(),
+                job.getLevel(),
+                job.getEducation(),
+                job.getQuantity(),
+                job.getWorkMode(),
                 job.getLocation(),
+                job.getCategory(),
                 job.getSalaryMin(),
                 job.getSalaryMax(),
                 job.getIsNegotiable(),
@@ -41,7 +63,10 @@ public record JobResponse(
                 job.getStatus(),
                 job.getSkills(),
                 job.getDeadline(),
-                job.getCreatedAt()
+                job.getCreatedAt(),
+                job.getUpdatedAt(),
+                applicationCount,
+                expired
         );
     }
 }

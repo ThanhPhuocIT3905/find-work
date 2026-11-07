@@ -2,10 +2,13 @@ import axios from "axios";
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api",
-  headers: {
-    "Content-Type": "application/json",
-  },
+  // Không đặt Content-Type mặc định: axios tự chọn application/json cho object
+  // và multipart/form-data (kèm boundary) cho FormData khi upload file.
+  timeout: 20000,
 });
+
+// Các khu vực bắt buộc đăng nhập — chỉ chuyển hướng khi đang ở trong đó
+const PROTECTED_PREFIXES = ["/candidate", "/recruiter", "/admin", "/storage"];
 
 // Interceptor: Tự động đính kèm token từ localStorage vào Header
 api.interceptors.request.use(
@@ -16,27 +19,46 @@ api.interceptors.request.use(
         config.headers.Authorization = `Bearer ${token}`;
       }
     }
+    // Các tác vụ AI có thể mất 20-60 giây (model suy luận), cần thời gian chờ dài hơn.
+    if (
+      config.url?.includes("/cv/ai/") &&
+      config.method?.toLowerCase() !== "get"
+    ) {
+      config.timeout = 120000;
+    }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 // Interceptor: Bắt lỗi 401 Unauthorized (Token hết hạn/không hợp lệ)
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("findwork_token");
-        localStorage.removeItem("findwork_user");
-        // Nếu không phải đang ở trang login thì chuyển hướng về login
-        if (!window.location.pathname.startsWith("/login")) {
-          window.location.href = "/login";
-        }
+    if (error.response?.status === 401 && typeof window !== "undefined") {
+      const requestUrl: string = error.config?.url ?? "";
+      const isSessionProbe = requestUrl.includes("/auth/me");
+
+      localStorage.removeItem("findwork_token");
+      localStorage.removeItem("findwork_user");
+      window.dispatchEvent(new Event("findwork:unauthorized"));
+
+      const pathname = window.location.pathname;
+      const onProtectedPage = PROTECTED_PREFIXES.some((prefix) =>
+        pathname.startsWith(prefix),
+      );
+
+      // Chỉ chuyển hướng khi đang ở trang bảo vệ, tránh đá người dùng khỏi trang công khai
+      if (!isSessionProbe && onProtectedPage) {
+        const redirect = encodeURIComponent(pathname + window.location.search);
+        // Interceptor axios chạy ngoài React nên dùng điều hướng cứng để đảm bảo
+        // toàn bộ state đăng nhập được xóa sạch trước khi chuyển trang.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.href = `/login?redirect=${redirect}`;
       }
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 export default api;

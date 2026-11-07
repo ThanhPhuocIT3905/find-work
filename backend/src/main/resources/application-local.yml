@@ -9,3 +9,8 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+
+# Cho phép cả cổng 3001 khi 3000 đã bị tiến trình khác chiếm
+app:
+  cors:
+    allowed-origins: http://localhost:3000,http://localhost:3001

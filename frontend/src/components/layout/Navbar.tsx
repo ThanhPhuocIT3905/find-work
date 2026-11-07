@@ -1,97 +1,520 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { Briefcase, Building2, LogOut, User as UserIcon, ShieldAlert } from "lucide-react";
+import { initials } from "@/lib/format";
+import { useSavedJobs } from "@/lib/saved-jobs";
+import { useMounted } from "@/lib/use-mounted";
+import { cn } from "@/lib/utils";
+import { MobileNav } from "@/components/layout/MobileNav";
+import {
+  Briefcase,
+  LogOut,
+  User as UserIcon,
+  ShieldAlert,
+  Menu,
+  X,
+  FileText,
+  Building2,
+  LayoutDashboard,
+  ChevronDown,
+  Plus,
+  Bookmark,
+  Search,
+  Mail,
+} from "lucide-react";
+
+const NAV_ITEMS = [
+  { href: "/jobs", label: "Việc làm" },
+  { href: "/companies", label: "Công ty" },
+  { href: "/cv", label: "Tạo CV" },
+  { href: "/tools", label: "Công cụ" },
+  { href: "/career-guide", label: "Cẩm nang" },
+];
+
+function roleLabel(role?: string) {
+  if (role === "ROLE_RECRUITER") return "Nhà tuyển dụng";
+  if (role === "ROLE_ADMIN") return "Quản trị viên";
+  return "Ứng viên";
+}
 
 export function Navbar() {
-  const { user, logout } = useAuth();
+  const { user, logout, isLoading } = useAuth();
+  const { saved } = useSavedJobs();
+  const pathname = usePathname();
+  const router = useRouter();
+  const mounted = useMounted();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const closeMenus = () => {
+    setMobileOpen(false);
+    setMenuOpen(false);
+  };
+
+  useEffect(() => {
+    const handleClick = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  const isActive = (href: string) => {
+    if (href === "/jobs")
+      return pathname === "/jobs" || pathname.startsWith("/jobs/");
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  const submitSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    const keyword = searchRef.current?.value.trim() ?? "";
+    if (keyword) params.append("keyword", keyword);
+    closeMenus();
+    router.push(`/jobs${params.toString() ? `?${params.toString()}` : ""}`);
+  };
+
+  const handleLogout = () => {
+    closeMenus();
+    logout();
+  };
+
+  const employerHref =
+    mounted && user?.role === "ROLE_RECRUITER"
+      ? "/recruiter/jobs"
+      : "/register?role=recruiter";
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 font-bold text-xl text-blue-600">
-          <Briefcase className="w-6 h-6" />
-          <span>FindWork</span>
-        </Link>
+    <>
+      <header className="sticky top-0 z-[1040] h-[58px] w-full border-b border-line bg-white/90 backdrop-blur-md">
+        <nav
+          aria-label="Điều hướng chính"
+          className="cl-wide flex h-full items-center gap-3"
+        >
+          {/* Hamburger mobile */}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="-ml-2 shrink-0 rounded-lg p-2 text-brand xl:hidden"
+            aria-label="Mở menu"
+          >
+            <Menu className="h-6 w-6" />
+          </button>
 
-        {/* Menu Điều hướng theo Vai trò */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-          <Link href="/jobs" className="hover:text-blue-600 transition-colors">
-            Tìm việc làm
+          {/* Logo */}
+          <Link
+            href="/"
+            onClick={closeMenus}
+            className="flex shrink-0 items-center gap-2"
+            aria-label="FindWork"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white shadow-[0_4px_12px_rgba(8,102,217,0.28)]">
+              <Briefcase className="h-5 w-5" />
+            </span>
+            <span className="hidden text-[21px] font-extrabold tracking-tight text-ink sm:block">
+              Find<span className="text-brand">Work</span>
+            </span>
           </Link>
 
-          {/* Dành cho Candidate */}
-          {user?.role === "ROLE_CANDIDATE" && (
-            <>
-              <Link href="/candidate/profile" className="hover:text-blue-600 transition-colors">
-                Hồ sơ CV
-              </Link>
-              <Link href="/candidate/applications" className="hover:text-blue-600 transition-colors">
-                Việc đã nộp
-              </Link>
-            </>
-          )}
-
-          {/* Dành cho Recruiter */}
-          {user?.role === "ROLE_RECRUITER" && (
-            <>
-              <Link href="/recruiter/company" className="hover:text-blue-600 transition-colors">
-                Công ty của tôi
-              </Link>
-              <Link href="/recruiter/jobs" className="hover:text-blue-600 transition-colors">
-                Quản lý tuyển dụng
-              </Link>
-            </>
-          )}
-
-          {/* Dành cho Admin */}
-          {user?.role === "ROLE_ADMIN" && (
-            <Link href="/admin/dashboard" className="text-amber-600 font-semibold flex items-center gap-1">
-              <ShieldAlert className="w-4 h-4" />
-              Admin Portal
-            </Link>
-          )}
-        </nav>
-
-        {/* Khu vực Đăng nhập / User Profile */}
-        <div className="flex items-center gap-3">
-          {user ? (
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-full text-sm">
-                <UserIcon className="w-4 h-4 text-slate-500" />
-                <span className="font-medium text-slate-700">{user.fullName}</span>
-                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-semibold">
-                  {user.role === "ROLE_RECRUITER" ? "Tuyển dụng" : user.role === "ROLE_ADMIN" ? "Admin" : "Ứng viên"}
-                </span>
-              </div>
-              <button
-                onClick={logout}
-                className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                title="Đăng xuất"
+          {/* Tìm kiếm desktop
+          <form
+            role="search"
+            onSubmit={submitSearch}
+            className="ml-1 hidden min-w-0 flex-1 items-center gap-2 md:flex lg:max-w-[620px]"
+          >
+            <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-white px-3 transition focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/10">
+              <Search className="h-[18px] w-[18px] shrink-0 text-brand" />
+              <input
+                ref={keywordRef}
+                type="search"
+                placeholder="Nhập tên vị trí, công ty, từ khoá"
+                aria-label="Từ khóa tìm việc"
+                className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+              />
+            </label>
+            <div className="relative hidden shrink-0 lg:block">
+              <MapPin className="pointer-events-none absolute left-2.5 top-1/2 h-[16px] w-[16px] -translate-y-1/2 text-ink-soft" />
+              <select
+                value={location}
+                onChange={(event) => setLocation(event.target.value)}
+                aria-label="Địa điểm"
+                className="h-10 w-[150px] appearance-none rounded-xl border border-line bg-white pl-8 pr-7 text-sm text-ink-soft outline-none focus:border-brand"
               >
-                <LogOut className="w-5 h-5" />
+                {LOCATIONS.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
+            </div>
+            <button
+              type="submit"
+              className="hidden h-10 shrink-0 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-strong sm:inline-flex"
+            >
+              Tìm kiếm
+            </button>
+          </form> */}
+
+          {/* Điều hướng desktop */}
+          <div className="ml-auto hidden items-center gap-1 xl:flex">
+            {NAV_ITEMS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "rounded-lg px-3 py-2 text-sm font-semibold transition",
+                  isActive(item.href)
+                    ? "bg-sky text-brand-strong"
+                    : "text-ink-soft hover:bg-slate-100 hover:text-ink",
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+
+          {/* Khu vực tài khoản */}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:ml-2">
+            <Link
+              href="/contact"
+              aria-label="Liên hệ"
+              className="hidden rounded-lg p-2 text-ink-soft transition hover:bg-slate-100 hover:text-brand lg:block"
+            >
+              <Mail className="h-5 w-5" />
+            </Link>
+
+            <Link
+              href={employerHref}
+              className="hidden rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand lg:block"
+            >
+              Nhà tuyển dụng
+            </Link>
+
+            {!mounted || isLoading ? (
+              <div className="h-9 w-24 animate-pulse rounded-full bg-sky" />
+            ) : user ? (
+              <>
+                {user.role === "ROLE_RECRUITER" && (
+                  <Link
+                    href="/recruiter/jobs/create"
+                    className="hidden items-center gap-1 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(8,102,217,0.2)] transition hover:bg-brand-strong sm:flex"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Đăng tin
+                  </Link>
+                )}
+
+                <div className="relative" ref={menuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setMenuOpen((open) => !open)}
+                    className="flex items-center gap-2 rounded-full border border-line bg-white py-0.5 pl-0.5 pr-2 transition hover:border-slate-300 hover:bg-slate-50"
+                    aria-haspopup="menu"
+                    aria-expanded={menuOpen}
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-brand text-xs font-bold text-white">
+                      {user.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={user.avatarUrl}
+                          alt={user.fullName}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        initials(user.fullName)
+                      )}
+                    </span>
+                    <span className="hidden max-w-[120px] truncate text-sm font-semibold text-ink sm:block">
+                      {user.fullName}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 text-ink-soft transition-transform",
+                        menuOpen && "rotate-180",
+                      )}
+                    />
+                  </button>
+
+                  {menuOpen && (
+                    <div
+                      role="menu"
+                      onClick={closeMenus}
+                      className="absolute right-0 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-white shadow-xl shadow-slate-900/10"
+                    >
+                      <div className="border-b border-line bg-canvas px-4 py-3">
+                        <p className="truncate text-sm font-bold text-ink">
+                          {user.fullName}
+                        </p>
+                        <p className="truncate text-xs text-muted">
+                          {user.email}
+                        </p>
+                        <span className="mt-1.5 inline-flex rounded-lg bg-sky px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-strong">
+                          {roleLabel(user.role)}
+                        </span>
+                      </div>
+
+                      <div className="p-1.5">
+                        {user.role === "ROLE_CANDIDATE" && (
+                          <>
+                            <MenuLink
+                              href="/candidate/profile"
+                              icon={UserIcon}
+                              label="Hồ sơ của tôi"
+                            />
+                            <MenuLink
+                              href="/cv"
+                              icon={FileText}
+                              label="CV của tôi"
+                            />
+                            <MenuLink
+                              href="/saved-jobs"
+                              icon={Bookmark}
+                              label={`Việc làm đã lưu${saved.length ? ` (${saved.length})` : ""}`}
+                            />
+                            <MenuLink
+                              href="/candidate/applications"
+                              icon={FileText}
+                              label="Việc đã nộp"
+                            />
+                          </>
+                        )}
+                        {user.role === "ROLE_RECRUITER" && (
+                          <>
+                            <MenuLink
+                              href="/recruiter/jobs"
+                              icon={Briefcase}
+                              label="Quản lý tin tuyển dụng"
+                            />
+                            <MenuLink
+                              href="/recruiter/company"
+                              icon={Building2}
+                              label="Hồ sơ công ty"
+                            />
+                          </>
+                        )}
+                        {user.role === "ROLE_ADMIN" && (
+                          <MenuLink
+                            href="/admin/dashboard"
+                            icon={LayoutDashboard}
+                            label="Trang quản trị"
+                          />
+                        )}
+                        <MenuLink
+                          href="/jobs"
+                          icon={Briefcase}
+                          label="Tìm việc làm"
+                        />
+                      </div>
+
+                      <div className="border-t border-line p-1.5">
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-danger transition hover:bg-rose-50"
+                          role="menuitem"
+                        >
+                          <LogOut className="h-4 w-4" />
+                          Đăng xuất
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="hidden items-center gap-1.5 sm:flex">
+                <Link
+                  href="/login"
+                  className="rounded-lg px-3 py-2 text-sm font-semibold text-ink-soft transition hover:bg-slate-100 hover:text-ink"
+                >
+                  Đăng nhập
+                </Link>
+                <Link
+                  href="/register"
+                  className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(8,102,217,0.2)] transition hover:bg-brand-strong"
+                >
+                  Đăng ký
+                </Link>
+              </div>
+            )}
+
+            <Link
+              href="/jobs"
+              aria-label="Tìm việc làm"
+              className="rounded-lg p-2 text-brand md:hidden"
+            >
+              <Search className="h-5 w-5" />
+            </Link>
+          </div>
+        </nav>
+      </header>
+
+      {/* Drawer mobile */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-[1070] xl:hidden">
+          <div
+            className="absolute inset-0 bg-ink/40"
+            onClick={() => setMobileOpen(false)}
+            aria-hidden
+          />
+          <div className="absolute inset-y-0 left-0 flex w-[calc(100%-48px)] max-w-[360px] flex-col bg-white shadow-2xl">
+            <div className="flex h-[58px] shrink-0 items-center justify-between border-b border-line px-4">
+              <Link
+                href="/"
+                onClick={closeMenus}
+                className="flex items-center gap-2"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-white">
+                  <Briefcase className="h-4 w-4" />
+                </span>
+                <span className="text-lg font-extrabold text-ink">
+                  Find<span className="text-brand">Work</span>
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg p-2 text-ink-soft hover:bg-sky"
+                aria-label="Đóng menu"
+              >
+                <X className="h-5 w-5" />
               </button>
             </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Link
-                href="/login"
-                className="px-4 py-2 text-sm font-medium text-slate-700 hover:text-blue-600 transition-colors"
-              >
-                Đăng nhập
-              </Link>
-              <Link
-                href="/register"
-                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
-              >
-                Đăng ký
-              </Link>
+
+            <div className="flex-1 overflow-y-auto px-4 py-4">
+              <form onSubmit={submitSearch} className="flex items-center gap-2">
+                <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line px-3 focus-within:border-brand">
+                  <Search className="h-[18px] w-[18px] shrink-0 text-brand" />
+                  <input
+                    ref={searchRef}
+                    type="search"
+                    placeholder="Tên vị trí, công ty..."
+                    aria-label="Từ khóa tìm việc"
+                    className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="h-10 rounded-lg bg-brand px-3 text-sm font-semibold text-white"
+                >
+                  Tìm
+                </button>
+              </form>
+
+              <nav className="mt-4 space-y-0.5">
+                {NAV_ITEMS.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={closeMenus}
+                    className={cn(
+                      "flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold transition",
+                      isActive(item.href)
+                        ? "bg-sky text-brand-strong"
+                        : "text-ink-soft hover:bg-slate-100",
+                    )}
+                  >
+                    {item.label}
+                    {item.href === "/saved-jobs" && saved.length > 0 && (
+                      <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white">
+                        {saved.length}
+                      </span>
+                    )}
+                  </Link>
+                ))}
+                <Link
+                  href={employerHref}
+                  onClick={closeMenus}
+                  className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-soft transition hover:bg-slate-100"
+                >
+                  <Building2 className="h-4 w-4" /> Nhà tuyển dụng
+                </Link>
+              </nav>
+
+              {user?.role === "ROLE_RECRUITER" && (
+                <Link
+                  href="/recruiter/jobs/create"
+                  onClick={closeMenus}
+                  className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-brand px-3 py-2.5 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(8,102,217,0.2)]"
+                >
+                  <Plus className="h-4 w-4" /> Đăng tin tuyển dụng
+                </Link>
+              )}
+
+              {user?.role === "ROLE_ADMIN" && (
+                <Link
+                  href="/admin/dashboard"
+                  onClick={closeMenus}
+                  className="mt-3 flex items-center justify-center gap-2 rounded-lg bg-sky px-3 py-2.5 text-sm font-semibold text-brand"
+                >
+                  <ShieldAlert className="h-4 w-4" /> Trang quản trị
+                </Link>
+              )}
             </div>
-          )}
+
+            <div className="shrink-0 border-t border-line p-4">
+              {user ? (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-danger hover:bg-rose-50"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Đăng xuất ({user.fullName})
+                </button>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href="/login"
+                    onClick={closeMenus}
+                    className="rounded-xl border border-line px-3 py-2.5 text-center text-sm font-semibold text-ink-soft transition hover:bg-slate-50"
+                  >
+                    Đăng nhập
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={closeMenus}
+                    className="rounded-xl bg-brand px-3 py-2.5 text-center text-sm font-semibold text-white shadow-[0_2px_8px_rgba(8,102,217,0.2)]"
+                  >
+                    Đăng ký
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
-    </header>
+      )}
+
+      <MobileNav />
+    </>
+  );
+}
+
+function MenuLink({
+  href,
+  icon: Icon,
+  label,
+}: {
+  href: string;
+  icon: typeof UserIcon;
+  label: string;
+}) {
+  return (
+    <Link
+      href={href}
+      role="menuitem"
+      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink-soft transition hover:bg-slate-100 hover:text-ink"
+    >
+      <Icon className="h-4 w-4 text-ink-soft/70" />
+      {label}
+    </Link>
   );
 }

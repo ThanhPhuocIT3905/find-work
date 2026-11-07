@@ -1,4 +1,9 @@
-export type JobType = "FULL_TIME" | "PART_TIME" | "REMOTE" | "HYBRID" | "INTERNSHIP";
+export type JobType =
+  | "FULL_TIME"
+  | "PART_TIME"
+  | "REMOTE"
+  | "HYBRID"
+  | "INTERNSHIP";
 export type JobStatus = "DRAFT" | "ACTIVE" | "CLOSED" | "EXPIRED";
 
 export interface Company {
@@ -8,7 +13,11 @@ export interface Company {
   website?: string;
   description?: string;
   location?: string;
+  industry?: string;
+  taxCode?: string;
   createdAt?: string;
+  activeJobCount?: number;
+  topJobTitles?: string[];
 }
 
 export interface Job {
@@ -16,7 +25,14 @@ export interface Job {
   title: string;
   description: string;
   requirements?: string;
+  benefits?: string;
+  experience?: string;
+  level?: string;
+  education?: string;
+  quantity?: number;
+  workMode?: string;
   location?: string;
+  category?: string;
   salaryMin?: number;
   salaryMax?: number;
   isNegotiable: boolean;
@@ -26,7 +42,15 @@ export interface Job {
   skills: string[];
   deadline?: string;
   createdAt: string;
+  updatedAt?: string;
+  applicationCount?: number;
+  isExpired?: boolean;
   company: Company;
+}
+
+export interface CategoryStat {
+  name: string;
+  jobCount: number;
 }
 
 // Chuẩn hóa cấu hình Page của Spring Boot JPA
@@ -46,4 +70,12 @@ export interface PageResponse<T> {
     totalElements: number;
     totalPages: number;
   };
+}
+
+export interface PublicStats {
+  totalJobs: number;
+  totalActiveJobs: number;
+  totalCompanies: number;
+  totalCandidates: number;
+  totalApplications: number;
 }

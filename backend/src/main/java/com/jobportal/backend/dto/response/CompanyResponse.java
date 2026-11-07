@@ -11,6 +11,8 @@ public record CompanyResponse(
         String website,
         String description,
         String location,
+        String industry,
+        String taxCode,
         Instant createdAt
 ) {
     public static CompanyResponse fromEntity(Company company) {
@@ -21,6 +23,8 @@ public record CompanyResponse(
                 company.getWebsite(),
                 company.getDescription(),
                 company.getLocation(),
+                company.getIndustry(),
+                company.getTaxCode(),
                 company.getCreatedAt()
         );
     }

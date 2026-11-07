@@ -8,12 +8,22 @@ supabase:
   bucket: findwork-uploads
 
 spring:
+  # Cho phép nạp biến môi trường / API key AI từ file backend/.env
+  config:
+    import: optional:file:./.env[.properties]
+
   servlet:
     multipart:
       max-file-size: 10MB
       max-request-size: 10MB
   application:
     name: find-work-backend
+
+  data:
+    web:
+      pageable:
+        default-page-size: 10
+        max-page-size: 50
 
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}
@@ -42,4 +52,13 @@ app:
   cors:
     allowed-origins: http://localhost:3000
 
-    
+  # Cấu hình AI tạo CV. Điền key trong backend/.env (xem .env.example).
+  ai:
+    gemini-api-key: ${GEMINI_API_KEY:}
+    gemini-base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+    primary-model: ${AI_PRIMARY_MODEL:gemini-3.5-flash}
+    light-model: ${AI_LIGHT_MODEL:gemini-3.5-flash-lite}
+    fallback-base-url: ${AI_FALLBACK_BASE_URL:https://integrate.api.nvidia.com/v1}
+    fallback-api-key: ${AI_FALLBACK_API_KEY:}
+    fallback-model: ${AI_FALLBACK_MODEL:deepseek-ai/deepseek-v4.1-flash}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:60}

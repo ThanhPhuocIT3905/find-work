@@ -1,18 +1,70 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
+
+@theme {
+  /*
+   * FindWork design system — Modern Professional SaaS.
+   * Blue & White, tối giản, nhiều khoảng trắng, bo góc mềm và đổ bóng rất nhẹ.
+   */
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-ink: #0f172a;
+  --color-ink-soft: #475569;
+  --color-muted: #64748b;
+  --color-brand: #0866d9;
+  --color-brand-strong: #0755b8;
+  --color-brand-soft: #f1f7ff;
+  --color-sky: #eff6ff;
+  --color-line: #e2e8f0;
+  --color-success: #16a34a;
+  --color-danger: #dc2626;
+
+  --font-sans: "Inter", "Segoe UI", Arial, Helvetica, sans-serif;
+
+  --radius-card: 12px;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card-hover: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
 
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  font-family: "Inter", "Segoe UI", Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Custom Scrollbar */
+/*
+ * Không đặt `color` cố định cho heading: heading phải kế thừa màu từ khối cha
+ * để chữ trắng hiển thị đúng trên nền tối (bg-ink, bg-brand).
+ */
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+::selection {
+  background-color: #dbeafe;
+  color: #0f172a;
+}
+
+/* Thanh cuộn trung tính, mảnh */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -24,9 +76,241 @@ body {
 
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
-  border-radius: 4px;
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+@keyframes fw-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fw-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  /* Khung nội dung chính */
+  .cl-container {
+    width: 100%;
+    max-width: 1180px;
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+
+  @media (min-width: 1220px) {
+    .cl-container {
+      padding-inline: 0;
+    }
+  }
+
+  /* Khung header/footer rộng */
+  .cl-wide {
+    width: 100%;
+    max-width: 1500px;
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+
+  @media (min-width: 1540px) {
+    .cl-wide {
+      padding-inline: 0;
+    }
+  }
+
+  /* Card nền trắng, viền xám xanh nhạt, bo góc mềm, đổ bóng tinh tế */
+  .cl-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .cl-card-hover {
+    transition:
+      border-color 0.18s ease,
+      box-shadow 0.18s ease,
+      transform 0.18s ease;
+  }
+
+  .cl-card-hover:hover {
+    border-color: #cbd5e1;
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-1px);
+  }
+
+  .cl-section-title {
+    font-size: 22px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+
+  .cl-link {
+    color: var(--color-brand);
+    transition: color 0.15s ease;
+  }
+
+  .cl-link:hover {
+    color: var(--color-brand-strong);
+    text-decoration: underline;
+  }
+
+  .cl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 10px 18px;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease,
+      transform 0.15s ease;
+    cursor: pointer;
+  }
+
+  .cl-btn:active {
+    transform: translateY(1px);
+  }
+
+  .cl-btn-primary {
+    background-color: var(--color-brand);
+    color: #ffffff;
+    box-shadow: 0 1px 2px rgba(8, 102, 217, 0.24);
+  }
+
+  .cl-btn-primary:hover {
+    background-color: var(--color-brand-strong);
+    box-shadow: 0 4px 14px rgba(8, 102, 217, 0.24);
+  }
+
+  .cl-btn-outline {
+    background-color: #ffffff;
+    border: 1px solid var(--color-brand);
+    color: var(--color-brand);
+  }
+
+  .cl-btn-outline:hover {
+    background-color: var(--color-sky);
+  }
+
+  .cl-btn-ghost {
+    background-color: var(--color-sky);
+    color: var(--color-brand-strong);
+  }
+
+  .cl-btn-ghost:hover {
+    background-color: #dbeafe;
+  }
+
+  .cl-input {
+    width: 100%;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    background-color: #ffffff;
+    padding: 10px 12px;
+    font-size: 14px;
+    color: var(--color-ink);
+    outline: none;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .cl-input::placeholder {
+    color: #94a3b8;
+  }
+
+  .cl-input:focus {
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 3px rgba(8, 102, 217, 0.12);
+  }
+
+  .cl-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-ink-soft);
+    margin-bottom: 6px;
+  }
+
+  .cl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    background-color: #ffffff;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    transition: all 0.15s ease;
+  }
+
+  .cl-chip:hover {
+    border-color: var(--color-brand);
+    background-color: var(--color-sky);
+    color: var(--color-brand);
+  }
+
+  .cl-divider {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .cl-badge-hot {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 6px;
+    background-color: var(--color-danger);
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.6;
+    color: #ffffff;
+    letter-spacing: 0.02em;
+  }
+
+  /* Hiệu ứng xuất hiện nhẹ cho các khối nội dung */
+  .cl-animate-in {
+    animation: fw-fade-up 0.35s ease both;
+  }
+
+  .cl-animate-fade {
+    animation: fw-fade-in 0.25s ease both;
+  }
 }

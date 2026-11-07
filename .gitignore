@@ -7,4 +7,9 @@
 .agents/
 skills-lock.json
 
+# Log khi chạy dev cục bộ
+*-run.log
+*-error.log
+frontend-build.log
+
 .fake

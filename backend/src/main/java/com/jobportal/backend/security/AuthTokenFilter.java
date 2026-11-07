@@ -40,20 +40,24 @@ public class AuthTokenFilter extends OncePerRequestFilter {
 
                 // Tải thông tin người dùng từ cơ sở dữ liệu dựa trên tên người dùng (email)
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails,
-                                null,
-                                userDetails.getAuthorities()
-                        );
-                // Thiết lập chi tiết xác thực từ yêu cầu HTTP và lưu thông tin xác thực vào SecurityContext
-                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-                // Lưu thông tin xác thực vào SecurityContext để sử dụng trong các phần khác của ứng dụng
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                // Chặn token cũ của tài khoản đã bị khóa / vô hiệu hóa
+                if (userDetails.isEnabled() && userDetails.isAccountNonLocked()) {
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(
+                                    userDetails,
+                                    null,
+                                    userDetails.getAuthorities()
+                            );
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                } else {
+                    SecurityContextHolder.clearContext();
+                }
             }
         } catch (Exception e) {
-            log.error("Cannot set user authentication: {}", e.getMessage());
+            log.debug("Cannot set user authentication: {}", e.getMessage());
+            SecurityContextHolder.clearContext();
         }
 
         filterChain.doFilter(request, response);
@@ -62,7 +66,6 @@ public class AuthTokenFilter extends OncePerRequestFilter {
     // Phân tích JWT từ tiêu đề Authorization của yêu cầu HTTP
     private String parseJwt(HttpServletRequest request) {
         String headerAuth = request.getHeader("Authorization");
-        // Kiểm tra xem tiêu đề Authorization có tồn tại và bắt đầu bằng "Bearer "
         if (StringUtils.hasText(headerAuth) && headerAuth.startsWith("Bearer ")) {
             return headerAuth.substring(7);
         }
