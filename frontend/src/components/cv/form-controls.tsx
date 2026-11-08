@@ -42,6 +42,7 @@ interface TextInputProps {
   required?: boolean;
   hint?: string;
   className?: string;
+  disabled?: boolean;
 }
 
 export function TextInput({
@@ -55,6 +56,7 @@ export function TextInput({
   required,
   hint,
   className,
+  disabled,
 }: TextInputProps) {
   return (
     <Field
@@ -70,8 +72,9 @@ export function TextInput({
         value={value}
         maxLength={maxLength}
         placeholder={placeholder}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="cl-input"
+        className="cl-input disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted"
       />
     </Field>
   );

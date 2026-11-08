@@ -7,7 +7,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { CvBuilder } from "@/components/cv/CvBuilder";
+import { CvEditor } from "@/components/cv/CvEditor";
 import { toDraft } from "@/lib/cv";
 import type { Cv } from "@/types/cv";
 
@@ -44,7 +44,7 @@ function EditCvContent() {
   }
 
   return (
-    <CvBuilder
+    <CvEditor
       key={cvQuery.data.id}
       initialDraft={toDraft(cvQuery.data)}
       cvId={cvQuery.data.id}

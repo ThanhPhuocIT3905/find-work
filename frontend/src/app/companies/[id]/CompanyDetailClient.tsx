@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/axios";
 import type { Company, Job, PageResponse } from "@/types/job";
+import { idFromParam } from "@/lib/urls";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { formatDate, initials } from "@/lib/format";
 import { JobCard } from "@/components/jobs/JobCard";
@@ -32,7 +33,7 @@ const PAGE_SIZE = 6;
 
 export default function CompanyDetailClient() {
   const params = useParams<{ id: string }>();
-  const companyId = params.id;
+  const companyId = idFromParam(params.id);
   const [page, setPage] = useState(0);
 
   const companyQuery = useQuery<Company>({

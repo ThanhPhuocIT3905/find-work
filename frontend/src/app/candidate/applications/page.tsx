@@ -23,6 +23,7 @@ import {
   JobStatusBadge,
 } from "@/components/ui/status-badge";
 import { ApplicationTimeline } from "@/components/applications/ApplicationTimeline";
+import { jobPathFromTitle } from "@/lib/urls";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -262,7 +263,7 @@ function CandidateApplicationsContent() {
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <Link
-                              href={`/jobs/${app.jobId}`}
+                              href={jobPathFromTitle(app.jobId, app.jobTitle)}
                               className="line-clamp-1 text-base font-bold text-ink transition hover:text-brand"
                             >
                               {app.jobTitle}
@@ -455,7 +456,7 @@ function CandidateApplicationsContent() {
             </div>
 
             <Link
-              href={`/jobs/${detail.jobId}`}
+              href={jobPathFromTitle(detail.jobId, detail.jobTitle)}
               className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
             >
               Xem lại tin tuyển dụng <ExternalLink className="h-3 w-3" />

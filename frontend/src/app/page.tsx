@@ -18,21 +18,23 @@ import { CardSkeletonGrid } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { initials } from "@/lib/format";
+import { formatSalaryShort, initials } from "@/lib/format";
+import { companyPath, jobPath } from "@/lib/urls";
+import { cn } from "@/lib/utils";
 import { CATEGORY_META } from "@/lib/job-categories";
 import { CAREER_GUIDES } from "@/lib/career-guide";
 import { guideVisual } from "@/lib/guide-visuals";
 import {
   ArrowRight,
+  ArrowUpRight,
   Briefcase,
-  Building2,
   ChevronRight,
   Clock,
-  FileText,
   Mail,
   MapPin,
   Search,
-  Users,
+  Sparkles,
+  Zap,
 } from "lucide-react";
 
 const TRENDING_TAGS = [
@@ -120,24 +122,44 @@ export default function HomePage() {
 
   return (
     <div>
-      {/* Banner + tìm kiếm */}
+      {/* Hero */}
       <section className="relative overflow-hidden border-b border-line bg-white">
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-sky/80 blur-3xl"
+          className="pointer-events-none absolute inset-0 opacity-60"
+          style={{
+            backgroundImage: "radial-gradient(#dbe3ee 1px, transparent 1px)",
+            backgroundSize: "22px 22px",
+            maskImage: "linear-gradient(to bottom, #000 0%, transparent 88%)",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, #000 0%, transparent 88%)",
+          }}
         />
-        <div className="cl-container relative grid gap-10 py-10 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:py-16">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-24 -top-32 h-[460px] w-[460px] rounded-full bg-sky blur-3xl"
+        />
+        <div className="cl-container relative grid gap-10 py-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:py-16">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-strong">
-              <Briefcase className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand/15 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-strong shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
+              </span>
               Cổng thông tin việc làm
             </span>
-            <h1 className="mt-4 text-3xl font-bold leading-[1.15] tracking-tight text-ink sm:text-4xl lg:text-5xl">
+            <h1 className="mt-5 text-[34px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-5xl lg:text-[56px]">
               Việc làm mơ ước
               <br />
-              <span className="text-brand">đang chờ bạn</span>
+              <span className="relative inline-block text-brand">
+                đang chờ bạn
+                <span
+                  aria-hidden
+                  className="absolute -bottom-1.5 left-0 h-[6px] w-full rounded-full bg-brand/15"
+                />
+              </span>
             </h1>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-soft sm:text-base">
+            <p className="mt-5 max-w-xl text-sm leading-relaxed text-ink-soft sm:text-base">
               Khám phá hàng trăm cơ hội nghề nghiệp từ các doanh nghiệp hàng đầu
               Việt Nam. Tìm việc nhanh, ứng tuyển dễ, hoàn toàn miễn phí cho ứng
               viên.
@@ -145,7 +167,7 @@ export default function HomePage() {
 
             <form
               onSubmit={handleSearch}
-              className="mt-7 flex flex-col gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_10px_30px_rgba(15,23,42,0.06)] sm:flex-row sm:items-center"
+              className="mt-7 flex flex-col gap-2 rounded-2xl border border-line bg-white p-2 shadow-[0_12px_32px_rgba(15,23,42,0.08)] transition focus-within:border-brand/50 focus-within:shadow-[0_16px_40px_rgba(8,102,217,0.12)] sm:flex-row sm:items-center"
             >
               <label className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl px-3">
                 <Search className="h-5 w-5 shrink-0 text-brand" />
@@ -164,7 +186,7 @@ export default function HomePage() {
                   value={location}
                   onChange={(event) => setLocation(event.target.value)}
                   aria-label="Địa điểm"
-                  className="h-12 w-full appearance-none rounded-xl bg-transparent pl-8 pr-7 text-sm text-ink-soft outline-none sm:w-[140px]"
+                  className="h-12 w-full appearance-none rounded-xl bg-transparent pl-8 pr-7 text-sm text-ink-soft outline-none sm:w-[150px]"
                 >
                   {LOCATIONS.map((item) => (
                     <option key={item} value={item}>
@@ -182,7 +204,9 @@ export default function HomePage() {
             </form>
 
             <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="font-semibold text-ink-soft">Phổ biến:</span>
+              <span className="inline-flex items-center gap-1 font-semibold text-ink-soft">
+                <Sparkles className="h-3.5 w-3.5 text-brand" /> Phổ biến:
+              </span>
               {TRENDING_TAGS.map((tag) => (
                 <Link
                   key={tag.label}
@@ -195,35 +219,122 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Thống kê */}
-          <div className="grid grid-cols-2 gap-3">
-            <StatBox
-              icon={Briefcase}
-              value={stats?.totalActiveJobs}
-              label="Tin đang tuyển"
+          {/* Bảng tin nhanh */}
+          <div className="relative">
+            <div
+              aria-hidden
+              className="absolute -inset-2 rotate-2 rounded-[26px] border border-line bg-canvas/80"
             />
-            <StatBox
-              icon={Building2}
-              value={stats?.totalCompanies}
-              label="Doanh nghiệp"
-            />
-            <StatBox
-              icon={Users}
-              value={stats?.totalCandidates}
-              label="Ứng viên"
-            />
-            <StatBox
-              icon={FileText}
-              value={stats?.totalApplications}
-              label="Hồ sơ đã gửi"
-            />
+            <div className="relative overflow-hidden rounded-2xl bg-ink p-5 shadow-[0_20px_48px_rgba(15,23,42,0.22)]">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-brand/35 blur-2xl"
+              />
+              <div className="relative flex items-center justify-between gap-2">
+                <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/60">
+                  <Zap className="h-3.5 w-3.5 text-brand" /> Mới cập nhật
+                </p>
+                <Link
+                  href="/jobs"
+                  className="text-[11px] font-semibold text-white/70 transition hover:text-white"
+                >
+                  Xem tất cả
+                </Link>
+              </div>
+
+              <ul className="relative mt-3 space-y-0.5">
+                {jobs.slice(0, 3).map((job) => (
+                  <li key={job.id}>
+                    <Link
+                      href={jobPath(job)}
+                      className="group flex items-start gap-3 rounded-xl px-2 py-2.5 transition hover:bg-white/[0.07]"
+                    >
+                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white/10 text-[11px] font-bold text-white">
+                        {job.company?.logoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={job.company.logoUrl}
+                            alt={job.company.name}
+                            className="h-full w-full object-contain"
+                            loading="lazy"
+                          />
+                        ) : (
+                          initials(job.company?.name ?? job.title)
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold text-white transition group-hover:text-sky">
+                          {job.title}
+                        </span>
+                        <span className="mt-0.5 block truncate text-[11px] text-white/55">
+                          {job.company?.name}
+                          {job.location ? ` · ${job.location}` : ""}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-sky">
+                        {formatSalaryShort(job)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+                {jobs.length === 0 && (
+                  <li className="px-2 py-8 text-center text-xs text-white/50">
+                    Đang cập nhật tin tuyển dụng mới...
+                  </li>
+                )}
+              </ul>
+
+              <div className="relative mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-[11px] text-white/55">
+                <span>
+                  {typeof stats?.totalActiveJobs === "number"
+                    ? `${stats.totalActiveJobs.toLocaleString("vi-VN")} tin đang tuyển`
+                    : "Việc làm mới mỗi ngày"}
+                </span>
+                <Link
+                  href="/jobs"
+                  className="inline-flex items-center gap-1 font-semibold text-white transition hover:text-sky"
+                >
+                  Khám phá <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
           </div>
+        </div>
+      </section>
+
+      {/* Dải số liệu */}
+      <section className="border-b border-line bg-canvas">
+        <div className="cl-container grid grid-cols-2 gap-y-6 py-6 sm:grid-cols-4">
+          {[
+            { value: stats?.totalActiveJobs, label: "Tin đang tuyển" },
+            { value: stats?.totalCompanies, label: "Doanh nghiệp" },
+            { value: stats?.totalCandidates, label: "Ứng viên" },
+            { value: stats?.totalApplications, label: "Hồ sơ đã gửi" },
+          ].map((item, index) => (
+            <div
+              key={item.label}
+              className={cn(
+                "px-1 sm:px-6",
+                index > 0 && "sm:border-l sm:border-line",
+                index === 0 && "sm:pl-0",
+              )}
+            >
+              <p className="text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">
+                {typeof item.value === "number"
+                  ? item.value.toLocaleString("vi-VN")
+                  : "—"}
+              </p>
+              <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                {item.label}
+              </p>
+            </div>
+          ))}
         </div>
       </section>
 
       {/* Việc làm hấp dẫn */}
       <section className="cl-container py-8">
-        <SectionHead title="Việc làm hấp dẫn" href="/jobs" />
+        <SectionHead eyebrow="01 · Khám phá" title="Việc làm hấp dẫn" href="/jobs" />
         {jobsQuery.isLoading ? (
           <CardSkeletonGrid count={6} />
         ) : jobsQuery.isError ? (
@@ -260,8 +371,12 @@ export default function HomePage() {
       {/* Việc làm theo ngành nghề */}
       <section className="border-y border-line bg-canvas">
         <div className="cl-container py-10">
-          <SectionHead title="Việc làm theo ngành nghề" href="/jobs" />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <SectionHead
+            eyebrow="02 · Ngành nghề"
+            title="Việc làm theo ngành nghề"
+            href="/jobs"
+          />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {topCategories.map((item) => {
               const Icon = item.icon;
               const count = categoryCounts.get(item.name) ?? 0;
@@ -269,19 +384,22 @@ export default function HomePage() {
                 <Link
                   key={item.name}
                   href={`/jobs?category=${encodeURIComponent(item.name)}`}
-                  className="group flex min-h-[140px] flex-col items-center justify-center gap-2.5 rounded-xl border border-line bg-white p-4 text-center transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_10px_30px_rgba(15,23,42,0.08)]"
+                  className="group flex items-center gap-3 rounded-xl border border-line bg-white px-3.5 py-3 transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_10px_24px_rgba(15,23,42,0.07)]"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky text-brand transition group-hover:bg-brand group-hover:text-white">
-                    <Icon className="h-5 w-5" />
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky text-brand transition group-hover:bg-brand group-hover:text-white">
+                    <Icon className="h-4 w-4" />
                   </span>
-                  <span className="line-clamp-2 text-sm font-semibold leading-5 text-ink group-hover:text-brand">
-                    {item.name}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold text-ink transition group-hover:text-brand">
+                      {item.name}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-muted">
+                      {count > 0
+                        ? `${count.toLocaleString("vi-VN")} việc làm`
+                        : "Đang cập nhật"}
+                    </span>
                   </span>
-                  <span className="text-xs text-muted">
-                    {count > 0
-                      ? `${count.toLocaleString("vi-VN")} việc làm`
-                      : "Đang cập nhật"}
-                  </span>
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-brand opacity-0 transition group-hover:opacity-100" />
                 </Link>
               );
             })}
@@ -292,7 +410,11 @@ export default function HomePage() {
       {/* Nhà tuyển dụng hàng đầu */}
       {companies.length > 0 && (
         <section className="cl-container py-8">
-          <SectionHead title="Nhà tuyển dụng hàng đầu" href="/companies" />
+          <SectionHead
+            eyebrow="03 · Doanh nghiệp"
+            title="Nhà tuyển dụng hàng đầu"
+            href="/companies"
+          />
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
             {companies.map((company) => (
               <CompanyCard key={company.id} company={company} />
@@ -301,28 +423,94 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Cơ hội nghề nghiệp */}
-      <section className="border-y border-line bg-sky">
-        <div className="cl-container flex flex-col items-center justify-between gap-4 py-8 text-center sm:flex-row sm:text-left">
-          <div>
-            <p className="text-2xl font-extrabold text-ink sm:text-3xl">
-              {(stats?.totalActiveJobs ?? 0).toLocaleString("vi-VN")} cơ hội
-              nghề nghiệp cho bạn
-            </p>
-            <p className="mt-1 text-sm text-ink-soft">
-              Cập nhật liên tục từ {stats?.totalCompanies ?? 0} doanh nghiệp
-              trên toàn quốc.
-            </p>
+      {/* Quy trình */}
+      <section className="relative overflow-hidden bg-ink text-white">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.18]"
+          style={{
+            backgroundImage: "radial-gradient(#ffffff 1px, transparent 1px)",
+            backgroundSize: "24px 24px",
+          }}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-brand/25 blur-3xl"
+        />
+        <div className="cl-container relative py-12">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-sky/70">
+                Quy trình
+              </p>
+              <h2 className="mt-1.5 max-w-xl text-2xl font-extrabold tracking-tight sm:text-[30px]">
+                Từ tìm việc đến nhận offer, gọn trong 3 bước
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/cv/templates"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-strong"
+              >
+                Tạo CV miễn phí <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/jobs"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white/90 transition hover:border-white/40 hover:bg-white/5"
+              >
+                Xem việc làm
+              </Link>
+            </div>
           </div>
-          <Link href="/jobs" className="cl-btn cl-btn-primary shrink-0">
-            Khám phá ngay <ArrowRight className="h-4 w-4" />
-          </Link>
+
+          <div className="mt-9 grid gap-6 sm:grid-cols-3 sm:gap-8">
+            {[
+              {
+                step: "01",
+                title: "Tạo CV nổi bật",
+                body: "Chọn mẫu, điền nội dung và xuất PDF chỉ trong vài phút.",
+                href: "/cv/templates",
+              },
+              {
+                step: "02",
+                title: "Tìm việc phù hợp",
+                body: "Lọc theo ngành nghề, địa điểm và mức lương bạn mong muốn.",
+                href: "/jobs",
+              },
+              {
+                step: "03",
+                title: "Ứng tuyển một chạm",
+                body: "Gửi CV đã lưu và theo dõi trạng thái hồ sơ ngay trên FindWork.",
+                href: "/jobs",
+              },
+            ].map((item) => (
+              <Link
+                key={item.step}
+                href={item.href}
+                className="group relative block border-t border-white/15 pt-5 transition hover:border-brand"
+              >
+                <span className="text-[40px] font-black leading-none tracking-tight text-white/15 transition group-hover:text-brand/50">
+                  {item.step}
+                </span>
+                <h3 className="mt-3 text-base font-bold text-white">
+                  {item.title}
+                </h3>
+                <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-white/60">
+                  {item.body}
+                </p>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* Cẩm nang tìm việc */}
       <section className="cl-container py-8">
-        <SectionHead title="Cẩm nang tìm việc" href="/career-guide" />
+        <SectionHead
+          eyebrow="04 · Cẩm nang"
+          title="Cẩm nang tìm việc"
+          href="/career-guide"
+        />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {CAREER_GUIDES.slice(0, 3).map((guide) => {
             const visual = guideVisual(guide.category);
@@ -358,60 +546,68 @@ export default function HomePage() {
 
       {/* Nhận việc làm qua email */}
       <section className="cl-container pb-12">
-        <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:flex-row">
-          <div className="flex items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky text-brand">
-              <Mail className="h-5 w-5" />
-            </span>
-            <div>
-              <h2 className="text-base font-bold text-ink">
-                Nhận việc làm mới phù hợp ngay khi được đăng
-              </h2>
-              <p className="mt-0.5 text-xs text-muted">
-                Đăng ký nhận thông báo việc làm theo ngành nghề và khu vực bạn
-                quan tâm.
-              </p>
+        <div className="relative overflow-hidden rounded-2xl border border-line bg-canvas p-6">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-50"
+            style={{
+              backgroundImage: "radial-gradient(#dbe3ee 1px, transparent 1px)",
+              backgroundSize: "20px 20px",
+              maskImage:
+                "linear-gradient(to right, transparent, #000 55%, #000)",
+              WebkitMaskImage:
+                "linear-gradient(to right, transparent, #000 55%, #000)",
+            }}
+          />
+          <div className="relative flex flex-col items-center justify-between gap-4 md:flex-row">
+            <div className="flex items-start gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-[0_6px_16px_rgba(8,102,217,0.28)]">
+                <Mail className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-base font-bold text-ink">
+                  Nhận việc làm mới phù hợp ngay khi được đăng
+                </h2>
+                <p className="mt-0.5 text-xs text-muted">
+                  Đăng ký nhận thông báo việc làm theo ngành nghề và khu vực bạn
+                  quan tâm.
+                </p>
+              </div>
             </div>
+            <JobAlertForm compact />
           </div>
-          <JobAlertForm compact />
         </div>
       </section>
     </div>
   );
 }
 
-function SectionHead({ title, href }: { title: string; href: string }) {
-  return (
-    <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 className="cl-section-title">{title}</h2>
-      <Link
-        href={href}
-        className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-brand hover:underline"
-      >
-        Xem tất cả <ChevronRight className="h-5 w-5" />
-      </Link>
-    </div>
-  );
-}
-
-function StatBox({
-  icon: Icon,
-  value,
-  label,
+function SectionHead({
+  eyebrow,
+  title,
+  href,
 }: {
-  icon: typeof Briefcase;
-  value?: number;
-  label: string;
+  eyebrow: string;
+  title: string;
+  href: string;
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky text-brand">
-        <Icon className="h-4 w-4" />
-      </span>
-      <p className="mt-3 text-2xl font-bold tracking-tight text-ink">
-        {typeof value === "number" ? value.toLocaleString("vi-VN") : "—"}
-      </p>
-      <p className="text-xs font-medium text-muted">{label}</p>
+    <div className="mb-5 flex items-end justify-between gap-4">
+      <div>
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand">
+          {eyebrow}
+        </p>
+        <h2 className="mt-1.5 text-xl font-extrabold tracking-tight text-ink sm:text-[26px]">
+          {title}
+        </h2>
+      </div>
+      <Link
+        href={href}
+        className="group inline-flex shrink-0 items-center gap-1 pb-1 text-sm font-semibold text-brand-strong transition hover:text-brand"
+      >
+        Xem tất cả
+        <ChevronRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+      </Link>
     </div>
   );
 }
@@ -419,7 +615,7 @@ function StatBox({
 function CompanyCard({ company }: { company: Company }) {
   return (
     <Link
-      href={`/companies/${company.id}`}
+      href={companyPath(company)}
       className="cl-card cl-card-hover group overflow-hidden"
     >
       <div className="relative flex h-20 items-center justify-center bg-sky">

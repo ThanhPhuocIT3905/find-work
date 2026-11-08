@@ -9,13 +9,16 @@ import { RoleGuard } from "@/components/auth/RoleGuard";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { downloadCvPdf, formatCvDateTime } from "@/lib/cv";
+import { getCvTemplate } from "@/lib/cv-templates";
 import type { AiStatus, CvSummary } from "@/types/cv";
 import { toast } from "sonner";
 import {
   ArrowRight,
   Download,
+  ExternalLink,
   FileSearch,
   FileText,
+  LayoutTemplate,
   Loader2,
   Mail,
   Pencil,
@@ -23,8 +26,28 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  UploadCloud,
   Wand2,
 } from "lucide-react";
+
+/**
+ * Tên tệp gọn từ URL lưu trữ. Tệp do hệ thống đặt tên bằng UUID thì hiển thị
+ * nhãn thân thiện thay vì chuỗi mã khó hiểu.
+ */
+function fileNameFromUrl(url: string): string {
+  try {
+    const name = new URL(url).pathname.split("/").pop();
+    if (!name) return "CV đính kèm hồ sơ";
+    const decoded = decodeURIComponent(name);
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-z0-9]+$/i.test(
+      decoded,
+    )
+      ? "CV đính kèm hồ sơ (PDF)"
+      : decoded;
+  } catch {
+    return "CV đính kèm hồ sơ";
+  }
+}
 
 function CvListContent() {
   const queryClient = useQueryClient();
@@ -38,6 +61,21 @@ function CvListContent() {
     },
     retry: false,
   });
+
+  // Hồ sơ ứng viên có thể đính kèm sẵn một tệp CV PDF (tải ở trang Hồ sơ).
+  // Tệp này không phải CV tạo bằng trình soạn nhưng vẫn phải hiển thị ở đây.
+  const profileQuery = useQuery<{ resumeUrl?: string | null }>({
+    queryKey: ["candidate-profile"],
+    queryFn: async () => {
+      const res = await api.get<{ resumeUrl?: string | null }>(
+        "/candidate/profile",
+      );
+      return res.data;
+    },
+    retry: false,
+  });
+
+  const resumeUrl = profileQuery.data?.resumeUrl?.trim() ?? "";
 
   const statusQuery = useQuery<AiStatus>({
     queryKey: ["cv-ai-status"],
@@ -103,13 +141,22 @@ function CvListContent() {
             dùng trực tiếp khi nộp hồ sơ.
           </p>
         </div>
-        <Link
-          href="/cv/create"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong"
-        >
-          <Plus className="h-4 w-4" />
-          Tạo CV mới
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/cv/templates"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand"
+          >
+            <LayoutTemplate className="h-4 w-4" />
+            20 mẫu CV
+          </Link>
+          <Link
+            href="/cv/create"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong"
+          >
+            <Plus className="h-4 w-4" />
+            Tạo CV mới
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -167,6 +214,46 @@ function CvListContent() {
         </div>
       )}
 
+      {resumeUrl && (
+        <section className="cl-card flex flex-col gap-3 border-green-200 bg-green-50/60 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-100 text-success">
+              <UploadCloud className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="truncate text-sm font-bold text-ink">
+                  {fileNameFromUrl(resumeUrl)}
+                </p>
+                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-success ring-1 ring-green-200">
+                  CV đã tải lên
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs leading-relaxed text-green-800">
+                Tệp PDF đính kèm trong Hồ sơ cá nhân, được dùng trực tiếp khi
+                nộp hồ sơ.
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <a
+              href={resumeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-success px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700"
+            >
+              Xem CV <ExternalLink className="h-3 w-3" />
+            </a>
+            <Link
+              href="/candidate/profile"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-white px-3 py-2 text-xs font-semibold text-green-800 transition hover:bg-green-50"
+            >
+              Đổi / xóa CV
+            </Link>
+          </div>
+        </section>
+      )}
+
       {cvsQuery.isLoading && <LoadingState message="Đang tải danh sách CV..." />}
 
       {cvsQuery.isError && (
@@ -180,7 +267,10 @@ function CvListContent() {
         />
       )}
 
-      {!cvsQuery.isLoading && !cvsQuery.isError && cvsQuery.data?.length === 0 && (
+      {!cvsQuery.isLoading &&
+        !cvsQuery.isError &&
+        cvsQuery.data?.length === 0 &&
+        !resumeUrl && (
         <div className="rounded-2xl border border-dashed border-line bg-white px-6 py-14 text-center">
           <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-sky text-brand">
             <Sparkles className="h-8 w-8" />
@@ -202,6 +292,38 @@ function CvListContent() {
         </div>
       )}
 
+      {!cvsQuery.isLoading &&
+        !cvsQuery.isError &&
+        cvsQuery.data?.length === 0 &&
+        resumeUrl && (
+          <div className="rounded-2xl border border-dashed border-line bg-white px-6 py-10 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky text-brand">
+              <Sparkles className="h-7 w-7" />
+            </span>
+            <h2 className="mt-3 text-base font-bold text-ink">
+              Chưa có CV nào tạo bằng trình soạn
+            </h2>
+            <p className="mx-auto mt-1 max-w-md text-sm text-muted">
+              Tệp bạn tải lên dùng để nộp hồ sơ nên không sửa trực tiếp được. Tạo
+              thêm một bản từ 20 mẫu để chỉnh sửa nội dung và xuất PDF.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <Link
+                href="/cv/templates"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong"
+              >
+                <LayoutTemplate className="h-4 w-4" /> Chọn mẫu CV
+              </Link>
+              <Link
+                href="/cv/create"
+                className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand"
+              >
+                <Plus className="h-4 w-4" /> Tạo CV mới
+              </Link>
+            </div>
+          </div>
+        )}
+
       {cvsQuery.data && cvsQuery.data.length > 0 && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {cvsQuery.data.map((cv) => (
@@ -220,8 +342,8 @@ function CvListContent() {
                       {cv.targetPosition || "Chưa chọn vị trí"}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-sky px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-strong">
-                    {cv.templateCode}
+                  <span className="max-w-[45%] shrink-0 truncate rounded-full bg-sky px-2.5 py-0.5 text-[10px] font-bold text-brand-strong">
+                    {getCvTemplate(cv.templateCode).name}
                   </span>
                 </div>
 

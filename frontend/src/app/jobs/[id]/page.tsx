@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import JobDetailClient from "./JobDetailClient";
+import { idFromParam } from "@/lib/urls";
 
 // Trang chi tiết cần đọc params ở runtime nên cho phép điều hướng chờ dữ liệu.
 export const instant = false;
@@ -28,7 +29,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const job = await fetchJob(id);
+  const job = await fetchJob(idFromParam(id));
 
   if (!job) {
     return {

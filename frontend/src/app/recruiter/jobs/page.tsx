@@ -15,6 +15,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
+import { jobPath } from "@/lib/urls";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "sonner";
 import {
@@ -369,7 +370,7 @@ function RecruiterJobsContent() {
                 <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
-                      href={`/jobs/${job.id}`}
+                      href={jobPath(job)}
                       className="inline-flex items-center gap-1.5 text-base font-bold text-ink transition hover:text-brand sm:text-lg"
                     >
                       <span className="line-clamp-1">{job.title}</span>

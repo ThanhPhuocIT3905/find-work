@@ -1,6 +1,6 @@
 import Link from "next/link";
+import Image from "next/image";
 import {
-  Briefcase,
   Globe,
   Share2,
   MessageCircle,
@@ -87,7 +87,7 @@ export function Footer() {
           <div className="col-span-2 space-y-3">
             <Link href="/" className="flex items-center gap-2">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white shadow-[0_4px_12px_rgba(8,102,217,0.24)]">
-                <Briefcase className="h-5 w-5" />
+                <Image src="/images/logo.svg" alt="FindWork" width={24} height={24} className="h-5 w-5" />
               </span>
               <span className="text-[21px] font-extrabold text-ink">
                 Find<span className="text-brand">Work</span>

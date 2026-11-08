@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { initials } from "@/lib/format";
@@ -9,6 +10,13 @@ import { useSavedJobs } from "@/lib/saved-jobs";
 import { useMounted } from "@/lib/use-mounted";
 import { cn } from "@/lib/utils";
 import { MobileNav } from "@/components/layout/MobileNav";
+import {
+  CV_MENU_ACCOUNT,
+  CV_MENU_POSITIONS,
+  CV_MENU_STYLES,
+  CvMegaMenu,
+} from "@/components/layout/CvMenu";
+import { JobsMegaMenu } from "@/components/layout/JobsMegaMenu";
 import {
   Briefcase,
   LogOut,
@@ -29,7 +37,7 @@ import {
 const NAV_ITEMS = [
   { href: "/jobs", label: "Việc làm" },
   { href: "/companies", label: "Công ty" },
-  { href: "/cv", label: "Tạo CV" },
+  { href: "/cv/templates", label: "Tạo CV" },
   { href: "/tools", label: "Công cụ" },
   { href: "/career-guide", label: "Cẩm nang" },
 ];
@@ -47,6 +55,7 @@ export function Navbar() {
   const router = useRouter();
   const mounted = useMounted();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [cvDrawerOpen, setCvDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -69,6 +78,8 @@ export function Navbar() {
   const isActive = (href: string) => {
     if (href === "/jobs")
       return pathname === "/jobs" || pathname.startsWith("/jobs/");
+    // "Tạo CV" trỏ tới thư viện mẫu CV nhưng vẫn sáng khi ở khu vực CV.
+    if (href === "/cv/templates") return pathname.startsWith("/cv");
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
@@ -115,8 +126,8 @@ export function Navbar() {
             className="flex shrink-0 items-center gap-2"
             aria-label="FindWork"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white shadow-[0_4px_12px_rgba(8,102,217,0.28)]">
-              <Briefcase className="h-5 w-5" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white shadow-[0_4px_12px_rgba(8,102,217,0.28)]">
+              <Image src="/images/logo.svg" alt="FindWork" width={32} height={32} className="h-6 w-6" />
             </span>
             <span className="hidden text-[21px] font-extrabold tracking-tight text-ink sm:block">
               Find<span className="text-brand">Work</span>
@@ -165,20 +176,35 @@ export function Navbar() {
 
           {/* Điều hướng desktop */}
           <div className="ml-auto hidden items-center gap-1 xl:flex">
-            {NAV_ITEMS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "rounded-lg px-3 py-2 text-sm font-semibold transition",
-                  isActive(item.href)
-                    ? "bg-sky text-brand-strong"
-                    : "text-ink-soft hover:bg-slate-100 hover:text-ink",
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              if (item.href === "/jobs") {
+                return (
+                  <JobsMegaMenu
+                    key={item.href}
+                    active={isActive(item.href)}
+                  />
+                );
+              }
+              if (item.href === "/cv/templates") {
+                return (
+                  <CvMegaMenu key={item.href} active={isActive(item.href)} />
+                );
+              }
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "rounded-lg px-3 py-2 text-sm font-semibold transition",
+                    isActive(item.href)
+                      ? "bg-sky text-brand-strong"
+                      : "text-ink-soft hover:bg-slate-100 hover:text-ink",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </div>
 
           {/* Khu vực tài khoản */}
@@ -372,8 +398,8 @@ export function Navbar() {
                 onClick={closeMenus}
                 className="flex items-center gap-2"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-white">
-                  <Briefcase className="h-4 w-4" />
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white shadow-[0_4px_12px_rgba(8,102,217,0.28)]">
+                  <Image src="/images/logo.svg" alt="FindWork" width={32} height={32} className="h-6 w-6" />
                 </span>
                 <span className="text-lg font-extrabold text-ink">
                   Find<span className="text-brand">Work</span>
@@ -410,26 +436,105 @@ export function Navbar() {
               </form>
 
               <nav className="mt-4 space-y-0.5">
-                {NAV_ITEMS.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={closeMenus}
-                    className={cn(
-                      "flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold transition",
-                      isActive(item.href)
-                        ? "bg-sky text-brand-strong"
-                        : "text-ink-soft hover:bg-slate-100",
-                    )}
-                  >
-                    {item.label}
-                    {item.href === "/saved-jobs" && saved.length > 0 && (
-                      <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white">
-                        {saved.length}
-                      </span>
-                    )}
-                  </Link>
-                ))}
+                {NAV_ITEMS.map((item) =>
+                  item.href === "/cv/templates" ? (
+                    <div key={item.href}>
+                      <div className="flex items-center gap-1">
+                        <Link
+                          href="/cv/templates"
+                          onClick={closeMenus}
+                          className={cn(
+                            "flex flex-1 items-center rounded-lg px-3 py-2.5 text-sm font-semibold transition",
+                            isActive(item.href)
+                              ? "bg-sky text-brand-strong"
+                              : "text-ink-soft hover:bg-slate-100",
+                          )}
+                        >
+                          {item.label}
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setCvDrawerOpen((value) => !value)}
+                          aria-expanded={cvDrawerOpen}
+                          aria-label="Mở mục Tạo CV"
+                          className="rounded-lg p-2 text-ink-soft transition hover:bg-slate-100"
+                        >
+                          <ChevronDown
+                            className={cn(
+                              "h-4 w-4 transition-transform",
+                              cvDrawerOpen && "rotate-180",
+                            )}
+                          />
+                        </button>
+                      </div>
+
+                      {cvDrawerOpen && (
+                        <div className="mt-1 space-y-0.5 border-l border-line pb-1 pl-2">
+                          <p className="px-2 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-brand">
+                            Mẫu CV theo style
+                          </p>
+                          {CV_MENU_STYLES.map((link) => (
+                            <Link
+                              key={link.href}
+                              href={link.href}
+                              onClick={closeMenus}
+                              className="block rounded-lg px-2 py-1.5 text-[13px] font-medium text-ink-soft transition hover:bg-slate-100 hover:text-brand"
+                            >
+                              {link.label}
+                            </Link>
+                          ))}
+                          <p className="px-2 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-brand">
+                            Mẫu CV theo vị trí ứng tuyển
+                          </p>
+                          {CV_MENU_POSITIONS.map((link) => (
+                            <Link
+                              key={link.href}
+                              href={link.href}
+                              onClick={closeMenus}
+                              className="block rounded-lg px-2 py-1.5 text-[13px] font-medium text-ink-soft transition hover:bg-slate-100 hover:text-brand"
+                            >
+                              {link.label}
+                            </Link>
+                          ))}
+                          <Link
+                            href="/cv/templates"
+                            onClick={closeMenus}
+                            className="block rounded-lg px-2 py-1.5 text-[13px] font-semibold text-brand"
+                          >
+                            Tất cả 20 mẫu CV
+                          </Link>
+                          <p className="px-2 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-brand">
+                            Công cụ CV
+                          </p>
+                          {CV_MENU_ACCOUNT.map((link) => (
+                            <Link
+                              key={`${link.href}-${link.label}`}
+                              href={link.href}
+                              onClick={closeMenus}
+                              className="block rounded-lg px-2 py-1.5 text-[13px] font-medium text-ink-soft transition hover:bg-slate-100 hover:text-brand"
+                            >
+                              {link.label}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={closeMenus}
+                      className={cn(
+                        "flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold transition",
+                        isActive(item.href)
+                          ? "bg-sky text-brand-strong"
+                          : "text-ink-soft hover:bg-slate-100",
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  ),
+                )}
                 <Link
                   href={employerHref}
                   onClick={closeMenus}

@@ -14,6 +14,7 @@ import {
 } from "@/types/candidate";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { initials } from "@/lib/format";
+import type { User as AccountUser } from "@/types/auth";
 import { toast } from "sonner";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -31,6 +32,7 @@ import {
   Lightbulb,
   Mail,
   ArrowRight,
+  Camera,
 } from "lucide-react";
 
 type FieldErrors = Partial<
@@ -55,6 +57,7 @@ function CandidateProfileForm({
   const { user, updateUser } = useAuth();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const [fullName, setFullName] = useState(
     initialProfile.fullName || user?.fullName || "",
@@ -66,6 +69,8 @@ function CandidateProfileForm({
   const [skills, setSkills] = useState<string[]>(initialProfile.skills || []);
   const [skillInput, setSkillInput] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "");
+  const [isAvatarUploading, setIsAvatarUploading] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const mergedSkills = useMemo(() => {
@@ -213,6 +218,66 @@ function CandidateProfileForm({
     } finally {
       setIsUploading(false);
       event.target.value = "";
+    }
+  };
+
+  const saveAvatar = async (nextAvatarUrl: string) => {
+    if (!user) return;
+    const res = await api.put<AccountUser>("/auth/me", {
+      fullName: (user.fullName || initialProfile.fullName || "").trim(),
+      phone: user.phone ?? initialProfile.phone ?? "",
+      avatarUrl: nextAvatarUrl,
+    });
+    setAvatarUrl(res.data.avatarUrl ?? nextAvatarUrl);
+    updateUser(res.data);
+  };
+
+  const handleAvatarFile = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      toast.error("Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Ảnh vượt quá 5MB. Vui lòng chọn ảnh nhỏ hơn.");
+      return;
+    }
+
+    setIsAvatarUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const upload = await api.post<FileUploadResponse>(
+        "/storage/upload?folder=avatars",
+        formData,
+      );
+      await saveAvatar(upload.data.fileUrl);
+      toast.success("Đã cập nhật ảnh đại diện.");
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(error, "Không tải được ảnh. Vui lòng thử lại."),
+      );
+    } finally {
+      setIsAvatarUploading(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setIsAvatarUploading(true);
+    try {
+      await saveAvatar("");
+      toast.success("Đã gỡ ảnh đại diện.");
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(error, "Không gỡ được ảnh. Vui lòng thử lại."),
+      );
+    } finally {
+      setIsAvatarUploading(false);
     }
   };
 
@@ -535,8 +600,15 @@ function CandidateProfileForm({
                       <p className="text-sm font-semibold text-emerald-900">
                         CV hiện tại đã sẵn sàng
                       </p>
-                      <p className="truncate text-xs text-emerald-700">
-                        {resumeUrl}
+                      <p className="text-xs text-emerald-700">
+                        Tệp PDF đã lưu và cũng hiển thị trong{" "}
+                        <Link
+                          href="/cv"
+                          className="font-semibold underline underline-offset-2"
+                        >
+                          CV của tôi
+                        </Link>
+                        .
                       </p>
                     </div>
                   </div>
@@ -609,8 +681,40 @@ function CandidateProfileForm({
           {/* Tiến độ hoàn thiện */}
           <div className="rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 ">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">
-                {initials(fullName || user?.fullName)}
+              <div className="relative shrink-0">
+                <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-brand text-sm font-bold text-white">
+                  {avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={avatarUrl}
+                      alt={fullName || user?.fullName || "Ảnh đại diện"}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    initials(fullName || user?.fullName)
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={isAvatarUploading}
+                  className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-brand text-white shadow-sm transition hover:bg-brand-strong disabled:opacity-70"
+                  aria-label="Đổi ảnh đại diện"
+                  title="Đổi ảnh đại diện"
+                >
+                  {isAvatarUploading ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Camera className="h-3 w-3" />
+                  )}
+                </button>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleAvatarFile}
+                  className="hidden"
+                />
               </div>
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-ink">
@@ -622,6 +726,31 @@ function CandidateProfileForm({
                 </p>
               </div>
             </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                disabled={isAvatarUploading}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[11px] font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-60"
+              >
+                <Upload className="h-3 w-3" />
+                {avatarUrl ? "Đổi ảnh đại diện" : "Tải ảnh đại diện"}
+              </button>
+              {avatarUrl && (
+                <button
+                  type="button"
+                  onClick={handleRemoveAvatar}
+                  disabled={isAvatarUploading}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium text-muted transition hover:text-rose-600 disabled:opacity-60"
+                >
+                  <X className="h-3 w-3" /> Gỡ ảnh
+                </button>
+              )}
+            </div>
+            <p className="mt-1.5 text-[10px] text-muted">
+              JPG, PNG hoặc WEBP, tối đa 5MB.
+            </p>
 
             <div className="mt-4">
               <div className="mb-1.5 flex items-center justify-between text-xs">

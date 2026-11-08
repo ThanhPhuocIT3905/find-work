@@ -18,6 +18,38 @@ export const metadata: Metadata = {
   },
   description:
     "Tìm việc làm phù hợp, kết nối với nhà tuyển dụng hàng đầu và trau dồi kỹ năng nghề nghiệp trên FindWork.",
+  icons: [
+    {
+      rel: "icon",
+      type: "image/svg+xml",
+      url: "/favicon.svg",
+      sizes: "any",
+    },
+    {
+      rel: "icon",
+      type: "image/png",
+      url: "/favicon-32x32.png",
+      sizes: "32x32",
+    },
+    {
+      rel: "icon",
+      type: "image/png",
+      url: "/favicon-16x16.png",
+      sizes: "16x16",
+    },
+    {
+      rel: "icon",
+      type: "image/png",
+      url: "/favicon-48x48.png",
+      sizes: "48x48",
+    },
+    {
+      rel: "apple-touch-icon",
+      type: "image/png",
+      url: "/apple-touch-icon-180x180.png",
+      sizes: "180x180",
+    },
+  ],
 };
 
 export default function RootLayout({

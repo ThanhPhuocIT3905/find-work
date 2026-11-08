@@ -13,6 +13,7 @@ import {
   ApplicationStatus,
 } from "@/types/application";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { jobPathFromTitle } from "@/lib/urls";
 import {
   APPLICATION_STATUS_LABELS,
   formatDate,
@@ -201,7 +202,7 @@ function RecruiterJobApplicationsContent() {
               Sửa tin
             </Link>
             <Link
-              href={`/jobs/${jobId}`}
+              href={jobPathFromTitle(jobId, jobInfo?.jobTitle)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 py-2 text-xs font-semibold text-ink-soft transition hover:bg-sky"
             >
               <ExternalLink className="h-4 w-4" />

@@ -1,23 +1,74 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import type { CvDraft } from "@/types/cv";
-import { cvSectionOrder } from "@/lib/cv";
+import { memo, useEffect, useRef } from "react";
+import {
+  Globe,
+  Link2,
+  Mail,
+  MapPin,
+  Phone,
+} from "lucide-react";
+import type { CvDraft, CvSkillItem } from "@/types/cv";
+import {
+  getCvTemplate,
+  type CvDesign,
+  type CvHeadingStyle,
+  type CvSectionKey,
+  type CvSkillStyle,
+} from "@/lib/cv-templates";
 import { cn } from "@/lib/utils";
+
+export type CvPreviewSection = "personal" | CvSectionKey;
 
 interface CvPreviewProps {
   draft: CvDraft;
   className?: string;
+  frame?: boolean;
   onOverflowChange?: (overflow: boolean) => void;
+  /** Trình soạn CV truyền vào để hiện thanh công cụ trên từng mục. */
+  editorActions?: (section: CvPreviewSection) => React.ReactNode;
+  editorSelected?: CvPreviewSection | null;
+  onSectionClick?: (section: CvPreviewSection) => void;
 }
 
-const SECTION_TITLES: Record<string, string> = {
-  summary: "Giới thiệu bản thân",
+const SECTION_TITLES: Record<CvSectionKey, string> = {
+  summary: "Mục tiêu nghề nghiệp",
   experience: "Kinh nghiệm làm việc",
   education: "Học vấn",
   projects: "Dự án",
   skills: "Kỹ năng",
 };
+
+const LEVEL_WIDTH: Record<string, number> = {
+  "thành thạo": 95,
+  "thuần thục": 90,
+  "khá": 70,
+  "cơ bản": 45,
+  "trung bình": 55,
+};
+
+/*
+ * Georgia trên Windows render chữ Việt rất lỗi ở cỡ nhỏ (mất dấu, chèn khoảng
+ * trắng giữa chữ), nên các font serif được ánh xạ sang webfont Lora đã nạp sẵn.
+ */
+const FONT_STACKS: Record<string, string> = {
+  "Nunito Sans": '"Nunito Sans", Arial, sans-serif',
+  Inter: "Inter, Arial, sans-serif",
+  Arial: "Arial, Helvetica, sans-serif",
+  Tahoma: "Tahoma, Verdana, sans-serif",
+  Georgia: '"Lora", Georgia, "Times New Roman", serif',
+  "Times New Roman": '"Lora", Georgia, "Times New Roman", serif',
+  "Playfair Display": '"Lora", Georgia, serif',
+};
+
+function fontStack(family?: string): string {
+  if (!family) return "Inter, Arial, sans-serif";
+  return FONT_STACKS[family] ?? `"${family}", Arial, sans-serif`;
+}
+
+function levelWidth(level: string): number {
+  return LEVEL_WIDTH[level.trim().toLowerCase()] ?? (level ? 70 : 55);
+}
 
 function dateRange(start: string, end: string, current?: boolean) {
   const right = current ? "Hiện tại" : end;
@@ -27,15 +78,224 @@ function dateRange(start: string, end: string, current?: boolean) {
   return `${start} - ${right}`;
 }
 
-export function CvPreview({
+type ExperienceKind = "plain" | "timeline" | "dateLeft" | "bullet";
+
+interface DesignSkin {
+  railBg: string;
+  railText: "light" | "dark";
+  railWidth: string;
+  railSide: "left" | "right";
+  headerInRail: boolean;
+  railPhoto: boolean;
+  railContacts?: boolean;
+  experience: ExperienceKind;
+}
+
+const SKIN: Record<CvDesign, DesignSkin> = {
+  basic1: {
+    railBg: "#4b5563",
+    railText: "light",
+    railWidth: "31%",
+    railSide: "left",
+    headerInRail: false,
+    railPhoto: true,
+    railContacts: true,
+    experience: "plain",
+  },
+  basic3: {
+    railBg: "#ffffff",
+    railText: "dark",
+    railWidth: "42%",
+    railSide: "left",
+    headerInRail: false,
+    railPhoto: false,
+    experience: "timeline",
+  },
+  clarity: {
+    railBg: "#e8e8e8",
+    railText: "dark",
+    railWidth: "36%",
+    railSide: "left",
+    headerInRail: true,
+    railPhoto: false,
+    railContacts: true,
+    experience: "timeline",
+  },
+  minimalism: {
+    railBg: "#263a4d",
+    railText: "light",
+    railWidth: "31%",
+    railSide: "left",
+    headerInRail: false,
+    railPhoto: true,
+    railContacts: true,
+    experience: "plain",
+  },
+  elegant: {
+    railBg: "#f3f4f6",
+    railText: "dark",
+    railWidth: "33%",
+    railSide: "left",
+    headerInRail: false,
+    railPhoto: true,
+    railContacts: true,
+    experience: "timeline",
+  },
+  formal: {
+    railBg: "#ffffff",
+    railText: "dark",
+    railWidth: "0%",
+    railSide: "left",
+    headerInRail: false,
+    railPhoto: false,
+    experience: "dateLeft",
+  },
+  pro1: {
+    railBg: "#e8dccf",
+    railText: "dark",
+    railWidth: "35%",
+    railSide: "left",
+    headerInRail: true,
+    railPhoto: false,
+    experience: "plain",
+  },
+  premium: {
+    railBg: "#ffffff",
+    railText: "dark",
+    railWidth: "0%",
+    railSide: "left",
+    headerInRail: false,
+    railPhoto: false,
+    experience: "plain",
+  },
+  modern1: {
+    railBg: "#ffffff",
+    railText: "dark",
+    railWidth: "0%",
+    railSide: "left",
+    headerInRail: false,
+    railPhoto: false,
+    experience: "plain",
+  },
+  modern2: {
+    railBg: "#ffffff",
+    railText: "dark",
+    railWidth: "40%",
+    railSide: "left",
+    headerInRail: true,
+    railPhoto: false,
+    experience: "plain",
+  },
+  modern4: {
+    railBg: "#ffffff",
+    railText: "dark",
+    railWidth: "38%",
+    railSide: "right",
+    headerInRail: false,
+    railPhoto: false,
+    experience: "plain",
+  },
+  modern6: {
+    railBg: "#f3f4f6",
+    railText: "dark",
+    railWidth: "40%",
+    railSide: "left",
+    headerInRail: true,
+    railPhoto: false,
+    experience: "plain",
+  },
+  impressive6: {
+    railBg: "#574040",
+    railText: "light",
+    railWidth: "33%",
+    railSide: "left",
+    headerInRail: true,
+    railPhoto: false,
+    experience: "plain",
+  },
+  impressive2: {
+    railBg: "#505c50",
+    railText: "light",
+    railWidth: "38%",
+    railSide: "left",
+    headerInRail: true,
+    railPhoto: false,
+    experience: "plain",
+  },
+  ambitious: {
+    railBg: "#4b5346",
+    railText: "light",
+    railWidth: "33%",
+    railSide: "left",
+    headerInRail: true,
+    railPhoto: false,
+    experience: "plain",
+  },
+  creative: {
+    railBg: "#f3f4f6",
+    railText: "dark",
+    railWidth: "33%",
+    railSide: "left",
+    headerInRail: false,
+    railPhoto: false,
+    experience: "plain",
+  },
+  senior: {
+    railBg: "#ffffff",
+    railText: "dark",
+    railWidth: "0%",
+    railSide: "left",
+    headerInRail: false,
+    railPhoto: false,
+    experience: "plain",
+  },
+  experts: {
+    railBg: "#ffffff",
+    railText: "dark",
+    railWidth: "0%",
+    railSide: "left",
+    headerInRail: false,
+    railPhoto: false,
+    experience: "bullet",
+  },
+  default: {
+    railBg: "#ffffff",
+    railText: "dark",
+    railWidth: "0%",
+    railSide: "left",
+    headerInRail: false,
+    railPhoto: false,
+    experience: "plain",
+  },
+  defaultJunior: {
+    railBg: "#ffffff",
+    railText: "dark",
+    railWidth: "0%",
+    railSide: "left",
+    headerInRail: false,
+    railPhoto: false,
+    experience: "plain",
+  },
+};
+
+function CvPreviewBase({
   draft,
   className,
+  frame = true,
   onOverflowChange,
+  editorActions,
+  editorSelected,
+  onSectionClick,
 }: CvPreviewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
-  const accent = draft.accentColor || "#0866D9";
-  const template = draft.templateCode || "modern";
+  const meta = getCvTemplate(draft.templateCode);
+  const design = meta.design;
+  const skin = SKIN[design];
+  const accent = draft.accentColor || meta.accentColor;
+  const secondary = meta.secondaryColor ?? accent;
   const info = draft.personalInfo;
+  const sidebarSections = meta.sidebarSections ?? [];
+  const darkRail = skin.railText === "light";
 
   useEffect(() => {
     const element = contentRef.current;
@@ -49,33 +309,24 @@ export function CvPreview({
     return () => observer.disconnect();
   }, [draft, onOverflowChange]);
 
-  const coloredHeader = template === "modern" || template === "it";
-  const headerStyle: React.CSSProperties = coloredHeader
-    ? { backgroundColor: accent, color: "#ffffff" }
-    : template === "professional"
-      ? {
-          backgroundColor: "#ffffff",
-          color: "#111827",
-          borderLeft: `6px solid ${accent}`,
-          paddingLeft: "18px",
-        }
-      : template === "business"
-        ? {
-            backgroundColor: "#fff8f1",
-            color: "#111827",
-            borderBottom: `3px solid ${accent}`,
-          }
-        : template === "student"
-          ? {
-              backgroundColor: "#ffffff",
-              color: "#111827",
-              borderTop: `8px solid ${accent}`,
-            }
-          : {
-              backgroundColor: "#ffffff",
-              color: "#111827",
-              borderBottom: "1px solid #e5e7eb",
-            };
+  const fontFamily = meta.serif
+    ? '"Lora", Georgia, "Times New Roman", serif'
+    : fontStack(draft.fontFamily);
+
+  const sectionClass = (section: CvPreviewSection, extra?: string) =>
+    cn(
+      extra,
+      editorActions && "group/sec relative rounded transition-colors duration-150",
+      editorActions && "hover:bg-brand/[0.04]",
+      editorActions && onSectionClick && "cursor-pointer",
+      editorActions &&
+        editorSelected === section &&
+        "bg-brand/[0.05] ring-1 ring-brand/40",
+    );
+  const sectionHandlers = (section: CvPreviewSection) =>
+    onSectionClick
+      ? { onClick: () => onSectionClick(section) }
+      : {};
 
   const contacts = [
     info.phone,
@@ -85,7 +336,28 @@ export function CvPreview({
     info.website,
   ].filter(Boolean);
 
-  const hasContent = (section: string) => {
+  const contactPairs = [
+    { Icon: Phone, value: info.phone },
+    { Icon: Mail, value: info.email },
+    { Icon: MapPin, value: info.address },
+    { Icon: Link2, value: info.linkedin },
+    { Icon: Globe, value: info.website },
+  ].filter((item) => item.value.trim());
+
+  const name = info.fullName.trim() || "Họ và tên của bạn";
+  const position =
+    info.desiredPosition.trim() ||
+    draft.targetPosition.trim() ||
+    "Vị trí ứng tuyển";
+  const initials =
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(-2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "CV";
+
+  const hasContent = (section: CvSectionKey) => {
     switch (section) {
       case "summary":
         return Boolean(info.summary.trim());
@@ -106,220 +378,1406 @@ export function CvPreview({
     }
   };
 
+  const allEmpty = !(
+    hasContent("summary") ||
+    hasContent("experience") ||
+    hasContent("education") ||
+    hasContent("projects") ||
+    hasContent("skills")
+  );
+
+  const avatar = (
+    size: string,
+    shape: "circle" | "rounded" | "square" = "circle",
+    extra?: string,
+  ) => {
+    const radius =
+      shape === "circle"
+        ? "rounded-full"
+        : shape === "rounded"
+          ? "rounded-xl"
+          : "rounded-none";
+    if (info.avatarUrl) {
+      return (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={info.avatarUrl}
+          alt={name}
+          className={cn("shrink-0 object-cover", radius, size, extra)}
+        />
+      );
+    }
+    return (
+      <div
+        className={cn(
+          "flex shrink-0 items-center justify-center font-black",
+          radius,
+          size,
+          extra,
+        )}
+        style={{ backgroundColor: accent, color: "#ffffff" }}
+      >
+        {initials}
+      </div>
+    );
+  };
+
+  const contactIconGrid = (
+    dark = false,
+    columns: 1 | 2 = 1,
+    extra?: string,
+  ) => {
+    if (contactPairs.length === 0) return null;
+    return (
+      <ul
+        className={cn(
+          "grid gap-x-3 gap-y-1 text-[8.5px] leading-snug",
+          columns === 2 ? "grid-cols-2" : "grid-cols-1",
+          dark ? "text-white/90" : "text-slate-600",
+          extra,
+        )}
+      >
+        {contactPairs.map(({ Icon, value }, index) => (
+          <li
+            key={`${value}-${index}`}
+            className="flex min-w-0 items-start gap-1.5"
+          >
+            <Icon
+              className="mt-[1.5px] h-2.5 w-2.5 shrink-0"
+              style={{ color: dark ? "#ffffff" : accent }}
+            />
+            <span className="min-w-0 break-words">{value}</span>
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  const renderHeader = () => {
+    switch (design) {
+      case "basic1":
+        return (
+          <header
+            className="px-5 py-5"
+            style={{ backgroundColor: "#9aa3af", color: "#ffffff" }}
+          >
+            <h1 className="truncate text-[21px] font-extrabold leading-tight">
+              {name}
+            </h1>
+            <p className="mt-1 text-[10.5px] font-semibold opacity-95">
+              {position}
+            </p>
+          </header>
+        );
+
+      case "basic3":
+        return (
+          <header
+            className="mx-4 mt-4 rounded-2xl px-4 py-4"
+            style={{ backgroundColor: secondary }}
+          >
+            <div className="flex items-center gap-4">
+              {avatar("h-20 w-20", "rounded")}
+              <div className="min-w-0 flex-1">
+                <h1
+                  className="truncate text-[21px] font-extrabold uppercase leading-tight"
+                  style={{ color: accent }}
+                >
+                  {name}
+                </h1>
+                <p className="mt-1 text-[10.5px] font-semibold text-slate-700">
+                  {position}
+                </p>
+              </div>
+            </div>
+          </header>
+        );
+
+      case "clarity":
+        return (
+          <div>
+            <div className="mb-4">{avatar("h-32 w-full", "square")}</div>
+            <h1 className="text-[21px] font-bold leading-tight text-slate-900">
+              {name}
+            </h1>
+            <p className="mt-1 text-[10.5px] font-semibold text-slate-600">
+              {position}
+            </p>
+          </div>
+        );
+
+      case "minimalism":
+        return (
+          <header
+            className="border-l-[6px] pl-4"
+            style={{ borderColor: accent }}
+          >
+            <h1 className="text-[25px] font-bold leading-none text-slate-900">
+              {name}
+            </h1>
+            <p className="mt-1.5 text-[11px] font-semibold text-slate-600">
+              {position}
+            </p>
+          </header>
+        );
+
+      case "elegant":
+        return (
+          <header>
+            <h1
+              className="text-[24px] font-bold leading-tight"
+              style={{ color: accent }}
+            >
+              {name}
+            </h1>
+            <p className="mt-1 text-[11px] font-semibold text-slate-600">
+              {position}
+            </p>
+          </header>
+        );
+
+      case "formal":
+        return (
+          <header>
+            <div
+              className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-6 py-2 text-[8px]"
+              style={{ color: accent, borderColor: "#eadfd4" }}
+            >
+              {contactPairs.map(({ Icon, value }, index) => (
+                <span
+                  key={`${value}-${index}`}
+                  className="flex min-w-0 items-center gap-1.5"
+                >
+                  <Icon className="h-2.5 w-2.5 shrink-0" />
+                  <span className="truncate">{value}</span>
+                </span>
+              ))}
+            </div>
+            <div
+              className="mx-4 mt-3 flex items-center gap-4 rounded-sm px-5 py-5"
+              style={{ backgroundColor: secondary }}
+            >
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-[22px] font-bold leading-tight text-slate-900">
+                  {name}
+                </h1>
+                <p
+                  className="mt-1 text-[11px] font-semibold"
+                  style={{ color: accent }}
+                >
+                  {position}
+                </p>
+              </div>
+              {avatar("h-24 w-20", "rounded")}
+            </div>
+          </header>
+        );
+
+      case "pro1":
+        return (
+          <div>
+            <div className="mb-4">{avatar("h-32 w-full", "square")}</div>
+            <h1 className="text-[21px] font-bold leading-tight text-slate-900">
+              {name}
+            </h1>
+            <p
+              className="mt-1 text-[10px] font-semibold uppercase tracking-wide"
+              style={{ color: accent }}
+            >
+              {position}
+            </p>
+            <div className="mt-3">{contactIconGrid(false)}</div>
+          </div>
+        );
+
+      case "premium":
+        return (
+          <header
+            className="flex items-center gap-4 px-6 py-5"
+            style={{ backgroundColor: "#111111", color: "#ffffff" }}
+          >
+            {avatar("h-16 w-16", "circle", "border-2 border-white/70")}
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-[21px] font-bold leading-tight">
+                {name}
+              </h1>
+              <p className="mt-0.5 text-[10px] font-semibold text-white/85">
+                {position}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[7.8px] text-white/90">
+              {contactPairs.map(({ Icon, value }, index) => (
+                <span
+                  key={`${value}-${index}`}
+                  className="flex min-w-0 items-center gap-1.5"
+                >
+                  <Icon className="h-2.5 w-2.5 shrink-0" />
+                  <span className="truncate">{value}</span>
+                </span>
+              ))}
+            </div>
+          </header>
+        );
+
+      case "modern1":
+        return (
+          <header className="px-6 pt-5">
+            <div className="flex items-start gap-4">
+              {avatar("h-24 w-24", "circle")}
+              <div className="min-w-0 flex-1">
+                <div
+                  className="border-l-[4px] pl-3"
+                  style={{ borderColor: accent }}
+                >
+                  <h1
+                    className="truncate text-[23px] font-extrabold leading-tight"
+                    style={{ color: accent }}
+                  >
+                    {name}
+                  </h1>
+                </div>
+                <p
+                  className="mt-1 text-right text-[10.5px] font-semibold"
+                  style={{ color: accent }}
+                >
+                  {position}
+                </p>
+                <div className="mt-2">{contactIconGrid(false, 2)}</div>
+              </div>
+            </div>
+          </header>
+        );
+
+      case "modern2":
+        return (
+          <header className="text-center">
+            <div className="flex justify-center">
+              {avatar("h-28 w-28", "circle", "border-4 border-white")}
+            </div>
+            <h1
+              className="mt-3 text-[21px] font-bold leading-tight"
+              style={{ color: accent }}
+            >
+              {name}
+            </h1>
+            <p className="mt-1 text-[10.5px] font-semibold text-slate-600">
+              {position}
+            </p>
+          </header>
+        );
+
+      case "modern4":
+        return (
+          <header>
+            <div
+              className="flex items-center gap-4 px-6 py-5"
+              style={{ backgroundColor: secondary }}
+            >
+              {avatar("h-24 w-20", "square", "border-2 border-white")}
+              <div className="min-w-0 flex-1 text-center">
+                <h1 className="truncate text-[23px] font-bold leading-tight text-slate-900">
+                  {name}
+                </h1>
+                <p className="mt-1 text-[11px] font-semibold text-slate-800">
+                  {position}
+                </p>
+              </div>
+              <div className="w-20 shrink-0" />
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 border-b border-slate-200 px-6 py-2 text-[8px] text-slate-600">
+              {contactPairs.map(({ Icon, value }, index) => (
+                <span
+                  key={`${value}-${index}`}
+                  className="flex min-w-0 items-center gap-1.5"
+                >
+                  <Icon className="h-2.5 w-2.5 shrink-0" />
+                  <span className="truncate">{value}</span>
+                </span>
+              ))}
+            </div>
+          </header>
+        );
+
+      case "modern6":
+        return (
+          <div>
+            <div className="flex justify-center">
+              {avatar("h-24 w-24", "circle")}
+            </div>
+            <h1
+              className="mt-3 text-[20px] font-bold leading-tight"
+              style={{ color: accent }}
+            >
+              {name}
+            </h1>
+            <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
+              {position}
+            </p>
+            <div className="mt-3">{contactIconGrid(false)}</div>
+          </div>
+        );
+
+      case "impressive6":
+        return (
+          <div className="text-center">
+            <div className="flex justify-center">
+              {avatar("h-24 w-24", "circle", "border-2 border-white/70")}
+            </div>
+            <h1 className="mt-3 text-[20px] font-bold leading-tight text-white">
+              {name}
+            </h1>
+            <p className="mt-1 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-white/80">
+              {position}
+            </p>
+            <div className="mt-3 text-left">{contactIconGrid(true)}</div>
+          </div>
+        );
+
+      case "impressive2":
+        return (
+          <div>
+            <div className="flex justify-center">
+              {avatar("h-32 w-full", "rounded", "border-2 border-white/40")}
+            </div>
+            <h1 className="mt-3 text-[20px] font-bold leading-tight text-white">
+              {name}
+            </h1>
+            <p className="mt-1 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-white/80">
+              {position}
+            </p>
+            <div className="mt-3">{contactIconGrid(true)}</div>
+          </div>
+        );
+
+      case "ambitious":
+        return (
+          <div>
+            <div className="mb-4">{avatar("h-36 w-full", "square")}</div>
+            <h1 className="text-[22px] font-bold leading-tight text-white">
+              {name}
+            </h1>
+            <p
+              className="mt-1 text-[10.5px] font-semibold"
+              style={{ color: "#f6c46a" }}
+            >
+              {position}
+            </p>
+            <div className="mt-3">{contactIconGrid(true)}</div>
+          </div>
+        );
+
+      case "creative":
+        return (
+          <header
+            className="relative overflow-hidden px-6 py-5"
+            style={{
+              background:
+                "linear-gradient(115deg, #8b95a6 0%, #aab2bd 52%, #c3c9cf 100%)",
+            }}
+          >
+            <div className="relative flex items-center gap-5">
+              {avatar(
+                "h-28 w-28",
+                "circle",
+                "border-4 border-white/80 shadow-sm",
+              )}
+              <div className="min-w-0 flex-1 text-white">
+                <h1 className="truncate text-[25px] font-bold leading-tight">
+                  {name}
+                </h1>
+                <p className="mt-1 text-[11px] font-semibold text-white/90">
+                  {position}
+                </p>
+                {info.summary && (
+                  <p className="mt-2 line-clamp-3 text-[8.5px] leading-relaxed text-white/90">
+                    {info.summary}
+                  </p>
+                )}
+              </div>
+            </div>
+          </header>
+        );
+
+      case "senior":
+        return (
+          <header className="border-b-[3px] border-double border-slate-900 px-8 py-5 text-center">
+            <h1 className="text-[23px] font-bold uppercase leading-tight tracking-[0.1em] text-slate-900">
+              {name}
+            </h1>
+            <p className="mt-1 text-[10.5px] font-semibold text-slate-700">
+              {position}
+            </p>
+            {contacts.length > 0 && (
+              <p className="mt-1.5 text-[8.5px] text-slate-600">
+                {contacts.join("  •  ")}
+              </p>
+            )}
+          </header>
+        );
+
+      case "experts":
+        return (
+          <header className="border-b border-slate-900 pb-3">
+            <div className="flex items-start justify-between gap-6">
+              <div className="min-w-0">
+                <h1 className="text-[23px] font-bold leading-tight text-slate-900">
+                  {name}
+                </h1>
+                <p className="mt-1 text-[10.5px] font-semibold text-slate-700">
+                  {position}
+                </p>
+              </div>
+              <div className="shrink-0">{contactIconGrid(false)}</div>
+            </div>
+          </header>
+        );
+
+      case "default":
+        return (
+          <header>
+            <div className="flex items-start gap-4">
+              {avatar("h-24 w-20", "square")}
+              <div className="min-w-0 flex-1 pt-1">
+                <h1 className="truncate text-[21px] font-bold leading-tight text-slate-900">
+                  {name}
+                </h1>
+                <p className="mt-1 text-[10.5px] font-semibold text-slate-700">
+                  {position}
+                </p>
+              </div>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-0.5 text-[8.5px] text-slate-700">
+              {info.phone && (
+                <p>
+                  <span className="font-semibold">Số điện thoại: </span>
+                  {info.phone}
+                </p>
+              )}
+              {info.email && (
+                <p>
+                  <span className="font-semibold">Email: </span>
+                  {info.email}
+                </p>
+              )}
+              {info.website && (
+                <p>
+                  <span className="font-semibold">Website: </span>
+                  {info.website}
+                </p>
+              )}
+              {info.linkedin && (
+                <p>
+                  <span className="font-semibold">LinkedIn: </span>
+                  {info.linkedin}
+                </p>
+              )}
+              {info.address && (
+                <p>
+                  <span className="font-semibold">Địa chỉ: </span>
+                  {info.address}
+                </p>
+              )}
+            </div>
+          </header>
+        );
+
+      case "defaultJunior":
+        return (
+          <header>
+            <div className="flex items-center gap-4">
+              {avatar("h-20 w-20", "circle")}
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-[22px] font-bold leading-tight text-slate-900">
+                  {name}
+                </h1>
+                <p className="mt-1 text-[11px] font-semibold text-slate-700">
+                  {position}
+                </p>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[8px] text-slate-600">
+              {contactPairs.map(({ Icon, value }, index) => (
+                <span
+                  key={`${value}-${index}`}
+                  className="flex min-w-0 items-center gap-1.5"
+                >
+                  <Icon className="h-2.5 w-2.5 shrink-0" />
+                  <span className="truncate">{value}</span>
+                </span>
+              ))}
+            </div>
+          </header>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  const headingLabel = (
+    label: string,
+    kind: CvHeadingStyle,
+    dark = false,
+    index = 1,
+  ) => {
+    const railAccent = dark ? "#ffffff" : accent;
+    switch (kind) {
+      case "bar":
+        return (
+          <h2
+            className="mb-2 px-2 py-1 text-[9.5px] font-bold uppercase tracking-wide text-white"
+            style={{ backgroundColor: "#2e2e2e" }}
+          >
+            {label}
+          </h2>
+        );
+      case "darkBar":
+        return (
+          <h2
+            className="mb-2 px-2 py-1 text-[9.5px] font-bold uppercase tracking-wide text-white"
+            style={{ backgroundColor: accent }}
+          >
+            {label}
+          </h2>
+        );
+      case "pill":
+        return (
+          <h2
+            className="mb-2 inline-block rounded-full border px-3 py-0.5 text-[9px] font-bold uppercase tracking-wide"
+            style={{ borderColor: railAccent, color: railAccent }}
+          >
+            {label}
+          </h2>
+        );
+      case "number":
+        return (
+          <h2 className="mb-2 flex items-center gap-2 border-b border-slate-300 pb-1 text-[9.5px] font-bold uppercase tracking-wide text-slate-900">
+            <span
+              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[7.5px] text-white"
+              style={{ backgroundColor: accent }}
+            >
+              {index}
+            </span>
+            {label}
+          </h2>
+        );
+      case "leftBorder":
+        return (
+          <h2
+            className="mb-2 border-l-[3px] pl-2 text-[9.5px] font-bold uppercase tracking-wide"
+            style={{ borderColor: railAccent, color: dark ? "#ffffff" : accent }}
+          >
+            {label}
+          </h2>
+        );
+      case "card":
+        return (
+          <h2
+            className="mb-2 rounded-md px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wide"
+            style={{
+              backgroundColor: dark ? "#ffffff" : secondary,
+              color: accent,
+            }}
+          >
+            {label}
+          </h2>
+        );
+      case "band":
+        return (
+          <h2 className="mb-2 bg-slate-100 px-2 py-1 text-center text-[9.5px] font-bold uppercase tracking-wide text-slate-900">
+            {label}
+          </h2>
+        );
+      case "railBox":
+        return (
+          <h2
+            className="mb-2 bg-slate-300 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-slate-800"
+          >
+            {label}
+          </h2>
+        );
+      case "rail":
+        return (
+          <h2 className="mb-2 border-b border-white/40 pb-1 text-[9px] font-bold uppercase tracking-wide text-white">
+            {label}
+          </h2>
+        );
+      case "railLight":
+        return (
+          <h2
+            className="mb-2 border-b pb-1 text-[9px] font-bold uppercase tracking-wide"
+            style={{ borderColor: accent, color: accent }}
+          >
+            {label}
+          </h2>
+        );
+      case "rule":
+        return (
+          <h2 className="mb-2 border-b border-slate-900 pb-1 text-[9.5px] font-bold uppercase tracking-wide text-slate-900">
+            {label}
+          </h2>
+        );
+      case "plain":
+        return (
+          <h2
+            className="mb-2 text-[9.5px] font-bold uppercase tracking-wide"
+            style={{ color: dark ? "#ffffff" : "#111827" }}
+          >
+            {label}
+          </h2>
+        );
+      case "accentRule":
+      default:
+        return (
+          <h2
+            className="mb-2 border-b pb-1 text-[9.5px] font-bold uppercase tracking-wide"
+            style={{ borderColor: railAccent, color: railAccent }}
+          >
+            {label}
+          </h2>
+        );
+    }
+  };
+
+  const heading = (
+    section: CvSectionKey,
+    kind: CvHeadingStyle,
+    dark = false,
+    index = 1,
+  ) => headingLabel(SECTION_TITLES[section], kind, dark, index);
+
+  const contactSection = (
+    dark: boolean,
+    kind: CvHeadingStyle,
+    className = "mt-4",
+  ) => (
+    <section
+      className={sectionClass("personal", className)}
+      {...sectionHandlers("personal")}
+    >
+      {headingLabel("Thông tin cá nhân", kind, dark)}
+      {contactIconGrid(dark)}
+    </section>
+  );
+
+  const renderSkills = (style: CvSkillStyle, dark = false) => {
+    const skills = draft.skills.filter((item) => item.name.trim());
+    if (skills.length === 0) return null;
+
+    if (style === "inline") {
+      return (
+        <p
+          className={cn(
+            "text-[9px] leading-relaxed",
+            dark ? "text-white/85" : "text-slate-700",
+          )}
+        >
+          {skills
+            .map((skill) =>
+              skill.level ? `${skill.name} (${skill.level})` : skill.name,
+            )
+            .join(", ")}
+        </p>
+      );
+    }
+
+    if (style === "text") {
+      return (
+        <ul className="space-y-1">
+          {skills.map((skill) => (
+            <li
+              key={skill.id ?? skill.name}
+              className={cn(
+                "flex items-start justify-between gap-2 text-[8.5px] leading-snug",
+                dark ? "text-white/90" : "text-slate-700",
+              )}
+            >
+              <span className="min-w-0 break-words">{skill.name}</span>
+              {skill.level && (
+                <span
+                  className={cn(
+                    "shrink-0 text-[7.5px]",
+                    dark ? "text-white/60" : "text-slate-500",
+                  )}
+                >
+                  {skill.level}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      );
+    }
+
+    if (style === "bars") {
+      return (
+        <div className="space-y-1.5">
+          {skills.map((skill) => (
+            <div key={skill.id ?? skill.name}>
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={cn(
+                    "text-[8.5px]",
+                    dark ? "text-white" : "text-slate-700",
+                  )}
+                >
+                  {skill.name}
+                </span>
+                {skill.level && (
+                  <span
+                    className={cn(
+                      "text-[7px]",
+                      dark ? "text-white/60" : "text-slate-500",
+                    )}
+                  >
+                    {skill.level}
+                  </span>
+                )}
+              </div>
+              <div
+                className={cn(
+                  "mt-0.5 h-1 w-full overflow-hidden rounded-full",
+                  dark ? "bg-white/20" : "bg-slate-200",
+                )}
+              >
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${levelWidth(skill.level)}%`,
+                    backgroundColor: dark ? "#ffffff" : accent,
+                  }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (style === "grid") {
+      return (
+        <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
+          {skills.map((skill) => (
+            <span
+              key={skill.id ?? skill.name}
+              className={cn(
+                "flex items-center gap-1 text-[8.5px]",
+                dark ? "text-white" : "text-slate-700",
+              )}
+            >
+              <span
+                className="h-1 w-1 shrink-0 rounded-full"
+                style={{ backgroundColor: dark ? "#ffffff" : accent }}
+              />
+              <span className="truncate">{skill.name}</span>
+            </span>
+          ))}
+        </div>
+      );
+    }
+
+    if (style === "tags") {
+      return (
+        <div className="flex flex-wrap gap-1">
+          {skills.map((skill) => (
+            <span
+              key={skill.id ?? skill.name}
+              className="rounded-full px-1.5 py-0.5 text-[8px] font-semibold"
+              style={{
+                backgroundColor: dark ? "rgba(255,255,255,0.16)" : "#eef8f1",
+                color: dark ? "#ffffff" : accent,
+              }}
+            >
+              {skill.name}
+            </span>
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex flex-wrap gap-1">
+        {skills.map((skill: CvSkillItem) => (
+          <span
+            key={skill.id ?? skill.name}
+            className={cn(
+              "rounded px-1.5 py-0.5 text-[8.5px]",
+              dark
+                ? "bg-white/15 text-white"
+                : "border border-slate-200 bg-slate-50 text-slate-700",
+            )}
+          >
+            {skill.name}
+            {skill.level ? ` · ${skill.level}` : ""}
+          </span>
+        ))}
+      </div>
+    );
+  };
+
+  const renderExperiences = (kind: ExperienceKind, dark = false) => {
+    const items = draft.experiences.filter(
+      (item) => item.company || item.position || item.description,
+    );
+    if (items.length === 0) return null;
+
+    return (
+      <div className="space-y-3">
+        {items.map((item, index) => {
+          const range = dateRange(item.startDate, item.endDate, item.current);
+          const title = item.position || "Chức danh";
+          const company = item.company || "Tên công ty";
+
+          if (kind === "dateLeft") {
+            return (
+              <div key={item.id ?? index} className="flex gap-3">
+                <div
+                  className="w-[58px] shrink-0 pt-0.5 text-[7.8px] font-semibold leading-snug"
+                  style={{ color: accent }}
+                >
+                  {range}
+                </div>
+                <div
+                  className="relative min-w-0 flex-1 border-l pl-3"
+                  style={{ borderColor: `${accent}55` }}
+                >
+                  <span
+                    className="absolute -left-[4px] top-1 h-2 w-2 rounded-full"
+                    style={{ backgroundColor: accent }}
+                  />
+                  <p className="text-[9.8px] font-bold text-slate-900">
+                    {title}
+                  </p>
+                  <p className="text-[8.8px] font-semibold text-slate-600">
+                    {company}
+                  </p>
+                  {item.description && (
+                    <p className="mt-1 whitespace-pre-line text-[8.8px] text-slate-700">
+                      {item.description}
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          }
+
+          const withRail = kind === "timeline" || kind === "bullet";
+          return (
+            <div
+              key={item.id ?? index}
+              className={cn(withRail && "relative pl-4")}
+            >
+              {withRail && (
+                <>
+                  <span
+                    className="absolute left-0 top-1.5 h-2 w-2 rounded-full"
+                    style={{ backgroundColor: accent }}
+                  />
+                  <span
+                    className="absolute left-[3px] top-4 h-[calc(100%-10px)] w-px"
+                    style={{ backgroundColor: `${accent}44` }}
+                  />
+                </>
+              )}
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p
+                    className={cn(
+                      "text-[9.8px] font-bold",
+                      dark ? "text-white" : "text-slate-900",
+                    )}
+                  >
+                    {title}
+                  </p>
+                  <p
+                    className={cn(
+                      "text-[8.8px] font-semibold",
+                      dark ? "text-white/75" : "text-slate-600",
+                    )}
+                  >
+                    {company}
+                  </p>
+                </div>
+                <span
+                  className={cn(
+                    "shrink-0 whitespace-nowrap text-[8px]",
+                    dark ? "text-white/65" : "text-slate-500",
+                  )}
+                >
+                  {range}
+                </span>
+              </div>
+              {item.description && (
+                <p
+                  className={cn(
+                    "mt-1 whitespace-pre-line text-[8.8px]",
+                    dark ? "text-white/85" : "text-slate-700",
+                  )}
+                >
+                  {item.description}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderEducations = (dark = false) => {
+    const items = draft.educations.filter(
+      (item) => item.school || item.degree || item.major,
+    );
+    if (items.length === 0) return null;
+    return (
+      <div className="space-y-2.5">
+        {items.map((item, index) => (
+          <div key={item.id ?? index}>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p
+                  className={cn(
+                    "text-[9.6px] font-bold",
+                    dark ? "text-white" : "text-slate-900",
+                  )}
+                >
+                  {item.school || "Tên trường"}
+                </p>
+                <p
+                  className={cn(
+                    "text-[8.6px]",
+                    dark ? "text-white/80" : "text-slate-600",
+                  )}
+                >
+                  {[item.degree, item.major].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+              <span
+                className={cn(
+                  "shrink-0 whitespace-nowrap text-[7.8px]",
+                  dark ? "text-white/65" : "text-slate-500",
+                )}
+              >
+                {dateRange(item.startDate, item.endDate)}
+              </span>
+            </div>
+            {item.description && (
+              <p
+                className={cn(
+                  "mt-1 whitespace-pre-line text-[8.5px]",
+                  dark ? "text-white/80" : "text-slate-700",
+                )}
+              >
+                {item.description}
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  const renderProjects = (dark = false) => {
+    const items = draft.projects.filter(
+      (item) => item.name || item.description,
+    );
+    if (items.length === 0) return null;
+    return (
+      <div className="space-y-2.5">
+        {items.map((item, index) => (
+          <div key={item.id ?? index}>
+            <div className="flex items-start justify-between gap-2">
+              <p
+                className={cn(
+                  "text-[9.6px] font-bold",
+                  dark ? "text-white" : "text-slate-900",
+                )}
+              >
+                {item.name || "Tên dự án"}
+                {item.role ? (
+                  <span
+                    className={cn(
+                      "font-normal",
+                      dark ? "text-white/75" : "text-slate-600",
+                    )}
+                  >
+                    {" "}
+                    — {item.role}
+                  </span>
+                ) : null}
+              </p>
+              <span
+                className={cn(
+                  "shrink-0 whitespace-nowrap text-[7.8px]",
+                  dark ? "text-white/65" : "text-slate-500",
+                )}
+              >
+                {dateRange(item.startDate, item.endDate)}
+              </span>
+            </div>
+            {item.technologies && (
+              <p
+                className={cn(
+                  "mt-0.5 text-[8px]",
+                  dark ? "text-white/65" : "text-slate-500",
+                )}
+              >
+                Công nghệ: {item.technologies}
+              </p>
+            )}
+            {item.description && (
+              <p
+                className={cn(
+                  "mt-1 whitespace-pre-line text-[8.5px]",
+                  dark ? "text-white/85" : "text-slate-700",
+                )}
+              >
+                {item.description}
+              </p>
+            )}
+            {item.link && (
+              <p
+                className={cn(
+                  "mt-0.5 truncate text-[8px]",
+                  dark ? "text-white/60" : "text-slate-500",
+                )}
+              >
+                {item.link}
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  const renderSectionBody = (section: CvSectionKey, dark = false) => {
+    switch (section) {
+      case "summary":
+        return (
+          <p
+            className={cn(
+              "whitespace-pre-line text-[9px]",
+              dark ? "text-white/85" : "text-slate-700",
+            )}
+          >
+            {info.summary}
+          </p>
+        );
+      case "experience":
+        return renderExperiences(skin.experience, dark);
+      case "education":
+        return renderEducations(dark);
+      case "projects":
+        return renderProjects(dark);
+      case "skills":
+        return renderSkills(meta.skills, dark);
+      default:
+        return null;
+    }
+  };
+
+  const sectionBlock = (
+    section: CvSectionKey,
+    options: {
+      dark?: boolean;
+      kind?: CvHeadingStyle;
+      className?: string;
+      index?: number;
+    } = {},
+  ) => {
+    if (!hasContent(section)) return null;
+    return (
+      <section
+        key={section}
+        data-cv-section={section}
+        className={sectionClass(section, options.className)}
+        {...sectionHandlers(section)}
+      >
+        {editorActions?.(section)}
+        {heading(
+          section,
+          options.kind ?? meta.heading,
+          options.dark,
+          options.index,
+        )}
+        {renderSectionBody(section, options.dark)}
+      </section>
+    );
+  };
+
+  const personalBlock = () => (
+    <div
+      data-cv-section="personal"
+      className={sectionClass("personal")}
+      {...sectionHandlers("personal")}
+    >
+      {editorActions?.("personal")}
+      {renderHeader()}
+    </div>
+  );
+
+  const emptyState = (
+    <div className="mt-8 rounded border border-dashed border-slate-200 px-4 py-8 text-center text-[9.5px] text-slate-400">
+      Nhập thông tin để xem CV tại đây.
+    </div>
+  );
+
+  const mainSections = meta.sectionOrder.filter(
+    (section) => !sidebarSections.includes(section),
+  );
+
+  const renderRailPage = () => {
+    const rail = (
+      <aside
+        className="shrink-0"
+        style={{ width: skin.railWidth, backgroundColor: skin.railBg }}
+      >
+        <div className="px-4 py-5">
+          {skin.railPhoto && (
+            <div className="mb-4">{avatar("h-28 w-full", "square")}</div>
+          )}
+          {skin.headerInRail && personalBlock()}
+          {skin.railContacts &&
+            contactSection(
+              darkRail,
+              meta.railHeading ?? (darkRail ? "rail" : "railLight"),
+            )}
+          {sidebarSections
+            .filter(hasContent)
+            .map((section, index) =>
+              sectionBlock(section, {
+                dark: darkRail,
+                kind: meta.railHeading ?? (darkRail ? "rail" : "railLight"),
+                className: "mt-4",
+                index: index + 1,
+              }),
+            )}
+        </div>
+      </aside>
+    );
+
+    const main = (
+      <div className="min-w-0 flex-1">
+        {!skin.headerInRail && personalBlock()}
+        <div className="px-5 py-5">
+          {allEmpty
+            ? emptyState
+            : mainSections
+                .filter(hasContent)
+                .map((section, index) =>
+                  sectionBlock(section, {
+                    className: "mt-4 first:mt-0",
+                    index: index + 1,
+                  }),
+                )}
+        </div>
+      </div>
+    );
+
+    return (
+      <div className="flex h-full">
+        {skin.railSide === "left" ? (
+          <>
+            {rail}
+            {main}
+          </>
+        ) : (
+          <>
+            {main}
+            {rail}
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const renderSinglePage = () => (
+    <>
+      {personalBlock()}
+      <div className="px-6 pb-6 pt-4">
+        {allEmpty
+          ? emptyState
+          : mainSections
+              .filter(hasContent)
+              .map((section, index) =>
+                sectionBlock(section, {
+                  className: "mt-4 first:mt-0",
+                  index: index + 1,
+                }),
+              )}
+      </div>
+    </>
+  );
+
+  const renderBasic3 = () => (
+    <>
+      {personalBlock()}
+      <div className="flex gap-4 px-4 pb-4 pt-3">
+        <div className="w-[42%] shrink-0 space-y-3">
+          <div
+            className="rounded-xl p-3"
+            style={{ backgroundColor: secondary }}
+          >
+            {headingLabel("Thông tin cá nhân", "card")}
+            {contactIconGrid(false)}
+          </div>
+          {sidebarSections
+            .filter(hasContent)
+            .map((section, index) =>
+              sectionBlock(section, {
+                kind: "card",
+                className: "rounded-xl p-3",
+                index: index + 1,
+              }),
+            )}
+        </div>
+        <div className="min-w-0 flex-1 space-y-3">
+          {mainSections
+            .filter(hasContent)
+            .map((section, index) =>
+              sectionBlock(section, {
+                className: "mt-3 first:mt-0",
+                index: index + 1,
+              }),
+            )}
+        </div>
+      </div>
+    </>
+  );
+
+  const renderModern2 = () => (
+    <div className="flex h-full">
+      <aside className="w-[40%] shrink-0 px-4 py-5">
+        {personalBlock()}
+        {contactSection(false, "accentRule")}
+        {sidebarSections
+          .filter(hasContent)
+          .map((section, index) =>
+            sectionBlock(section, {
+              className: "mt-4",
+              index: index + 1,
+            }),
+          )}
+      </aside>
+      <div className="min-w-0 flex-1 px-5 py-5">
+        {mainSections
+          .filter(hasContent)
+          .map((section, index) =>
+            sectionBlock(section, {
+              className: "mt-4 first:mt-0",
+              index: index + 1,
+            }),
+          )}
+      </div>
+    </div>
+  );
+
+  const renderModern4 = () => (
+    <>
+      {personalBlock()}
+      <div className="flex gap-5 px-5 pb-5 pt-4">
+        <div className="min-w-0 flex-1 space-y-4">
+          {["summary", "experience", "projects"]
+            .filter((section) => mainSections.includes(section as CvSectionKey))
+            .map((section, index) =>
+              sectionBlock(section as CvSectionKey, {
+                className: "mt-4 first:mt-0",
+                index: index + 1,
+              }),
+            )}
+        </div>
+        <div className="w-[38%] shrink-0 space-y-4">
+          {sidebarSections
+            .filter(hasContent)
+            .map((section, index) =>
+              sectionBlock(section, {
+                className: "mt-4 first:mt-0",
+                index: index + 1,
+              }),
+            )}
+        </div>
+      </div>
+    </>
+  );
+
+  const renderCreative = () => (
+    <>
+      {personalBlock()}
+      <div className="flex gap-5 px-5 pb-5 pt-4">
+        <div className="w-[33%] shrink-0 space-y-4">
+          {contactSection(false, "leftBorder", "mt-0")}
+          {sidebarSections
+            .filter(hasContent)
+            .map((section, index) =>
+              sectionBlock(section, {
+                className: "mt-4 first:mt-0",
+                index: index + 1,
+              }),
+            )}
+        </div>
+        <div className="min-w-0 flex-1 space-y-4">
+          {/* Header đã hiển thị summary nên không lặp lại ở cột phải. */}
+          {mainSections
+            .filter((section) => section !== "summary")
+            .filter(hasContent)
+            .map((section, index) =>
+              sectionBlock(section, {
+                className: "mt-4 first:mt-0",
+                index: index + 1,
+              }),
+            )}
+        </div>
+      </div>
+    </>
+  );
+
+  const renderPage = () => {
+    switch (design) {
+      case "basic1":
+      case "clarity":
+      case "minimalism":
+      case "elegant":
+      case "pro1":
+      case "modern6":
+      case "impressive6":
+      case "impressive2":
+      case "ambitious":
+        return renderRailPage();
+      case "basic3":
+        return renderBasic3();
+      case "modern2":
+        return renderModern2();
+      case "modern4":
+        return renderModern4();
+      case "creative":
+        return renderCreative();
+      default:
+        return renderSinglePage();
+    }
+  };
+
   return (
     <div
       className={cn(
-        "mx-auto w-full overflow-hidden rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] shadow-[0_4px_18px_rgba(15,23,42,0.08)]",
+        "mx-auto w-full bg-white",
+        frame &&
+          "overflow-hidden rounded-2xl border border-line shadow-[0_4px_18px_rgba(15,23,42,0.08)]",
         className,
       )}
-      style={{ fontFamily: `"${draft.fontFamily || "Inter"}", Arial, sans-serif` }}
+      style={{ fontFamily }}
     >
       <div
         className="relative aspect-[210/297] w-full overflow-hidden text-ink"
         style={{ fontSize: "10px", lineHeight: 1.5 }}
       >
         <div ref={contentRef} className="h-full w-full overflow-hidden">
-          <header
-            className="px-6 py-5"
-            style={headerStyle}
-          >
-            <div className="flex items-center gap-4">
-              {info.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={info.avatarUrl}
-                  alt={info.fullName || "Ảnh đại diện"}
-                  className="h-16 w-16 shrink-0 rounded-full border-2 border-white/60 object-cover"
-                />
-              ) : null}
-              <div className="min-w-0 flex-1">
-                <h1
-                  className="truncate text-[22px] font-extrabold leading-tight tracking-tight"
-                  style={{ color: "inherit" }}
-                >
-                  {info.fullName.trim() || "Họ và tên của bạn"}
-                </h1>
-                <p className="mt-1 text-[11.5px] font-semibold opacity-95">
-                  {info.desiredPosition.trim() ||
-                    draft.targetPosition.trim() ||
-                    "Vị trí ứng tuyển"}
-                </p>
-                {contacts.length > 0 && (
-                  <p className="mt-2 text-[8.5px] leading-relaxed opacity-90">
-                    {contacts.join("  •  ")}
-                  </p>
-                )}
-              </div>
-            </div>
-          </header>
-
-          <div className="px-6 pb-6 pt-4">
-            {cvSectionOrder(template)
-              .filter(hasContent)
-              .map((section) => (
-                <section key={section} className="mt-4 first:mt-0">
-                  <h2
-                    className="mb-2 border-b pb-1 text-[10.5px] font-extrabold uppercase tracking-wide"
-                    style={{
-                      color: accent,
-                      borderColor: `${accent}33`,
-                    }}
-                  >
-                    {SECTION_TITLES[section]}
-                  </h2>
-
-                  {section === "summary" && (
-                    <p className="whitespace-pre-line text-[9.5px] text-slate-700">
-                      {info.summary}
-                    </p>
-                  )}
-
-                  {section === "experience" &&
-                    draft.experiences
-                      .filter(
-                        (item) =>
-                          item.company || item.position || item.description,
-                      )
-                      .map((item, index) => (
-                        <div key={item.id ?? index} className="mb-2.5 last:mb-0">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="text-[10px] font-bold text-slate-900">
-                                {item.position || "Chức danh"}
-                              </p>
-                              <p className="text-[9px] font-semibold text-slate-600">
-                                {item.company || "Tên công ty"}
-                              </p>
-                            </div>
-                            <span className="shrink-0 whitespace-nowrap text-[8.5px] text-slate-500">
-                              {dateRange(
-                                item.startDate,
-                                item.endDate,
-                                item.current,
-                              )}
-                            </span>
-                          </div>
-                          {item.description && (
-                            <p className="mt-1 whitespace-pre-line text-[9px] text-slate-700">
-                              {item.description}
-                            </p>
-                          )}
-                        </div>
-                      ))}
-
-                  {section === "education" &&
-                    draft.educations
-                      .filter(
-                        (item) => item.school || item.degree || item.major,
-                      )
-                      .map((item, index) => (
-                        <div key={item.id ?? index} className="mb-2.5 last:mb-0">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="text-[10px] font-bold text-slate-900">
-                                {item.school || "Tên trường"}
-                              </p>
-                              <p className="text-[9px] text-slate-600">
-                                {[item.degree, item.major]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </p>
-                            </div>
-                            <span className="shrink-0 whitespace-nowrap text-[8.5px] text-slate-500">
-                              {dateRange(item.startDate, item.endDate)}
-                            </span>
-                          </div>
-                          {item.description && (
-                            <p className="mt-1 whitespace-pre-line text-[9px] text-slate-700">
-                              {item.description}
-                            </p>
-                          )}
-                        </div>
-                      ))}
-
-                  {section === "projects" &&
-                    draft.projects
-                      .filter((item) => item.name || item.description)
-                      .map((item, index) => (
-                        <div key={item.id ?? index} className="mb-2.5 last:mb-0">
-                          <div className="flex items-start justify-between gap-3">
-                            <p className="text-[10px] font-bold text-slate-900">
-                              {item.name || "Tên dự án"}
-                              {item.role ? (
-                                <span className="font-normal text-slate-600">
-                                  {" "}
-                                  — {item.role}
-                                </span>
-                              ) : null}
-                            </p>
-                            <span className="shrink-0 whitespace-nowrap text-[8.5px] text-slate-500">
-                              {dateRange(item.startDate, item.endDate)}
-                            </span>
-                          </div>
-                          {item.technologies && (
-                            <p className="mt-0.5 text-[8.5px] text-slate-500">
-                              Công nghệ: {item.technologies}
-                            </p>
-                          )}
-                          {item.description && (
-                            <p className="mt-1 whitespace-pre-line text-[9px] text-slate-700">
-                              {item.description}
-                            </p>
-                          )}
-                          {item.link && (
-                            <p className="mt-0.5 truncate text-[8.5px] text-slate-500">
-                              {item.link}
-                            </p>
-                          )}
-                        </div>
-                      ))}
-
-                  {section === "skills" && (
-                    <div className="space-y-1.5">
-                      {(["technical", "soft"] as const).map((category) => {
-                        const skills = draft.skills.filter(
-                          (item) =>
-                            item.name.trim() && item.category === category,
-                        );
-                        if (skills.length === 0) return null;
-                        return (
-                          <div key={category}>
-                            <p className="text-[8.5px] font-bold uppercase tracking-wide text-slate-500">
-                              {category === "technical"
-                                ? "Chuyên môn"
-                                : "Kỹ năng mềm"}
-                            </p>
-                            <div className="mt-1 flex flex-wrap gap-1">
-                              {skills.map((skill, index) => (
-                                <span
-                                  key={skill.id ?? `${skill.name}-${index}`}
-                                  className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[8.5px] text-slate-700"
-                                >
-                                  {skill.name}
-                                  {skill.level ? ` · ${skill.level}` : ""}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
-              ))}
-
-            {!hasContent("summary") &&
-              !hasContent("experience") &&
-              !hasContent("education") &&
-              !hasContent("projects") &&
-              !hasContent("skills") && (
-                <div className="mt-10 rounded border border-dashed border-slate-200 px-4 py-8 text-center text-[10px] text-slate-400">
-                  Bắt đầu nhập thông tin ở cột bên trái để xem CV của bạn tại đây.
-                </div>
-              )}
-          </div>
+          {renderPage()}
         </div>
       </div>
     </div>
   );
 }
+
+/** Memo hoá để đổi trạng thái khác không phải vẽ lại toàn bộ tờ CV. */
+export const CvPreview = memo(CvPreviewBase);

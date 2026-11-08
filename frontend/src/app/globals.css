@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:wght@400;500;600;700&family=Nunito+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
 @theme {
@@ -45,6 +45,15 @@ body {
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/*
+ * Tailwind v4 để `button` ở cursor mặc định, khiến nút trông như không bấm
+ * được. Trả lại con trỏ bàn tay cho mọi nút đang hoạt động.
+ */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
 }
 
 /*
@@ -265,6 +274,90 @@ h4 {
     font-weight: 600;
     color: var(--color-ink-soft);
     margin-bottom: 6px;
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /*  Khung xem trước cover letter — trang A4 cố định 595x842, thu nhỏ bằng  */
+  /*  biến --letter-scale để không phá bố cục bên trong.                    */
+  /* ---------------------------------------------------------------------- */
+  .cl-letter-frame {
+    --letter-scale: 0.42;
+    position: relative;
+    width: calc(595px * var(--letter-scale));
+    height: calc(842px * var(--letter-scale));
+    overflow: hidden;
+    flex-shrink: 0;
+    border-radius: 6px;
+    background-color: #ffffff;
+  }
+
+  .cl-letter-page {
+    width: 595px;
+    height: 842px;
+    transform: scale(var(--letter-scale));
+    transform-origin: top left;
+    background-color: #ffffff;
+  }
+
+  .cl-letter-thumb {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 8px;
+    background-color: #ffffff;
+  }
+
+  .cl-letter-thumb .cl-letter-page {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .cl-letter-modal {
+    --letter-scale: 0.48;
+    margin-inline: auto;
+    border: 1px solid var(--color-line);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+  }
+
+  .cl-letter-panel {
+    --letter-scale: 0.48;
+    margin-inline: auto;
+    border: 1px solid var(--color-line);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+  }
+
+  @media (max-width: 380px) {
+    .cl-letter-modal,
+    .cl-letter-panel {
+      --letter-scale: 0.36;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .cl-letter-modal {
+      --letter-scale: 0.68;
+    }
+
+    .cl-letter-panel {
+      --letter-scale: 0.7;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .cl-letter-modal {
+      --letter-scale: 0.84;
+    }
+
+    .cl-letter-panel {
+      --letter-scale: 0.74;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .cl-letter-panel {
+      --letter-scale: 0.94;
+    }
   }
 
   .cl-chip {

@@ -9,6 +9,7 @@ import type { Company, PageResponse } from "@/types/job";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { initials } from "@/lib/format";
 import { Pagination } from "@/components/ui/pagination";
+import { companyPath } from "@/lib/urls";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { CardSkeletonGrid } from "@/components/ui/loading-state";
@@ -202,7 +203,7 @@ function CompaniesContent() {
 function CompanyCard({ company }: { company: Company }) {
   return (
     <Link
-      href={`/companies/${company.id}`}
+      href={companyPath(company)}
       className="cl-card cl-card-hover group overflow-hidden"
     >
       <div className="relative flex h-24 items-center justify-center bg-sky">

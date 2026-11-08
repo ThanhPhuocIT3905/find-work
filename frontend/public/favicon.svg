@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">FindWork icon</title>
+  <desc id="desc">Blue briefcase with a white search symbol and an upward career-growth arrow.</desc>
+  <defs>
+    <linearGradient id="caseBlue" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#1595FF"/>
+      <stop offset="0.48" stop-color="#0866D9"/>
+      <stop offset="1" stop-color="#0644C8"/>
+    </linearGradient>
+    <linearGradient id="handleBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#168FFF"/>
+      <stop offset="1" stop-color="#0750D5"/>
+    </linearGradient>
+    <linearGradient id="lowerSweep" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0" stop-color="#0875E8"/>
+      <stop offset="0.5" stop-color="#0754D8"/>
+      <stop offset="1" stop-color="#092C91"/>
+    </linearGradient>
+    <linearGradient id="arrowSheen" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D9ECFF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Briefcase handle -->
+  <path d="M333 382V319c0-61 46-108 108-108h142c62 0 108 47 108 108v63h-70v-61c0-23-17-40-40-40H443c-23 0-40 17-40 40v61z" fill="url(#handleBlue)"/>
+  <path d="M443 278h178c23 0 40 17 40 40v64H403v-64c0-23 17-40 40-40z" fill="#073DB4" opacity=".55"/>
+
+  <!-- Main briefcase body -->
+  <rect x="150" y="370" width="728" height="566" rx="112" fill="url(#caseBlue)"/>
+
+  <!-- Deep lower panel gives the icon a confident, rising silhouette -->
+  <path d="M172 849c183-16 325-57 449-122 91-48 165-111 237-193l20 244c4 87-43 158-131 158H270c-42 0-76-16-98-47z" fill="url(#lowerSweep)" opacity=".96"/>
+  <path d="M191 900c174-25 327-72 455-143 92-51 166-115 225-181" fill="none" stroke="#0B8BFF" stroke-width="19" stroke-linecap="round" opacity=".72"/>
+
+  <!-- Search lens and handle -->
+  <path d="M365 713 253 825" fill="none" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round"/>
+  <circle cx="435" cy="625" r="139" fill="none" stroke="#FFFFFF" stroke-width="55"/>
+
+  <!-- Upward career arrow, integrated into the briefcase -->
+  <path d="M425 792c108-31 196-78 269-145 44-40 81-84 112-132l-63-5 164-103-10 194-37-58c-40 62-87 118-145 166-82 68-178 115-291 143z" fill="url(#arrowSheen)"/>
+</svg>

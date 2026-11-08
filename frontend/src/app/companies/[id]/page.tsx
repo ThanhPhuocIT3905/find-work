@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import CompanyDetailClient from "./CompanyDetailClient";
+import { idFromParam } from "@/lib/urls";
 
 // Trang công ty đọc params ở runtime nên cho phép điều hướng chờ dữ liệu.
 export const instant = false;
@@ -28,7 +29,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const company = await fetchCompany(id);
+  const company = await fetchCompany(idFromParam(id));
 
   if (!company) {
     return {

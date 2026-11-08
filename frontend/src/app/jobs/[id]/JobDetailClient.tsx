@@ -50,10 +50,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useSavedJobs } from "@/lib/saved-jobs";
+import { companyPath, idFromParam } from "@/lib/urls";
 
 function JobDetailContent() {
   const params = useParams<{ id: string }>();
-  const jobId = params.id;
+  // URL có thể là /jobs/<slug>-<uuid>; API vẫn cần uuid.
+  const jobId = idFromParam(params.id);
   const router = useRouter();
   const { user, isLoading: authLoading } = useAuth();
   const queryClient = useQueryClient();
@@ -167,7 +169,7 @@ function JobDetailContent() {
   const openApplyModal = () => {
     if (!user) {
       toast.error("Vui lòng đăng nhập tài khoản Ứng viên để nộp đơn!");
-      router.push(`/login?redirect=${encodeURIComponent(`/jobs/${jobId}`)}`);
+      router.push(`/login?redirect=${encodeURIComponent(`/jobs/${params.id}`)}`);
       return;
     }
     if (!isCandidate) {
@@ -398,7 +400,7 @@ function JobDetailContent() {
             <div className="mt-1 flex flex-wrap items-center gap-2">
               {job.company?.id ? (
                 <Link
-                  href={`/companies/${job.company.id}`}
+                  href={companyPath(job.company)}
                   className="text-sm font-medium text-ink-soft transition hover:text-brand hover:underline"
                 >
                   {companyName}
@@ -618,7 +620,7 @@ function JobDetailContent() {
               <div className="min-w-0">
                 {job.company?.id ? (
                   <Link
-                    href={`/companies/${job.company.id}`}
+                    href={companyPath(job.company)}
                     className="block truncate text-sm font-bold text-ink transition hover:text-brand"
                   >
                     {companyName}
@@ -643,8 +645,7 @@ function JobDetailContent() {
             </p>
 
             {job.company?.id && (
-              <Link
-                href={`/companies/${job.company.id}`}
+              <Link                    href={companyPath(job.company)}
                 className="flex items-center justify-center gap-1.5 rounded-xl border border-brand/25 bg-sky px-3 py-2 text-xs font-semibold text-brand-strong transition hover:border-brand/50 hover:bg-brand-soft"
               >
                 <Building2 className="h-3.5 w-3.5" />

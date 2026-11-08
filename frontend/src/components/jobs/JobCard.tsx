@@ -10,6 +10,7 @@ import {
   initials,
 } from "@/lib/format";
 import { useSavedJobs } from "@/lib/saved-jobs";
+import { companyPath, jobPath } from "@/lib/urls";
 import { toast } from "sonner";
 import { MapPin, Coins, Heart } from "lucide-react";
 
@@ -48,7 +49,7 @@ export function JobCard({ job, compact = false, variant = "row" }: JobCardProps)
       <article className="cl-card cl-card-hover group relative flex flex-col p-4">
         <div className="flex items-start gap-3">
           <Link
-            href={`/jobs/${job.id}`}
+            href={jobPath(job)}
             className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-1.5"
             aria-hidden
             tabIndex={-1}
@@ -70,7 +71,7 @@ export function JobCard({ job, compact = false, variant = "row" }: JobCardProps)
 
           <div className="min-w-0 flex-1">
             <Link
-              href={`/jobs/${job.id}`}
+              href={jobPath(job)}
               className="line-clamp-2 text-[15px] font-semibold leading-6 text-ink transition-colors group-hover:text-brand"
               title={job.title}
             >
@@ -78,7 +79,7 @@ export function JobCard({ job, compact = false, variant = "row" }: JobCardProps)
             </Link>
             {job.company?.id ? (
               <Link
-                href={`/companies/${job.company.id}`}
+                href={companyPath(job.company)}
                 className="mt-1 line-clamp-1 text-xs text-muted transition hover:text-brand"
                 title={companyName}
               >
@@ -132,8 +133,7 @@ export function JobCard({ job, compact = false, variant = "row" }: JobCardProps)
       )}
 
       {/* Logo công ty */}
-      <Link
-        href={`/jobs/${job.id}`}
+      <Link              href={jobPath(job)}
         className="mt-3 flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-1.5 sm:mt-0 sm:h-[84px] sm:w-[84px]"
         aria-hidden
         tabIndex={-1}
@@ -158,7 +158,7 @@ export function JobCard({ job, compact = false, variant = "row" }: JobCardProps)
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <Link
-              href={`/jobs/${job.id}`}
+              href={jobPath(job)}
               className="line-clamp-2 text-[15px] font-semibold leading-6 text-ink transition-colors group-hover:text-brand sm:text-base"
               title={job.title}
             >
@@ -166,7 +166,7 @@ export function JobCard({ job, compact = false, variant = "row" }: JobCardProps)
             </Link>
             {job.company?.id ? (
               <Link
-                href={`/companies/${job.company.id}`}
+                href={companyPath(job.company)}
                 className="mt-0.5 line-clamp-1 text-xs text-muted transition hover:text-brand"
               >
                 {companyName}

@@ -8,6 +8,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { PageHero } from "@/components/layout/PageHero";
 import { CvUploadBox } from "@/components/cv/CvUploadBox";
+import { useAuth } from "@/context/AuthContext";
 import type {
   AiStatus,
   AiTextResponse,
@@ -21,13 +22,27 @@ import {
   ArrowRight,
   Check,
   Copy,
+  Eye,
   Loader2,
   Mail,
+  PencilLine,
   Sparkles,
   UploadCloud,
 } from "lucide-react";
+import { CoverLetterSamples } from "@/components/jobs/CoverLetterSamples";
+import { JobPicker } from "@/components/jobs/JobPicker";
+import {
+  DEFAULT_STYLE_OPTIONS,
+  buildStandardCoverLetterBody,
+  CoverLetterPreview,
+  type CoverLetterPreviewData,
+  type CoverLetterStyleOptions,
+  type CoverLetterTemplate,
+  type CoverLetterTemplateSelection,
+} from "@/lib/cover-letter-templates";
 
 function CoverLetterContent() {
+  const { user } = useAuth();
   const [uploaded, setUploaded] = useState<CvExtractResult | null>(null);
   const [selectedCv, setSelectedCv] = useState("");
   const [jobId, setJobId] = useState("");
@@ -36,6 +51,11 @@ function CoverLetterContent() {
   const [jobDescription, setJobDescription] = useState("");
   const [content, setContent] = useState("");
   const [copied, setCopied] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] =
+    useState<CoverLetterTemplate | null>(null);
+  const [templateOptions, setTemplateOptions] =
+    useState<CoverLetterStyleOptions>(DEFAULT_STYLE_OPTIONS);
+  const [viewMode, setViewMode] = useState<"preview" | "edit">("edit");
 
   const cvsQuery = useQuery<CvSummary[]>({
     queryKey: ["cvs"],
@@ -81,6 +101,7 @@ function CoverLetterContent() {
     },
     onSuccess: (data) => {
       setContent(data.content);
+      setViewMode("edit");
       toast.success("Đã tạo thư xin việc.");
     },
     onError: (error) => {
@@ -102,15 +123,62 @@ function CoverLetterContent() {
     }
   };
 
+  const handleUseTemplate = (selection: CoverLetterTemplateSelection) => {
+    setSelectedTemplate(selection.template);
+    setTemplateOptions(selection.options);
+    setContent(selection.body);
+    setViewMode("preview");
+    toast.success(`Đã áp dụng mẫu ${selection.template.name}.`);
+  };
+
+  const handleRequestAi = () => {
+    // Chờ modal đóng và trả lại scroll cho body rồi mới cuộn tới form AI.
+    window.setTimeout(() => {
+      document
+        .getElementById("ai-viet-thu")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+    toast.info("Tải CV hoặc chọn CV đã lưu để AI viết thư riêng cho bạn.");
+  };
+
   const configured = statusQuery.data?.configured ?? false;
   const jobs = jobsQuery.data?.content ?? [];
+  const selectedJob = jobs.find((job) => job.id === jobId);
+
+  const previewData: CoverLetterPreviewData = {
+    fullName: user?.fullName?.trim() || "Nguyễn Văn A",
+    position:
+      selectedJob?.title?.trim() ||
+      targetPosition.trim() ||
+      "Vị trí ứng tuyển",
+    companyName:
+      selectedJob?.company?.name?.trim() ||
+      companyName.trim() ||
+      "Tên công ty",
+    email: user?.email?.trim() || "email@example.com",
+    phone: user?.phone?.trim() || "Số điện thoại",
+    website: "findwork.vn",
+    address: "Hà Nội, Việt Nam",
+    companyAddress:
+      selectedJob?.location?.trim() ||
+      selectedJob?.company?.location?.trim() ||
+      "Việt Nam",
+    photoUrl: user?.avatarUrl,
+  };
+
+  const previewBody = content.trim()
+    ? content
+    : buildStandardCoverLetterBody(
+        templateOptions.language,
+        previewData,
+      );
 
   return (
     <div className="cl-container space-y-6 py-6">
       <PageHero
         eyebrow="Công cụ AI"
         title="AI viết thư xin việc"
-        description="Tải CV lên và chọn tin tuyển dụng để tạo cover letter cá nhân hóa. Bạn có thể chỉnh sửa lại trước khi nộp hồ sơ."
+        description="Tải CV lên và chọn tin tuyển dụng để tạo cover letter cá nhân hóa. Bạn có thể chọn mẫu tham khảo hoặc viết bằng AI trước khi nộp hồ sơ."
         icon={Mail}
       />
 
@@ -118,14 +186,14 @@ function CoverLetterContent() {
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            Tính năng AI chưa được cấu hình trên máy chủ. Bạn vẫn có thể tự viết
-            thư giới thiệu khi ứng tuyển.
+            Tính năng AI chưa được cấu hình trên máy chủ. Bạn vẫn có thể chọn
+            mẫu hoặc tự viết thư giới thiệu khi ứng tuyển.
           </span>
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
-        <div className="cl-card space-y-5 p-5 sm:p-6">
+        <div id="ai-viet-thu" className="cl-card scroll-mt-24 space-y-5 p-5 sm:p-6">
           <div>
             <div className="mb-3 flex items-center gap-2">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white">
@@ -198,21 +266,18 @@ function CoverLetterContent() {
                 <label htmlFor="cl-job" className="cl-label">
                   Tin tuyển dụng (không bắt buộc)
                 </label>
-                <select
+                <JobPicker
                   id="cl-job"
                   value={jobId}
-                  onChange={(event) => setJobId(event.target.value)}
-                  className="cl-input"
-                >
-                  <option value="">
-                    Không chọn — tự nhập thông tin bên dưới
-                  </option>
-                  {jobs.map((job) => (
-                    <option key={job.id} value={job.id}>
-                      {job.title} — {job.company?.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setJobId}
+                  jobs={jobs}
+                  placeholder="Chọn tin tuyển dụng (không bắt buộc)"
+                  emptyOptionLabel="Không chọn — tự nhập thông tin bên dưới"
+                />
+                <p className="mt-1.5 text-[11px] text-muted">
+                  Chọn tin để thư bám sát vị trí, hoặc để trống và tự nhập bên
+                  dưới.
+                </p>
               </div>
 
               {!jobId && (
@@ -289,24 +354,79 @@ function CoverLetterContent() {
         </div>
 
         <div className="cl-card p-5 sm:p-6">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <p className="text-sm font-bold text-ink">Nội dung thư</p>
-            <button
-              type="button"
-              onClick={handleCopy}
-              disabled={!content.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-50"
-            >
-              {copied ? (
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-bold text-ink">Nội dung thư</p>
+              {selectedTemplate && (
+                <span className="rounded-full bg-sky px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
+                  {selectedTemplate.name}
+                </span>
               )}
-              {copied ? "Đã sao chép" : "Sao chép"}
-            </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedTemplate && (
+                <div className="flex rounded-lg border border-line bg-canvas p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("preview")}
+                    aria-pressed={viewMode === "preview"}
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                      viewMode === "preview"
+                        ? "bg-white text-brand shadow-sm"
+                        : "text-muted hover:text-ink-soft"
+                    }`}
+                  >
+                    <Eye className="h-3 w-3" />
+                    Xem trước
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("edit")}
+                    aria-pressed={viewMode === "edit"}
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                      viewMode === "edit"
+                        ? "bg-white text-brand shadow-sm"
+                        : "text-muted hover:text-ink-soft"
+                    }`}
+                  >
+                    <PencilLine className="h-3 w-3" />
+                    Soạn thảo
+                  </button>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handleCopy}
+                disabled={!content.trim()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-50"
+              >
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                {copied ? "Đã sao chép" : "Sao chép"}
+              </button>
+            </div>
           </div>
 
-          {content ? (
+          {selectedTemplate && viewMode === "preview" ? (
+            <div className="space-y-3">
+              <div className="rounded-xl border border-line bg-canvas p-3 sm:p-4">
+                <CoverLetterPreview
+                  template={selectedTemplate}
+                  data={previewData}
+                  body={previewBody}
+                  options={templateOptions}
+                  frameClassName="cl-letter-panel"
+                />
+              </div>
+              <p className="text-[11px] leading-relaxed text-muted">
+                Bản xem trước đúng tỉ lệ A4. Bấm “Soạn thảo” để chỉnh sửa nội
+                dung, hoặc chọn mẫu khác bên dưới.
+              </p>
+            </div>
+          ) : content ? (
             <textarea
               rows={18}
               value={content}
@@ -322,13 +442,13 @@ function CoverLetterContent() {
                 Thư xin việc sẽ hiển thị ở đây
               </p>
               <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted">
-                Tải CV, chọn tin tuyển dụng rồi bấm Tạo thư xin việc. Bạn có thể
-                chỉnh sửa nội dung trước khi sao chép.
+                Tải CV, chọn tin tuyển dụng rồi bấm Tạo thư xin việc, hoặc chọn
+                một trong 10 mẫu cover letter bên dưới để áp dụng.
               </p>
             </div>
           )}
 
-          {content && (
+          {content && viewMode !== "preview" && (
             <p className="mt-2 text-[11px] text-muted">
               Nội dung do AI tạo chỉ mang tính tham khảo. Hãy kiểm tra lại thông
               tin trước khi gửi nhà tuyển dụng.
@@ -336,6 +456,12 @@ function CoverLetterContent() {
           )}
         </div>
       </div>
+
+      <CoverLetterSamples
+        previewData={previewData}
+        onUseTemplate={handleUseTemplate}
+        onRequestAi={handleRequestAi}
+      />
     </div>
   );
 }

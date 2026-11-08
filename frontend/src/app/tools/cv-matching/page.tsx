@@ -15,6 +15,7 @@ import type {
   CvSummary,
 } from "@/types/cv";
 import type { Job, PageResponse } from "@/types/job";
+import { JobPicker } from "@/components/jobs/JobPicker";
 import { toast } from "sonner";
 import {
   AlertTriangle,
@@ -183,18 +184,14 @@ function CvMatchingContent() {
             {jobsQuery.isLoading ? (
               <p className="text-xs text-muted">Đang tải việc làm...</p>
             ) : jobs.length > 0 ? (
-              <select
+              <JobPicker
                 id="match-job"
                 value={jobId}
-                onChange={(event) => setSelectedJob(event.target.value)}
-                className="cl-input"
-              >
-                {jobs.map((job) => (
-                  <option key={job.id} value={job.id}>
-                    {job.title} — {job.company?.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedJob}
+                jobs={jobs}
+                placeholder="Chọn tin tuyển dụng"
+                allowEmpty={false}
+              />
             ) : (
               <div className="rounded-lg border border-dashed border-line bg-canvas p-4 text-center">
                 <p className="text-xs text-muted">

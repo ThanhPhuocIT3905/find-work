@@ -1,4 +1,5 @@
 import api from "@/lib/axios";
+import { getCvTemplate } from "@/lib/cv-templates";
 import type {
   Cv,
   CvDraft,
@@ -56,7 +57,7 @@ export const CV_CATEGORIES = [
 export function emptyDraft(): CvDraft {
   return {
     name: "CV của tôi",
-    templateCode: "modern",
+    templateCode: "default_v2",
     accentColor: "#0069DB",
     fontFamily: "Nunito Sans",
     targetPosition: "",
@@ -74,7 +75,7 @@ export function toDraft(cv: Cv): CvDraft {
   const info = cv.personalInfo;
   return {
     name: cv.name || "CV của tôi",
-    templateCode: cv.templateCode || "modern",
+    templateCode: cv.templateCode || "default_v2",
     accentColor: cv.accentColor || "#0069DB",
     fontFamily: cv.fontFamily || "Nunito Sans",
     targetPosition: cv.targetPosition || "",
@@ -242,16 +243,7 @@ export function formatCvDateTime(value?: string): string {
 }
 
 export function cvSectionOrder(templateCode: string): string[] {
-  switch (templateCode) {
-    case "student":
-      return ["summary", "education", "experience", "projects", "skills"];
-    case "it":
-      return ["summary", "skills", "experience", "projects", "education"];
-    case "business":
-      return ["summary", "experience", "skills", "education", "projects"];
-    default:
-      return ["summary", "experience", "education", "projects", "skills"];
-  }
+  return [...getCvTemplate(templateCode).sectionOrder];
 }
 
 export function sanitizeFileName(name: string): string {
