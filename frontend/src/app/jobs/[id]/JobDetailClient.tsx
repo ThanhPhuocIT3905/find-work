@@ -776,11 +776,13 @@ function JobDetailContent() {
           onSubmit={handleApply}
           className="space-y-4 text-sm"
         >
+          {/* Thông báo dùng CV hồ sơ nếu đã có */}
           {profileQuery.data?.resumeUrl && (
             <div className="flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
-                Hệ thống sẽ dùng CV trong hồ sơ của bạn nếu để trống ô bên dưới.{" "}
+                Hệ thống sẽ dùng CV trong hồ sơ của bạn nếu bạn không chọn CV
+                khác.{" "}
                 <a
                   href={profileQuery.data.resumeUrl}
                   target="_blank"
@@ -793,106 +795,109 @@ function JobDetailContent() {
             </div>
           )}
 
-          {isCandidate && (
-            <div className="rounded-xl border border-line bg-sky/60 p-3">
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-ink">
-                <Sparkles className="h-3.5 w-3.5 text-brand" />
-                Dùng CV tạo trên FindWork
-              </p>
-              {cvsQuery.isLoading ? (
-                <p className="text-xs text-muted">Đang tải danh sách CV...</p>
-              ) : cvsQuery.data && cvsQuery.data.length > 0 ? (
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <select
-                    value={selectedCvId}
-                    onChange={(event) => setSelectedCvId(event.target.value)}
-                    aria-label="Chọn CV trên FindWork"
-                    className="min-w-0 flex-1 rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-2 text-xs text-ink focus:border-brand focus:ring-2 focus:ring-brand/10 focus:outline-none"
-                  >
-                    {cvsQuery.data.map((cv) => (
-                      <option key={cv.id} value={cv.id}>
-                        {cv.name}
-                        {cv.targetPosition ? ` — ${cv.targetPosition}` : ""}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={handleUseCv}
-                    disabled={cvExporting || !selectedCvId}
-                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong disabled:opacity-60"
-                  >
-                    {cvExporting ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <FileText className="h-3.5 w-3.5" />
-                    )}
-                    {cvExporting ? "Đang xuất PDF..." : "Dùng CV này"}
-                  </button>
-                </div>
-              ) : (
-                <p className="text-xs text-muted">
-                  Bạn chưa có CV nào.{" "}
-                  <Link
-                    href="/cv/create"
-                    className="font-semibold text-brand hover:underline"
-                  >
-                    Tạo CV ngay
-                  </Link>{" "}
-                  hoặc tải CV từ máy tính bên dưới.
-                </p>
-              )}
-              <Link
-                href="/tools/cover-letter"
-                className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
-              >
-                <Wand2 className="h-3 w-3" /> Gợi ý thư giới thiệu bằng AI
-              </Link>
-            </div>
-          )}
+          {/* Phần chọn CV */}
+          <div className="rounded-xl border border-line bg-white p-4">
+            <p className="mb-3 flex items-center gap-1.5 text-sm font-bold text-ink">
+              <FileText className="h-4 w-4 text-brand" />
+              Chọn CV để ứng tuyển
+            </p>
 
-          <div>
-            <label
-              htmlFor="resume-url"
-              className="mb-1 block font-medium text-ink-soft"
-            >
-              Đường dẫn CV (PDF/DOCX)
-            </label>
-            <input
-              id="resume-url"
-              type="url"
-              placeholder="https://example.com/my-cv.pdf"
-              value={resumeUrl}
-              onChange={(e) => setResumeUrl(e.target.value)}
-              className="w-full rounded-xl border border-line p-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/10 focus:outline-none"
-            />
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".pdf,.doc,.docx"
-                onChange={handleUploadCv}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-60"
-              >
-                {uploading ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            {isCandidate && (
+              <>
+                {cvsQuery.isLoading ? (
+                  <p className="text-xs text-muted">Đang tải danh sách CV...</p>
+                ) : cvsQuery.data && cvsQuery.data.length > 0 ? (
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <select
+                      value={selectedCvId}
+                      onChange={(event) => setSelectedCvId(event.target.value)}
+                      aria-label="Chọn CV trên FindWork"
+                      className="min-w-0 flex-1 rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-2 text-xs text-ink focus:border-brand focus:ring-2 focus:ring-brand/10 focus:outline-none"
+                    >
+                      {cvsQuery.data.map((cv) => (
+                        <option key={cv.id} value={cv.id}>
+                          {cv.name}
+                          {cv.targetPosition ? ` — ${cv.targetPosition}` : ""}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handleUseCv}
+                      disabled={cvExporting || !selectedCvId}
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong disabled:opacity-60"
+                    >
+                      {cvExporting ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <FileText className="h-3.5 w-3.5" />
+                      )}
+                      {cvExporting ? "Đang xuất PDF..." : "Dùng CV này"}
+                    </button>
+                  </div>
                 ) : (
-                  <Upload className="h-3.5 w-3.5" />
+                  <p className="text-xs text-muted">
+                    Bạn chưa có CV nào.{" "}
+                    <Link
+                      href="/cv/create"
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      Tạo CV ngay
+                    </Link>{" "}
+                    hoặc tải CV từ máy tính bên dưới.
+                  </p>
                 )}
-                {uploading ? "Đang tải lên..." : "Tải CV từ máy tính"}
-              </button>
-              <span className="text-[11px] text-muted">
-                Tối đa 10MB (PDF, DOC, DOCX)
-              </span>
+                <Link
+                  href="/tools/cover-letter"
+                  className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
+                >
+                  <Wand2 className="h-3 w-3" /> Gợi ý thư giới thiệu bằng AI
+                </Link>
+              </>
+            )}
+
+            {!isCandidate && (
+              <p className="text-xs text-muted">
+                Vui lòng đăng nhập tài khoản ứng viên để chọn CV.
+              </p>
+            )}
+
+            {/* Tải CV từ máy tính (thay thế ô nhập URL thô) */}
+            <div className="mt-4 pt-4 border-t border-line">
+              <label
+                className="mb-1 block font-medium text-ink-soft"
+              >
+                Hoặc tải CV từ máy tính
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.doc,.docx"
+                  onChange={handleUploadCv}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-60"
+                >
+                  {uploading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5" />
+                  )}
+                  {uploading ? "Đang tải lên..." : "Tải CV từ máy tính"}
+                </button>
+                <span className="text-[11px] text-muted">
+                  Tối đa 10MB (PDF, DOC, DOCX)
+                </span>
+              </div>
             </div>
           </div>
 
+          {/* Thư giới thiệu */}
           <div>
             <label
               htmlFor="cover-letter"
@@ -911,6 +916,33 @@ function JobDetailContent() {
             />
             <p className="mt-1 text-right text-[11px] text-muted">
               {coverLetter.length}/5000 ký tự
+            </p>
+          </div>
+
+          {/* Cảnh báo an toàn khi ứng tuyển (phong cách TopCV) */}
+          <div className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">
+            <p className="mb-1.5 flex items-center gap-1.5 font-bold">
+              <AlertTriangle className="h-4 w-4" />
+              Lưu ý về an toàn khi ứng tuyển
+            </p>
+            <p className="leading-relaxed">
+              Hệ thống khuyên tất cả các bạn hãy luôn cẩn trọng trong quá trình
+              tìm việc và chủ động nghiên cứu về thông tin công ty, vị trí
+              việc làm trước khi ứng tuyển. Ứng viên cần có trách nhiệm với
+              hành vi ứng tuyển của mình. Nếu bạn gặp phải tin tuyển dụng hoặc
+              nhận được liên lạc đáng ngờ của nhà tuyển dụng, hãy báo cáo ngay
+              để được hỗ trợ kịp thời.
+            </p>
+            <p className="mt-1.5 leading-relaxed">
+              <span className="font-semibold">Tìm hiểu thêm:</span>{" "}
+              <a
+                href="https://blog.topcv.vn/huong-dan-tim-viec-an-toan-trong-ky-nguyen-so/"
+                target="_blank"
+                rel="noreferrer"
+                className="underline text-brand hover:text-brand-strong"
+              >
+                Kinh nghiệm phòng tránh lừa đảo
+              </a>
             </p>
           </div>
         </form>
