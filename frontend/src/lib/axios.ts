@@ -1,7 +1,8 @@
 import axios from "axios";
+import { API_URL } from "./config";
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api",
+  baseURL: API_URL,
   // Không đặt Content-Type mặc định: axios tự chọn application/json cho object
   // và multipart/form-data (kèm boundary) cho FormData khi upload file.
   timeout: 20000,
@@ -63,4 +64,5 @@ api.interceptors.response.use(
   },
 );
 
+export { API_URL };
 export default api;

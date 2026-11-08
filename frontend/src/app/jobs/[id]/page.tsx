@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import JobDetailClient from "./JobDetailClient";
 import { idFromParam } from "@/lib/urls";
+import { API_URL } from "@/lib/config";
 
 // Trang chi tiết cần đọc params ở runtime nên cho phép điều hướng chờ dữ liệu.
 export const instant = false;
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 interface JobMetadata {
   title: string;

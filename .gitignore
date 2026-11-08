@@ -12,4 +12,7 @@ skills-lock.json
 *-error.log
 frontend-build.log
 
+# Deploy artifacts
+deploy/
+
 .fake
