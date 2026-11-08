@@ -132,7 +132,7 @@ public class AiClientImpl implements AiClient {
                 "generationConfig", Map.of(
                         "temperature", 0.65,
                         "topP", 0.95,
-                        "maxOutputTokens", 2048
+                        "maxOutputTokens", 4096
                 )
         );
 
@@ -167,7 +167,7 @@ public class AiClientImpl implements AiClient {
                         Map.of("role", "user", "content", userPrompt)
                 ),
                 "temperature", 0.65,
-                "max_tokens", 2048
+                "max_tokens", 4096
         );
 
         String raw = restClient().post()

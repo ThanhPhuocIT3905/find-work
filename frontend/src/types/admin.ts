@@ -11,3 +11,27 @@ export interface AdminDashboardStats {
   totalPendingApplications: number;
   totalBannedUsers: number;
 }
+
+// Thống kê công cụ AI trả về từ GET /api/admin/ai-tools/stats
+export interface AdminAiToolUsage {
+  tool: string;
+  count: number;
+}
+
+export interface AdminAiStats {
+  totalResults: number;
+  resultsLast7Days: number;
+  distinctUsers: number;
+  tools: AdminAiToolUsage[];
+}
+
+// Một kết quả AI gần đây trả về từ GET /api/admin/ai-tools/recent
+export interface AdminAiResultItem {
+  id: string;
+  tool: string;
+  title: string;
+  score: number | null;
+  userEmail: string | null;
+  userName: string | null;
+  createdAt: string;
+}

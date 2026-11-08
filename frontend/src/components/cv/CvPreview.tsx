@@ -39,12 +39,78 @@ const SECTION_TITLES: Record<CvSectionKey, string> = {
   skills: "Kỹ năng",
 };
 
+type CvLang = "vi" | "en";
+
+/** Nhãn giao diện của CV. Nội dung do người dùng nhập không bị dịch. */
+const COPY: Record<
+  CvLang,
+  {
+    sections: Record<CvSectionKey, string>;
+    personal: string;
+    present: string;
+    technologies: string;
+    fullName: string;
+    targetPosition: string;
+    jobTitle: string;
+    companyName: string;
+    schoolName: string;
+    projectName: string;
+    empty: string;
+    phone: string;
+    address: string;
+  }
+> = {
+  vi: {
+    sections: SECTION_TITLES,
+    personal: "Thông tin cá nhân",
+    present: "Hiện tại",
+    technologies: "Công nghệ",
+    fullName: "Họ và tên của bạn",
+    targetPosition: "Vị trí ứng tuyển",
+    jobTitle: "Chức danh",
+    companyName: "Tên công ty",
+    schoolName: "Tên trường",
+    projectName: "Tên dự án",
+    empty: "Nhập thông tin để xem CV tại đây.",
+    phone: "Số điện thoại",
+    address: "Địa chỉ",
+  },
+  en: {
+    sections: {
+      summary: "Career Objective",
+      experience: "Work Experience",
+      education: "Education",
+      projects: "Projects",
+      skills: "Skills",
+    },
+    personal: "Personal Information",
+    present: "Present",
+    technologies: "Technologies",
+    fullName: "Your Name",
+    targetPosition: "Target Position",
+    jobTitle: "Job Title",
+    companyName: "Company Name",
+    schoolName: "School Name",
+    projectName: "Project Name",
+    empty: "Enter your information to preview your CV here.",
+    phone: "Phone",
+    address: "Address",
+  },
+};
+
 const LEVEL_WIDTH: Record<string, number> = {
   "thành thạo": 95,
   "thuần thục": 90,
   "khá": 70,
   "cơ bản": 45,
   "trung bình": 55,
+  expert: 95,
+  advanced: 90,
+  proficient: 90,
+  intermediate: 70,
+  good: 70,
+  basic: 45,
+  beginner: 45,
 };
 
 /*
@@ -70,8 +136,13 @@ function levelWidth(level: string): number {
   return LEVEL_WIDTH[level.trim().toLowerCase()] ?? (level ? 70 : 55);
 }
 
-function dateRange(start: string, end: string, current?: boolean) {
-  const right = current ? "Hiện tại" : end;
+function dateRange(
+  start: string,
+  end: string,
+  current: boolean | undefined,
+  present: string,
+) {
+  const right = current ? present : end;
   if (!start && !right) return "";
   if (!start) return right;
   if (!right) return start;
@@ -294,6 +365,12 @@ function CvPreviewBase({
   const accent = draft.accentColor || meta.accentColor;
   const secondary = meta.secondaryColor ?? accent;
   const info = draft.personalInfo;
+  const lang: CvLang = (draft.language ?? "vi")
+    .toLowerCase()
+    .startsWith("en")
+    ? "en"
+    : "vi";
+  const t = COPY[lang];
   const sidebarSections = meta.sidebarSections ?? [];
   const darkRail = skin.railText === "light";
 
@@ -344,11 +421,11 @@ function CvPreviewBase({
     { Icon: Globe, value: info.website },
   ].filter((item) => item.value.trim());
 
-  const name = info.fullName.trim() || "Họ và tên của bạn";
+  const name = info.fullName.trim() || t.fullName;
   const position =
     info.desiredPosition.trim() ||
     draft.targetPosition.trim() ||
-    "Vị trí ứng tuyển";
+    t.targetPosition;
   const initials =
     name
       .split(/\s+/)
@@ -849,7 +926,7 @@ function CvPreviewBase({
             <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-0.5 text-[8.5px] text-slate-700">
               {info.phone && (
                 <p>
-                  <span className="font-semibold">Số điện thoại: </span>
+                  <span className="font-semibold">{t.phone}: </span>
                   {info.phone}
                 </p>
               )}
@@ -873,7 +950,7 @@ function CvPreviewBase({
               )}
               {info.address && (
                 <p>
-                  <span className="font-semibold">Địa chỉ: </span>
+                  <span className="font-semibold">{t.address}: </span>
                   {info.address}
                 </p>
               )}
@@ -1044,7 +1121,7 @@ function CvPreviewBase({
     kind: CvHeadingStyle,
     dark = false,
     index = 1,
-  ) => headingLabel(SECTION_TITLES[section], kind, dark, index);
+  ) => headingLabel(t.sections[section], kind, dark, index);
 
   const contactSection = (
     dark: boolean,
@@ -1055,7 +1132,7 @@ function CvPreviewBase({
       className={sectionClass("personal", className)}
       {...sectionHandlers("personal")}
     >
-      {headingLabel("Thông tin cá nhân", kind, dark)}
+      {headingLabel(t.personal, kind, dark)}
       {contactIconGrid(dark)}
     </section>
   );
@@ -1224,9 +1301,14 @@ function CvPreviewBase({
     return (
       <div className="space-y-3">
         {items.map((item, index) => {
-          const range = dateRange(item.startDate, item.endDate, item.current);
-          const title = item.position || "Chức danh";
-          const company = item.company || "Tên công ty";
+          const range = dateRange(
+            item.startDate,
+            item.endDate,
+            item.current,
+            t.present,
+          );
+          const title = item.position || t.jobTitle;
+          const company = item.company || t.companyName;
 
           if (kind === "dateLeft") {
             return (
@@ -1341,7 +1423,7 @@ function CvPreviewBase({
                     dark ? "text-white" : "text-slate-900",
                   )}
                 >
-                  {item.school || "Tên trường"}
+                  {item.school || t.schoolName}
                 </p>
                 <p
                   className={cn(
@@ -1358,7 +1440,7 @@ function CvPreviewBase({
                   dark ? "text-white/65" : "text-slate-500",
                 )}
               >
-                {dateRange(item.startDate, item.endDate)}
+                {dateRange(item.startDate, item.endDate, false, t.present)}
               </span>
             </div>
             {item.description && (
@@ -1393,7 +1475,7 @@ function CvPreviewBase({
                   dark ? "text-white" : "text-slate-900",
                 )}
               >
-                {item.name || "Tên dự án"}
+                {item.name || t.projectName}
                 {item.role ? (
                   <span
                     className={cn(
@@ -1412,7 +1494,7 @@ function CvPreviewBase({
                   dark ? "text-white/65" : "text-slate-500",
                 )}
               >
-                {dateRange(item.startDate, item.endDate)}
+                {dateRange(item.startDate, item.endDate, false, t.present)}
               </span>
             </div>
             {item.technologies && (
@@ -1422,7 +1504,7 @@ function CvPreviewBase({
                   dark ? "text-white/65" : "text-slate-500",
                 )}
               >
-                Công nghệ: {item.technologies}
+                {t.technologies}: {item.technologies}
               </p>
             )}
             {item.description && (
@@ -1519,7 +1601,7 @@ function CvPreviewBase({
 
   const emptyState = (
     <div className="mt-8 rounded border border-dashed border-slate-200 px-4 py-8 text-center text-[9.5px] text-slate-400">
-      Nhập thông tin để xem CV tại đây.
+      {t.empty}
     </div>
   );
 
@@ -1619,7 +1701,7 @@ function CvPreviewBase({
             className="rounded-xl p-3"
             style={{ backgroundColor: secondary }}
           >
-            {headingLabel("Thông tin cá nhân", "card")}
+            {headingLabel(t.personal, "card")}
             {contactIconGrid(false)}
           </div>
           {sidebarSections

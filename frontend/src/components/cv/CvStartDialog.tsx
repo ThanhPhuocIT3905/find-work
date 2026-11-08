@@ -229,7 +229,7 @@ export function CvStartDialog({ template, className }: CvStartDialogProps) {
         onClose={() => setOpen(false)}
         title="Bạn muốn tạo CV từ?"
         description={`Mẫu đang chọn: ${template.name}`}
-        size="2xl"
+        size="3xl"
         footer={
           <div className="flex w-full flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] text-muted">
@@ -253,19 +253,9 @@ export function CvStartDialog({ template, className }: CvStartDialogProps) {
           </div>
         }
       >
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="order-2 rounded-xl border border-line bg-canvas p-3 lg:order-1">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
-                Xem trước mẫu
-              </p>
-              <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-brand ring-1 ring-line">
-                {template.name}
-              </span>
-            </div>
-            <div className="mx-auto max-w-[420px]">
-              <CvPreview draft={deferredPreviewDraft} />
-            </div>
+            <CvPreview draft={deferredPreviewDraft} />
           </div>
 
           <div className="order-1 space-y-2 lg:order-2">

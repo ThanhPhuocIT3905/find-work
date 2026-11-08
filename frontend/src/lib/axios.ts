@@ -20,10 +20,12 @@ api.interceptors.request.use(
       }
     }
     // Các tác vụ AI có thể mất 20-60 giây (model suy luận), cần thời gian chờ dài hơn.
-    if (
-      config.url?.includes("/cv/ai/") &&
-      config.method?.toLowerCase() !== "get"
-    ) {
+    const isAiPost =
+      config.method?.toLowerCase() !== "get" &&
+      (config.url?.includes("/cv/ai/") ||
+        config.url?.includes("/tools/") ||
+        config.url?.includes("/recruiter/tools/"));
+    if (isAiPost) {
       config.timeout = 120000;
     }
     return config;

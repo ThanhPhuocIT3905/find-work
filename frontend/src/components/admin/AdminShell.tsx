@@ -9,6 +9,7 @@ import {
   Users,
   Building2,
   Briefcase,
+  Bot,
   Loader2,
   Lock,
 } from "lucide-react";
@@ -18,6 +19,7 @@ const tabs = [
   { href: "/admin/users", label: "Người dùng", icon: Users },
   { href: "/admin/companies", label: "Công ty", icon: Building2 },
   { href: "/admin/jobs", label: "Tin tuyển dụng", icon: Briefcase },
+  { href: "/admin/ai-tools", label: "AI & Kiểm duyệt", icon: Bot },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {

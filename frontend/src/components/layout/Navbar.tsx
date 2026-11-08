@@ -32,13 +32,14 @@ import {
   Bookmark,
   Search,
   Mail,
+  Sparkles,
 } from "lucide-react";
 
 const NAV_ITEMS = [
   { href: "/jobs", label: "Việc làm" },
   { href: "/companies", label: "Công ty" },
   { href: "/cv/templates", label: "Tạo CV" },
-  { href: "/tools", label: "Công cụ" },
+  { href: "/tools", label: "Công cụ AI & Nghề nghiệp" },
   { href: "/career-guide", label: "Cẩm nang" },
 ];
 
@@ -323,6 +324,11 @@ export function Navbar() {
                               href="/recruiter/company"
                               icon={Building2}
                               label="Hồ sơ công ty"
+                            />
+                            <MenuLink
+                              href="/tools"
+                              icon={Sparkles}
+                              label="Công cụ AI tuyển dụng"
                             />
                           </>
                         )}

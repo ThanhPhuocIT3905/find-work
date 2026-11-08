@@ -217,7 +217,8 @@ public class CvPdfServiceImpl implements CvPdfService {
             appendHeader(sb, cv, info, s, true);
         }
         if (s.railContacts()) {
-            appendHeading(sb, "Thông tin cá nhân", s.railHeading(), s, s.railDark(), 1);
+            appendHeading(sb, label(isEnglish(cv), "Thông tin cá nhân", "Personal Information"),
+                    s.railHeading(), s, s.railDark(), 1);
             appendContacts(sb, info, s.railDark());
         }
 
@@ -246,7 +247,8 @@ public class CvPdfServiceImpl implements CvPdfService {
         if ("modern2".equals(s.design())) {
             sb.append("<table class=\"layout\"><tr><td class=\"col-left\" style=\"width:40%\">");
             appendHeader(sb, cv, info, s, false);
-            appendHeading(sb, "Thông tin cá nhân", s.railHeading(), s, false, 1);
+            appendHeading(sb, label(isEnglish(cv), "Thông tin cá nhân", "Personal Information"),
+                    s.railHeading(), s, false, 1);
             appendContacts(sb, info, false);
             int index = 1;
             for (String section : railSections(s.design())) {
@@ -276,7 +278,8 @@ public class CvPdfServiceImpl implements CvPdfService {
             sb.append("</td>");
         } else if ("creative".equals(s.design())) {
             sb.append("<td class=\"col-left\" style=\"width:33%\">");
-            appendHeading(sb, "Thông tin cá nhân", "leftBorder", s, false, 1);
+            appendHeading(sb, label(isEnglish(cv), "Thông tin cá nhân", "Personal Information"),
+                    "leftBorder", s, false, 1);
             appendContacts(sb, info, false);
             int index = 1;
             for (String section : railSections(s.design())) {
@@ -290,7 +293,8 @@ public class CvPdfServiceImpl implements CvPdfService {
             sb.append("</td>");
         } else {
             sb.append("<td class=\"col-left\" style=\"width:42%\">");
-            appendHeading(sb, "Thông tin cá nhân", "card", s, false, 1);
+            appendHeading(sb, label(isEnglish(cv), "Thông tin cá nhân", "Personal Information"),
+                    "card", s, false, 1);
             appendContacts(sb, info, false);
             int index = 1;
             for (String section : railSections(s.design())) {
@@ -460,7 +464,7 @@ public class CvPdfServiceImpl implements CvPdfService {
                 appendAvatar(sb, info, "avatar-lg", accent);
                 sb.append("</td><td><h1 class=\"name\">").append(name).append("</h1><p class=\"position\">")
                         .append(position).append("</p></td></tr></table>");
-                appendLabeledContacts(sb, info);
+                appendLabeledContacts(sb, info, isEnglish(cv));
                 sb.append("</div>");
             }
             case "defaultJunior" -> {
@@ -478,12 +482,14 @@ public class CvPdfServiceImpl implements CvPdfService {
 
     private void appendSection(StringBuilder sb, String section, Cv cv, CvPersonalInfo info,
                                Spec s, boolean dark, int index, String headingKind) {
+        boolean en = isEnglish(cv);
         switch (section) {
             case "summary" -> {
                 if (info == null || !StringUtils.hasText(info.getSummary())) {
                     return;
                 }
-                sectionStart(sb, "Mục tiêu nghề nghiệp", headingKind, s, dark, index);
+                sectionStart(sb, label(en, "Mục tiêu nghề nghiệp", "Career Objective"),
+                        headingKind, s, dark, index);
                 sb.append("<p class=\"desc\">").append(nl2br(info.getSummary())).append("</p>");
                 sectionEnd(sb);
             }
@@ -491,31 +497,32 @@ public class CvPdfServiceImpl implements CvPdfService {
                 if (cv.getExperiences() == null || cv.getExperiences().isEmpty()) {
                     return;
                 }
-                sectionStart(sb, "Kinh nghiệm làm việc", headingKind, s, dark, index);
-                appendExperiences(sb, cv.getExperiences(), s, dark);
+                sectionStart(sb, label(en, "Kinh nghiệm làm việc", "Work Experience"),
+                        headingKind, s, dark, index);
+                appendExperiences(sb, cv.getExperiences(), s, dark, en);
                 sectionEnd(sb);
             }
             case "education" -> {
                 if (cv.getEducations() == null || cv.getEducations().isEmpty()) {
                     return;
                 }
-                sectionStart(sb, "Học vấn", headingKind, s, dark, index);
-                appendEducations(sb, cv.getEducations(), s, dark);
+                sectionStart(sb, label(en, "Học vấn", "Education"), headingKind, s, dark, index);
+                appendEducations(sb, cv.getEducations(), s, dark, en);
                 sectionEnd(sb);
             }
             case "projects" -> {
                 if (cv.getProjects() == null || cv.getProjects().isEmpty()) {
                     return;
                 }
-                sectionStart(sb, "Dự án", headingKind, s, dark, index);
-                appendProjects(sb, cv.getProjects(), s, dark);
+                sectionStart(sb, label(en, "Dự án", "Projects"), headingKind, s, dark, index);
+                appendProjects(sb, cv.getProjects(), s, dark, en);
                 sectionEnd(sb);
             }
             case "skills" -> {
                 if (cv.getSkills() == null || cv.getSkills().isEmpty()) {
                     return;
                 }
-                sectionStart(sb, "Kỹ năng", headingKind, s, dark, index);
+                sectionStart(sb, label(en, "Kỹ năng", "Skills"), headingKind, s, dark, index);
                 appendSkills(sb, cv.getSkills(), s, dark);
                 sectionEnd(sb);
             }
@@ -561,11 +568,12 @@ public class CvPdfServiceImpl implements CvPdfService {
         }
     }
 
-    private void appendExperiences(StringBuilder sb, List<CvExperience> items, Spec s, boolean dark) {
+    private void appendExperiences(StringBuilder sb, List<CvExperience> items, Spec s, boolean dark,
+                                   boolean en) {
         for (CvExperience item : items) {
             String title = text(item.getPosition());
             String company = text(item.getCompany());
-            String range = dateRange(item.getStartDate(), item.getEndDate(), item.getCurrent());
+            String range = dateRange(item.getStartDate(), item.getEndDate(), item.getCurrent(), en);
 
             if ("dateLeft".equals(s.experience())) {
                 sb.append("<table class=\"date-item\"><tr><td class=\"date-col\">").append(range)
@@ -592,12 +600,13 @@ public class CvPdfServiceImpl implements CvPdfService {
         }
     }
 
-    private void appendEducations(StringBuilder sb, List<CvEducation> items, Spec s, boolean dark) {
+    private void appendEducations(StringBuilder sb, List<CvEducation> items, Spec s, boolean dark,
+                                  boolean en) {
         for (CvEducation item : items) {
             String school = text(item.getSchool());
             String degree = text(item.getDegree());
             String major = text(item.getMajor());
-            String range = dateRange(item.getStartDate(), item.getEndDate(), false);
+            String range = dateRange(item.getStartDate(), item.getEndDate(), false, en);
 
             sb.append("<div class=\"item\"><table class=\"head\"><tr><td class=\"item-title\"><strong>")
                     .append(school).append("</strong>");
@@ -620,7 +629,8 @@ public class CvPdfServiceImpl implements CvPdfService {
         }
     }
 
-    private void appendProjects(StringBuilder sb, List<CvProject> items, Spec s, boolean dark) {
+    private void appendProjects(StringBuilder sb, List<CvProject> items, Spec s, boolean dark,
+                                boolean en) {
         for (CvProject item : items) {
             sb.append("<div class=\"item\"><table class=\"head\"><tr><td class=\"item-title\"><strong>")
                     .append(text(item.getName())).append("</strong>");
@@ -632,11 +642,12 @@ public class CvPdfServiceImpl implements CvPdfService {
             sb.append("</td><td class=\"item-date\"")
                     .append(dark ? " style=\"color:#e2e2e2;\"" : "")
                     .append(">")
-                    .append(dateRange(item.getStartDate(), item.getEndDate(), false)).append("</td></tr></table>");
+                    .append(dateRange(item.getStartDate(), item.getEndDate(), false, en)).append("</td></tr></table>");
             if (StringUtils.hasText(item.getTechnologies())) {
                 sb.append("<p class=\"tech\"")
                         .append(dark ? " style=\"color:#e2e2e2;\"" : "")
-                        .append(">Công nghệ: ").append(text(item.getTechnologies())).append("</p>");
+                        .append(">").append(label(en, "Công nghệ", "Technologies"))
+                        .append(": ").append(text(item.getTechnologies())).append("</p>");
             }
             appendDescription(sb, item.getDescription(), dark);
             if (StringUtils.hasText(item.getLink())) {
@@ -753,13 +764,14 @@ public class CvPdfServiceImpl implements CvPdfService {
         sb.append("</div>");
     }
 
-    private void appendLabeledContacts(StringBuilder sb, CvPersonalInfo info) {
+    private void appendLabeledContacts(StringBuilder sb, CvPersonalInfo info, boolean en) {
         if (info == null) {
             return;
         }
         sb.append("<div class=\"labeled-contacts\">");
         if (StringUtils.hasText(info.getPhone())) {
-            sb.append("<p><strong>Số điện thoại:</strong> ").append(text(info.getPhone())).append("</p>");
+            sb.append("<p><strong>").append(label(en, "Số điện thoại", "Phone"))
+                    .append(":</strong> ").append(text(info.getPhone())).append("</p>");
         }
         if (StringUtils.hasText(info.getEmail())) {
             sb.append("<p><strong>Email:</strong> ").append(text(info.getEmail())).append("</p>");
@@ -771,7 +783,8 @@ public class CvPdfServiceImpl implements CvPdfService {
             sb.append("<p><strong>LinkedIn:</strong> ").append(text(info.getLinkedin())).append("</p>");
         }
         if (StringUtils.hasText(info.getAddress())) {
-            sb.append("<p><strong>Địa chỉ:</strong> ").append(text(info.getAddress())).append("</p>");
+            sb.append("<p><strong>").append(label(en, "Địa chỉ", "Address"))
+                    .append(":</strong> ").append(text(info.getAddress())).append("</p>");
         }
         sb.append("</div>");
     }
@@ -826,15 +839,33 @@ public class CvPdfServiceImpl implements CvPdfService {
     }
 
     private String name(CvPersonalInfo info) {
+        return name(info, false);
+    }
+
+    private String name(CvPersonalInfo info, boolean en) {
         String value = text(info != null ? info.getFullName() : null);
-        return StringUtils.hasText(value) ? value : "Họ và tên";
+        return StringUtils.hasText(value) ? value : label(en, "Họ và tên", "Your Name");
     }
 
     private String position(Cv cv, CvPersonalInfo info) {
+        return position(cv, info, isEnglish(cv));
+    }
+
+    private String position(Cv cv, CvPersonalInfo info, boolean en) {
         String value = text(info != null && StringUtils.hasText(info.getDesiredPosition())
                 ? info.getDesiredPosition()
                 : cv.getTargetPosition());
-        return StringUtils.hasText(value) ? value : "Vị trí ứng tuyển";
+        return StringUtils.hasText(value) ? value
+                : label(en, "Vị trí ứng tuyển", "Target Position");
+    }
+
+    private boolean isEnglish(Cv cv) {
+        return cv != null && StringUtils.hasText(cv.getLanguage())
+                && cv.getLanguage().toLowerCase().startsWith("en");
+    }
+
+    private String label(boolean en, String vi, String english) {
+        return en ? english : vi;
     }
 
     private int levelWidth(String level) {
@@ -851,9 +882,9 @@ public class CvPdfServiceImpl implements CvPdfService {
         };
     }
 
-    private String dateRange(String start, String end, Boolean current) {
+    private String dateRange(String start, String end, Boolean current, boolean en) {
         String s = text(start);
-        String e = Boolean.TRUE.equals(current) ? "Hiện tại" : text(end);
+        String e = Boolean.TRUE.equals(current) ? label(en, "Hiện tại", "Present") : text(end);
         if (!StringUtils.hasText(s) && !StringUtils.hasText(e)) {
             return "";
         }

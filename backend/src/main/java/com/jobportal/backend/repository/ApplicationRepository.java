@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +23,10 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
     Page<Application> findAllByUserId(UUID userId, Pageable pageable);
 
     Page<Application> findAllByJobId(UUID jobId, Pageable pageable);
+
+    List<Application> findAllByJobId(UUID jobId);
+
+    List<Application> findAllByJobCompanyId(UUID companyId);
 
     Page<Application> findAllByJobIdAndStatus(UUID jobId, ApplicationStatus status, Pageable pageable);
 
