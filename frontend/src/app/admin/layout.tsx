@@ -1,7 +1,6 @@
-import { AdminShell } from "@/components/admin/AdminShell";
+﻿import { AdminShell } from "@/components/admin/AdminShell";
 
-// Các trang admin dùng dữ liệu phía client (react-query) nên cho phép điều hướng chờ tải.
-export const instant = false;
+// CÃ¡c trang admin dÃ¹ng dá»¯ liá»‡u phÃ­a client (react-query) nÃªn cho phÃ©p Ä‘iá»u hÆ°á»›ng chá» táº£i.
 
 export default function AdminLayout({
   children,
@@ -10,3 +9,4 @@ export default function AdminLayout({
 }) {
   return <AdminShell>{children}</AdminShell>;
 }
+

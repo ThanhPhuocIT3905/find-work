@@ -4,7 +4,6 @@ import { idFromParam } from "@/lib/urls";
 import { API_URL } from "@/lib/config";
 
 // Trang chi tiết cần đọc params ở runtime nên cho phép điều hướng chờ dữ liệu.
-export const instant = false;
 
 interface JobMetadata {
   title: string;

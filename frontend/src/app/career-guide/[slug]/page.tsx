@@ -3,7 +3,6 @@ import CareerGuideDetail from "./CareerGuideDetail";
 import { getCareerGuide } from "@/lib/career-guide";
 
 // Trang chi tiết đọc slug ở runtime nên cho phép điều hướng chờ dữ liệu.
-export const instant = false;
 
 export async function generateMetadata({
   params,

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Suspense } from "react";
 import "./globals.css";
 import { QueryProvider } from "@/providers/QueryProvider";
@@ -8,17 +8,16 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { AssistantWidget } from "@/components/assistant/AssistantWidget";
 
-// Navbar đọc pathname và phiên đăng nhập ở runtime; cho phép route chờ dữ liệu
-// thay vì ép prerender toàn bộ layout.
-export const instant = false;
+// Navbar Ä‘á»c pathname vÃ  phiÃªn Ä‘Äƒng nháº­p á»Ÿ runtime; cho phÃ©p route chá» dá»¯ liá»‡u
+// thay vÃ¬ Ã©p prerender toÃ n bá»™ layout.
 
 export const metadata: Metadata = {
   title: {
-    default: "FindWork - Việc làm, tuyển dụng & cẩm nang nghề nghiệp",
+    default: "FindWork - Viá»‡c lÃ m, tuyá»ƒn dá»¥ng & cáº©m nang nghá» nghiá»‡p",
     template: "%s | FindWork",
   },
   description:
-    "Tìm việc làm phù hợp, kết nối với nhà tuyển dụng hàng đầu và trau dồi kỹ năng nghề nghiệp trên FindWork.",
+    "TÃ¬m viá»‡c lÃ m phÃ¹ há»£p, káº¿t ná»‘i vá»›i nhÃ  tuyá»ƒn dá»¥ng hÃ ng Ä‘áº§u vÃ  trau dá»“i ká»¹ nÄƒng nghá» nghiá»‡p trÃªn FindWork.",
   icons: [
     {
       rel: "icon",
@@ -83,3 +82,4 @@ export default function RootLayout({
     </html>
   );
 }
+
