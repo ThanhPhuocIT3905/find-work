@@ -11,10 +11,10 @@ services:
     ports:
       - "8080:8080"
     environment:
-      # Map biến từ file .env sang tên biến môi trường mà Spring Boot / application.yml nhận diện
-      - SPRING_DATASOURCE_URL=${SUPABASE_DB_URL:?Thiếu SUPABASE_DB_URL trong file .env ở root}
-      - SPRING_DATASOURCE_USERNAME=${SUPABASE_DB_USER:?Thiếu SUPABASE_DB_USER trong file .env ở root}
-      - SPRING_DATASOURCE_PASSWORD=${SUPABASE_DB_PASSWORD:?Thiếu SUPABASE_DB_PASSWORD trong file .env ở root}
+      # Cấu hình CSDL PostgreSQL trên VPS
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL:?Thiếu SPRING_DATASOURCE_URL trong file .env ở root}
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME:?Thiếu SPRING_DATASOURCE_USERNAME trong file .env ở root}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD:?Thiếu SPRING_DATASOURCE_PASSWORD trong file .env ở root}
       - SPRING_JPA_HIBERNATE_DDL_AUTO=validate
 
   # 2. Frontend Service (Next.js)
