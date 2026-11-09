@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import {
   Globe,
   Link2,
@@ -20,10 +20,26 @@ import { cn } from "@/lib/utils";
 
 export type CvPreviewSection = "personal" | CvSectionKey;
 
+/**
+ * Kích thước thiết kế của một trang A4 tại 96 DPI (210 × 297 mm).
+ * Toàn bộ CV luôn được dàn trang ở đúng kích thước này rồi thu phóng
+ * đồng nhất để vừa khung xem — nhờ vậy bản xem trước luôn đúng tỉ lệ A4
+ * và không bị cắt nội dung ở các khung có kích thước khác nhau.
+ */
+export const CV_PAGE_WIDTH = 794;
+export const CV_PAGE_HEIGHT = 1123;
+
 interface CvPreviewProps {
   draft: CvDraft;
   className?: string;
   frame?: boolean;
+  /**
+   * Cách CV co giãn theo khung chứa:
+   * - "width": vừa chiều rộng (mặc định, dùng cho thumbnail/trang mẫu).
+   * - "contain": vừa cả chiều rộng lẫn chiều cao (dùng cho hộp thoại xem trước).
+   * - "none": giữ nguyên kích thước A4 (dùng cho trình soạn CV có zoom riêng).
+   */
+  fit?: "width" | "contain" | "none";
   onOverflowChange?: (overflow: boolean) => void;
   /** Trình soạn CV truyền vào để hiện thanh công cụ trên từng mục. */
   editorActions?: (section: CvPreviewSection) => React.ReactNode;
@@ -162,7 +178,7 @@ interface DesignSkin {
   experience: ExperienceKind;
 }
 
-const SKIN: Record<CvDesign, DesignSkin> = {
+const SKIN: Partial<Record<CvDesign, DesignSkin>> = {
   basic1: {
     railBg: "#4b5563",
     railText: "light",
@@ -349,19 +365,338 @@ const SKIN: Record<CvDesign, DesignSkin> = {
   },
 };
 
+const DEFAULT_SKIN: DesignSkin = {
+  railBg: "#ffffff",
+  railText: "dark",
+  railWidth: "0%",
+  railSide: "left",
+  headerInRail: false,
+  railPhoto: false,
+  experience: "plain",
+};
+
+type FlexHeader =
+  | "split"
+  | "banner"
+  | "center"
+  | "left"
+  | "right"
+  | "minimal"
+  | "band";
+
+interface FlexSkin {
+  header: FlexHeader;
+  photo: "circle" | "square" | "rounded" | "wide";
+  photoPlacement: "header-left" | "header-right" | "header-center" | "rail";
+  railSide: "left" | "right" | "none";
+  railTone: "dark" | "light" | "accent" | "card";
+  railWidth: string;
+  railHeader: boolean;
+  body: "single" | "twoCol";
+  experience: ExperienceKind;
+}
+
+/**
+ * Cấu hình cho 25 mẫu bổ sung. Mỗi mẫu là một tổ hợp khác nhau của kiểu
+ * header, vị trí sidebar, tông màu, kiểu ảnh và bố cục thân bài — nhờ vậy
+ * các mẫu mới không trùng bố cục với 20 mẫu đã có.
+ */
+const FLEX: Partial<Record<CvDesign, FlexSkin>> = {
+  aurora: {
+    header: "split",
+    photo: "circle",
+    photoPlacement: "header-left",
+    railSide: "right",
+    railTone: "card",
+    railWidth: "36%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "plain",
+  },
+  lotus: {
+    header: "center",
+    photo: "circle",
+    photoPlacement: "header-center",
+    railSide: "none",
+    railTone: "light",
+    railWidth: "0%",
+    railHeader: false,
+    body: "single",
+    experience: "timeline",
+  },
+  sapphire: {
+    header: "left",
+    photo: "square",
+    photoPlacement: "header-left",
+    railSide: "right",
+    railTone: "dark",
+    railWidth: "34%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "plain",
+  },
+  emerald: {
+    header: "band",
+    photo: "rounded",
+    photoPlacement: "header-left",
+    railSide: "right",
+    railTone: "card",
+    railWidth: "34%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "timeline",
+  },
+  sunset: {
+    header: "right",
+    photo: "rounded",
+    photoPlacement: "header-right",
+    railSide: "none",
+    railTone: "light",
+    railWidth: "0%",
+    railHeader: false,
+    body: "single",
+    experience: "plain",
+  },
+  graphite: {
+    header: "minimal",
+    photo: "circle",
+    photoPlacement: "header-right",
+    railSide: "right",
+    railTone: "dark",
+    railWidth: "32%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "plain",
+  },
+  rosewood: {
+    header: "banner",
+    photo: "square",
+    photoPlacement: "header-left",
+    railSide: "left",
+    railTone: "card",
+    railWidth: "34%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "timeline",
+  },
+  ocean: {
+    header: "split",
+    photo: "circle",
+    photoPlacement: "header-left",
+    railSide: "left",
+    railTone: "light",
+    railWidth: "33%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "plain",
+  },
+  lavender: {
+    header: "center",
+    photo: "circle",
+    photoPlacement: "header-center",
+    railSide: "left",
+    railTone: "card",
+    railWidth: "34%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "plain",
+  },
+  sand: {
+    header: "right",
+    photo: "square",
+    photoPlacement: "header-right",
+    railSide: "none",
+    railTone: "light",
+    railWidth: "0%",
+    railHeader: false,
+    body: "single",
+    experience: "plain",
+  },
+  midnight: {
+    header: "banner",
+    photo: "circle",
+    photoPlacement: "header-left",
+    railSide: "none",
+    railTone: "light",
+    railWidth: "0%",
+    railHeader: false,
+    body: "single",
+    experience: "plain",
+  },
+  mint: {
+    header: "band",
+    photo: "circle",
+    photoPlacement: "header-left",
+    railSide: "right",
+    railTone: "card",
+    railWidth: "34%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "timeline",
+  },
+  coral: {
+    header: "left",
+    photo: "square",
+    photoPlacement: "header-left",
+    railSide: "left",
+    railTone: "accent",
+    railWidth: "34%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "plain",
+  },
+  sky: {
+    header: "center",
+    photo: "circle",
+    photoPlacement: "header-center",
+    railSide: "right",
+    railTone: "light",
+    railWidth: "34%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "plain",
+  },
+  olive: {
+    header: "right",
+    photo: "square",
+    photoPlacement: "header-right",
+    railSide: "right",
+    railTone: "light",
+    railWidth: "33%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "plain",
+  },
+  plum: {
+    header: "split",
+    photo: "circle",
+    photoPlacement: "header-left",
+    railSide: "left",
+    railTone: "card",
+    railWidth: "35%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "plain",
+  },
+  slate: {
+    header: "band",
+    photo: "square",
+    photoPlacement: "header-left",
+    railSide: "none",
+    railTone: "light",
+    railWidth: "0%",
+    railHeader: false,
+    body: "single",
+    experience: "plain",
+  },
+  amber: {
+    header: "banner",
+    photo: "rounded",
+    photoPlacement: "header-left",
+    railSide: "right",
+    railTone: "card",
+    railWidth: "35%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "plain",
+  },
+  forest: {
+    header: "left",
+    photo: "square",
+    photoPlacement: "header-left",
+    railSide: "left",
+    railTone: "dark",
+    railWidth: "34%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "plain",
+  },
+  denim: {
+    header: "split",
+    photo: "circle",
+    photoPlacement: "header-left",
+    railSide: "none",
+    railTone: "light",
+    railWidth: "0%",
+    railHeader: false,
+    body: "single",
+    experience: "timeline",
+  },
+  peach: {
+    header: "center",
+    photo: "circle",
+    photoPlacement: "header-center",
+    railSide: "left",
+    railTone: "card",
+    railWidth: "34%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "plain",
+  },
+  charcoal: {
+    header: "minimal",
+    photo: "circle",
+    photoPlacement: "header-right",
+    railSide: "none",
+    railTone: "light",
+    railWidth: "0%",
+    railHeader: false,
+    body: "single",
+    experience: "plain",
+  },
+  orchid: {
+    header: "right",
+    photo: "square",
+    photoPlacement: "header-right",
+    railSide: "right",
+    railTone: "accent",
+    railWidth: "34%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "plain",
+  },
+  teal: {
+    header: "band",
+    photo: "circle",
+    photoPlacement: "header-left",
+    railSide: "left",
+    railTone: "card",
+    railWidth: "34%",
+    railHeader: false,
+    body: "twoCol",
+    experience: "timeline",
+  },
+  crimson: {
+    header: "center",
+    photo: "circle",
+    photoPlacement: "header-center",
+    railSide: "none",
+    railTone: "light",
+    railWidth: "0%",
+    railHeader: false,
+    body: "single",
+    experience: "timeline",
+  },
+};
+
 function CvPreviewBase({
   draft,
   className,
   frame = true,
+  fit = "width",
   onOverflowChange,
   editorActions,
   editorSelected,
   onSectionClick,
 }: CvPreviewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [measuredScale, setMeasuredScale] = useState(0);
+  const scale = fit === "none" ? 1 : measuredScale;
   const meta = getCvTemplate(draft.templateCode);
   const design = meta.design;
-  const skin = SKIN[design];
+  const skin = SKIN[design] ?? DEFAULT_SKIN;
+  const flex = FLEX[design];
   const accent = draft.accentColor || meta.accentColor;
   const secondary = meta.secondaryColor ?? accent;
   const info = draft.personalInfo;
@@ -373,6 +708,26 @@ function CvPreviewBase({
   const t = COPY[lang];
   const sidebarSections = meta.sidebarSections ?? [];
   const darkRail = skin.railText === "light";
+
+  useEffect(() => {
+    if (fit === "none") return;
+    const element = wrapperRef.current;
+    if (!element) return;
+    const update = () => {
+      const width = element.clientWidth;
+      const height = element.clientHeight;
+      if (!width) return;
+      const next =
+        fit === "contain" && height > 0
+          ? Math.min(width / CV_PAGE_WIDTH, height / CV_PAGE_HEIGHT)
+          : width / CV_PAGE_WIDTH;
+      setMeasuredScale(next);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [fit]);
 
   useEffect(() => {
     const element = contentRef.current;
@@ -499,6 +854,35 @@ function CvPreviewBase({
     );
   };
 
+  /**
+   * Ảnh chân dung nếu người dùng đã tải lên; nếu chưa có thì dùng monogram
+   * nhỏ gọn thay vì một khối màu lớn chiếm chỗ như trước.
+   */
+  const photoOrMonogram = (
+    photoSize: string,
+    monogramSize: string,
+    shape: "circle" | "rounded" | "square" = "circle",
+    extra?: string,
+  ) => {
+    if (info.avatarUrl) {
+      const radius =
+        shape === "circle"
+          ? "rounded-full"
+          : shape === "rounded"
+            ? "rounded-xl"
+            : "rounded-none";
+      return (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={info.avatarUrl}
+          alt={name}
+          className={cn("shrink-0 object-cover", radius, photoSize, extra)}
+        />
+      );
+    }
+    return avatar(monogramSize, shape, extra);
+  };
+
   const contactIconGrid = (
     dark = false,
     columns: 1 | 2 = 1,
@@ -527,6 +911,245 @@ function CvPreviewBase({
           </li>
         ))}
       </ul>
+    );
+  };
+
+  const flexPhoto = (extra?: string) => {
+    if (!flex) return null;
+    switch (flex.photo) {
+      case "circle":
+        return photoOrMonogram("h-24 w-24", "h-24 w-24", "circle", extra);
+      case "rounded":
+        return photoOrMonogram("h-24 w-20", "h-20 w-20", "rounded", extra);
+      case "wide":
+        return photoOrMonogram("h-32 w-full", "h-24 w-24", "square", extra);
+      default:
+        return photoOrMonogram("h-24 w-20", "h-20 w-20", "square", extra);
+    }
+  };
+
+  const flexContactRow = () => {
+    if (contactPairs.length === 0) return null;
+    return (
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        {contactPairs.map(({ Icon, value }, index) => (
+          <span
+            key={`${value}-${index}`}
+            className="flex min-w-0 items-center gap-1.5 text-[8px] text-slate-600"
+          >
+            <Icon className="h-2.5 w-2.5 shrink-0" style={{ color: accent }} />
+            <span className="truncate">{value}</span>
+          </span>
+        ))}
+      </div>
+    );
+  };
+
+  const renderFlexHeader = () => {
+    if (!flex) return null;
+
+    switch (flex.header) {
+      case "split":
+        return (
+          <header className="flex min-h-[132px] items-stretch">
+            <div
+              className="flex min-w-0 flex-1 items-center gap-4 px-6 py-5 text-white"
+              style={{
+                background: `linear-gradient(135deg, ${accent} 0%, ${accent}cc 100%)`,
+              }}
+            >
+              {flexPhoto("border-2 border-white/70 shadow-sm")}
+              <div className="min-w-0">
+                <h1 className="truncate text-[24px] font-extrabold leading-tight">
+                  {name}
+                </h1>
+                <p className="mt-1 text-[11px] font-semibold text-white/90">
+                  {position}
+                </p>
+              </div>
+            </div>
+            <div
+              className="flex w-[34%] shrink-0 items-center px-5 py-5"
+              style={{ backgroundColor: secondary }}
+            >
+              {contactIconGrid(false)}
+            </div>
+          </header>
+        );
+
+      case "banner":
+        return (
+          <header>
+            <div
+              className="flex items-center gap-5 px-6 py-5 text-white"
+              style={{
+                background: `linear-gradient(115deg, ${accent} 0%, ${accent}cc 100%)`,
+              }}
+            >
+              {flexPhoto("border-2 border-white/70 shadow-sm")}
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-[24px] font-extrabold leading-tight">
+                  {name}
+                </h1>
+                <p className="mt-1 text-[11px] font-semibold text-white/90">
+                  {position}
+                </p>
+              </div>
+            </div>
+            <div
+              className="border-b px-6 py-2"
+              style={{ borderColor: `${accent}33` }}
+            >
+              {flexContactRow()}
+            </div>
+          </header>
+        );
+
+      case "center":
+        return (
+          <header
+            className="px-6 py-5 text-center"
+            style={{
+              background: `linear-gradient(135deg, ${secondary} 0%, #ffffff 78%)`,
+            }}
+          >
+            <div className="flex justify-center">
+              {flexPhoto("ring-4 ring-white shadow-sm")}
+            </div>
+            <h1
+              className="mt-3 text-[25px] font-extrabold leading-tight"
+              style={{ color: accent }}
+            >
+              {name}
+            </h1>
+            <p className="mt-1 text-[11px] font-semibold text-slate-600">
+              {position}
+            </p>
+            <div className="mx-auto mt-3 max-w-[520px] text-left">
+              {contactIconGrid(false, 2)}
+            </div>
+          </header>
+        );
+
+      case "right":
+        return (
+          <header
+            className="flex items-center gap-5 px-6 py-5"
+            style={{ backgroundColor: secondary }}
+          >
+            <div className="min-w-0 flex-1">
+              <h1
+                className="truncate text-[25px] font-extrabold leading-tight"
+                style={{ color: accent }}
+              >
+                {name}
+              </h1>
+              <p className="mt-1 text-[11px] font-semibold text-slate-700">
+                {position}
+              </p>
+              <div className="mt-2">{contactIconGrid(false, 2)}</div>
+            </div>
+            {flexPhoto("border-2 border-white shadow-sm")}
+          </header>
+        );
+
+      case "minimal":
+        return (
+          <header
+            className="flex items-center justify-between gap-5 border-b-2 px-6 py-5"
+            style={{ borderColor: accent }}
+          >
+            <div className="min-w-0">
+              <h1
+                className="text-[30px] font-black leading-none tracking-tight"
+                style={{ color: accent }}
+              >
+                {name}
+              </h1>
+              <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">
+                {position}
+              </p>
+              <div className="mt-3">{contactIconGrid(false, 2)}</div>
+            </div>
+            {flexPhoto("border-2 border-white shadow-sm")}
+          </header>
+        );
+
+      case "band":
+      default:
+        return (
+          <header className="px-6 pt-5">
+            <div className="rounded-2xl px-5 py-5" style={{ backgroundColor: secondary }}>
+              <div className="flex items-center gap-5">
+                {flexPhoto("border-2 border-white shadow-sm")}
+                <div className="min-w-0 flex-1">
+                  <h1
+                    className="truncate text-[24px] font-extrabold leading-tight"
+                    style={{ color: accent }}
+                  >
+                    {name}
+                  </h1>
+                  <p className="mt-1 text-[11px] font-semibold text-slate-700">
+                    {position}
+                  </p>
+                  <div className="mt-2">{contactIconGrid(false, 2)}</div>
+                </div>
+              </div>
+            </div>
+          </header>
+        );
+
+      case "left":
+        return (
+          <header
+            className="flex items-center gap-5 border-b px-6 py-5"
+            style={{ borderColor: `${accent}44` }}
+          >
+            {flexPhoto("border-2 border-white shadow-sm")}
+            <div className="min-w-0 flex-1">
+              <h1
+                className="truncate text-[25px] font-extrabold leading-tight"
+                style={{ color: accent }}
+              >
+                {name}
+              </h1>
+              <p className="mt-1 text-[11px] font-semibold text-slate-700">
+                {position}
+              </p>
+              <div className="mt-2">{contactIconGrid(false, 2)}</div>
+            </div>
+          </header>
+        );
+    }
+  };
+
+  const flexRailIdentity = () => {
+    if (!flex) return null;
+    const dark = flex.railTone === "dark" || flex.railTone === "accent";
+    return (
+      <div
+        data-cv-section="personal"
+        className={sectionClass("personal")}
+        {...sectionHandlers("personal")}
+      >
+        {editorActions?.("personal")}
+        <div className="text-center">
+          {flexPhoto("mx-auto border-2 border-white/60 shadow-sm")}
+          <h1
+            className="mt-3 text-[19px] font-bold leading-tight"
+            style={{ color: dark ? "#ffffff" : accent }}
+          >
+            {name}
+          </h1>
+          <p
+            className="mt-1 text-[9.5px] font-semibold uppercase tracking-wide"
+            style={{ color: dark ? "rgba(255,255,255,0.8)" : "#475569" }}
+          >
+            {position}
+          </p>
+          <div className="mt-3 text-left">{contactIconGrid(dark)}</div>
+        </div>
+      </div>
     );
   };
 
@@ -573,7 +1196,9 @@ function CvPreviewBase({
       case "clarity":
         return (
           <div>
-            <div className="mb-4">{avatar("h-32 w-full", "square")}</div>
+            <div className="mb-4">
+              {photoOrMonogram("h-32 w-full", "h-20 w-20", "circle", "mx-auto")}
+            </div>
             <h1 className="text-[21px] font-bold leading-tight text-slate-900">
               {name}
             </h1>
@@ -653,7 +1278,9 @@ function CvPreviewBase({
       case "pro1":
         return (
           <div>
-            <div className="mb-4">{avatar("h-32 w-full", "square")}</div>
+            <div className="mb-4">
+              {photoOrMonogram("h-32 w-full", "h-20 w-20", "circle", "mx-auto")}
+            </div>
             <h1 className="text-[21px] font-bold leading-tight text-slate-900">
               {name}
             </h1>
@@ -814,7 +1441,12 @@ function CvPreviewBase({
         return (
           <div>
             <div className="flex justify-center">
-              {avatar("h-32 w-full", "rounded", "border-2 border-white/40")}
+              {photoOrMonogram(
+                "h-32 w-full",
+                "h-24 w-24",
+                "circle",
+                "border-2 border-white/40",
+              )}
             </div>
             <h1 className="mt-3 text-[20px] font-bold leading-tight text-white">
               {name}
@@ -829,7 +1461,9 @@ function CvPreviewBase({
       case "ambitious":
         return (
           <div>
-            <div className="mb-4">{avatar("h-36 w-full", "square")}</div>
+            <div className="mb-4">
+              {photoOrMonogram("h-36 w-full", "h-24 w-24", "square", "mx-auto")}
+            </div>
             <h1 className="text-[22px] font-bold leading-tight text-white">
               {name}
             </h1>
@@ -878,6 +1512,9 @@ function CvPreviewBase({
       case "senior":
         return (
           <header className="border-b-[3px] border-double border-slate-900 px-8 py-5 text-center">
+            <div className="mb-2 flex justify-center">
+              {avatar("h-16 w-16", "circle", "border border-slate-300")}
+            </div>
             <h1 className="text-[23px] font-bold uppercase leading-tight tracking-[0.1em] text-slate-900">
               {name}
             </h1>
@@ -896,13 +1533,16 @@ function CvPreviewBase({
         return (
           <header className="border-b border-slate-900 pb-3">
             <div className="flex items-start justify-between gap-6">
-              <div className="min-w-0">
-                <h1 className="text-[23px] font-bold leading-tight text-slate-900">
-                  {name}
-                </h1>
-                <p className="mt-1 text-[10.5px] font-semibold text-slate-700">
-                  {position}
-                </p>
+              <div className="flex min-w-0 items-start gap-3">
+                {avatar("h-16 w-16", "circle", "border border-slate-300")}
+                <div className="min-w-0">
+                  <h1 className="text-[23px] font-bold leading-tight text-slate-900">
+                    {name}
+                  </h1>
+                  <p className="mt-1 text-[10.5px] font-semibold text-slate-700">
+                    {position}
+                  </p>
+                </div>
               </div>
               <div className="shrink-0">{contactIconGrid(false)}</div>
             </div>
@@ -987,7 +1627,7 @@ function CvPreviewBase({
         );
 
       default:
-        return null;
+        return flex ? renderFlexHeader() : null;
     }
   };
 
@@ -1547,7 +2187,7 @@ function CvPreviewBase({
           </p>
         );
       case "experience":
-        return renderExperiences(skin.experience, dark);
+        return renderExperiences(flex?.experience ?? skin.experience, dark);
       case "education":
         return renderEducations(dark);
       case "projects":
@@ -1617,7 +2257,9 @@ function CvPreviewBase({
       >
         <div className="px-4 py-5">
           {skin.railPhoto && (
-            <div className="mb-4">{avatar("h-28 w-full", "square")}</div>
+            <div className="mb-4">
+              {photoOrMonogram("h-28 w-full", "h-20 w-20", "square", "mx-auto")}
+            </div>
           )}
           {skin.headerInRail && personalBlock()}
           {skin.railContacts &&
@@ -1814,6 +2456,89 @@ function CvPreviewBase({
     </>
   );
 
+  const renderFlexiblePage = () => {
+    if (!flex) return renderSinglePage();
+    const flexDark = flex.railTone === "dark" || flex.railTone === "accent";
+    const railBg = flexDark ? accent : secondary;
+    const railHeading = meta.railHeading ?? (flexDark ? "rail" : "railLight");
+    const railCard = flex.railTone === "card";
+
+    if (flex.railSide === "none" || flex.body === "single") {
+      return (
+        <>
+          {personalBlock()}
+          <div className="px-6 pb-6 pt-4">
+            {allEmpty
+              ? emptyState
+              : mainSections
+                  .filter(hasContent)
+                  .map((section, index) =>
+                    sectionBlock(section, {
+                      className: "mt-4 first:mt-0",
+                      index: index + 1,
+                    }),
+                  )}
+          </div>
+        </>
+      );
+    }
+
+    const rail = (
+      <aside
+        className="shrink-0"
+        style={{ width: flex.railWidth, backgroundColor: railBg }}
+      >
+        <div className={cn("px-4 py-5", flexDark ? "text-white" : "text-slate-800")}>
+          {flex.railHeader && flexRailIdentity()}
+          {sidebarSections
+            .filter(hasContent)
+            .map((section, index) =>
+              sectionBlock(section, {
+                dark: flexDark,
+                kind: railCard ? "card" : railHeading,
+                className: cn("mt-4", railCard && "rounded-xl bg-white/70 p-3"),
+                index: index + 1,
+              }),
+            )}
+        </div>
+      </aside>
+    );
+
+    const main = (
+      <div className="min-w-0 flex-1">
+        {!flex.railHeader && personalBlock()}
+        <div className="px-5 py-5">
+          {allEmpty
+            ? emptyState
+            : mainSections
+                .filter(hasContent)
+                .map((section, index) =>
+                  sectionBlock(section, {
+                    className: "mt-4 first:mt-0",
+                    index: index + 1,
+                  }),
+                )}
+        </div>
+      </div>
+    );
+
+    return (
+      <div className="flex h-full">
+        {flex.railSide === "left" ? (
+          <>
+            {rail}
+            {main}
+          </>
+        ) : (
+          <>
+            {main}
+            {rail}
+          </>
+        )}
+      </div>
+    );
+  };
+
   const renderPage = () => {
     switch (design) {
       case "basic1":
@@ -1835,28 +2560,55 @@ function CvPreviewBase({
       case "creative":
         return renderCreative();
       default:
-        return renderSinglePage();
+        return FLEX[design] ? renderFlexiblePage() : renderSinglePage();
     }
   };
 
+  const scaledWidth = CV_PAGE_WIDTH * scale;
+  const scaledHeight = CV_PAGE_HEIGHT * scale;
+
   return (
     <div
+      ref={wrapperRef}
       className={cn(
-        "mx-auto w-full bg-white",
-        frame &&
-          "overflow-hidden rounded-2xl border border-line shadow-[0_4px_18px_rgba(15,23,42,0.08)]",
+        "relative mx-auto",
+        fit === "contain"
+          ? "flex h-full w-full items-center justify-center"
+          : "w-full",
         className,
       )}
-      style={{ fontFamily }}
+      style={
+        fit === "none"
+          ? { width: CV_PAGE_WIDTH, height: CV_PAGE_HEIGHT }
+          : undefined
+      }
     >
-      <div
-        className="relative aspect-[210/297] w-full overflow-hidden text-ink"
-        style={{ fontSize: "10px", lineHeight: 1.5 }}
-      >
-        <div ref={contentRef} className="h-full w-full overflow-hidden">
-          {renderPage()}
+      {scale > 0 && (
+        <div
+          className={cn(
+            "relative overflow-hidden bg-white",
+            frame &&
+              "rounded-2xl border border-line shadow-[0_4px_18px_rgba(15,23,42,0.08)]",
+          )}
+          style={{ width: scaledWidth, height: scaledHeight }}
+        >
+          <div
+            className="absolute left-0 top-0 origin-top-left text-ink"
+            style={{
+              width: CV_PAGE_WIDTH,
+              height: CV_PAGE_HEIGHT,
+              transform: `scale(${scale})`,
+              fontFamily,
+              fontSize: "10px",
+              lineHeight: 1.5,
+            }}
+          >
+            <div ref={contentRef} className="h-full w-full overflow-hidden">
+              {renderPage()}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

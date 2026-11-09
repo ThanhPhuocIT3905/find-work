@@ -299,3 +299,217 @@ export function JobsMegaMenu({ active }: { active: boolean }) {
     </div>
   );
 }
+
+function MobileMenuLink({
+  href,
+  label,
+  icon: Icon,
+  badge,
+  onClick,
+}: {
+  href: string;
+  label: string;
+  icon: typeof Search;
+  badge?: number;
+  onClick: () => void;
+}) {
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      className="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-medium text-ink-soft transition-colors hover:bg-slate-100 hover:text-brand"
+    >
+      <Icon className="h-4 w-4 shrink-0 text-muted group-hover:text-brand" />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {typeof badge === "number" && badge > 0 && (
+        <span className="shrink-0 rounded-full bg-sky px-1.5 py-0.5 text-[10px] font-bold text-brand">
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/**
+ * Phiên bản accordion của mega menu "Việc làm" dành cho drawer di động.
+ * Dùng chung nguồn dữ liệu ngành nghề/địa điểm/hình thức với desktop.
+ */
+export function JobsMobileMenu({
+  open,
+  active,
+  onToggle,
+  onNavigate,
+}: {
+  open: boolean;
+  active?: boolean;
+  onToggle: () => void;
+  onNavigate: () => void;
+}) {
+  const { saved } = useSavedJobs();
+
+  const categoriesQuery = useQuery<CategoryStat[]>({
+    queryKey: ["public-categories"],
+    queryFn: async () => {
+      const res = await api.get<CategoryStat[]>("/public/categories");
+      return res.data;
+    },
+    enabled: open,
+    staleTime: 5 * 60_000,
+  });
+
+  const counts = new Map(
+    (categoriesQuery.data ?? []).map((item) => [item.name, item.jobCount]),
+  );
+  const categories = [...JOB_CATEGORIES]
+    .map((name) => ({
+      name,
+      count: counts.get(name) ?? 0,
+      icon: getCategoryMeta(name).icon,
+    }))
+    .filter((item) => item.name !== "Khác" || item.count > 0)
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        JOB_CATEGORIES.indexOf(a.name) - JOB_CATEGORIES.indexOf(b.name),
+    )
+    .slice(0, 12);
+
+  const groupLabel =
+    "px-2 pt-2 text-[10px] font-bold uppercase tracking-wider text-brand";
+
+  return (
+    <div>
+      <div className="flex items-center gap-1">
+        <Link
+          href="/jobs"
+          onClick={onNavigate}
+          className={cn(
+            "flex flex-1 items-center rounded-lg px-3 py-2.5 text-sm font-semibold transition",
+            active
+              ? "bg-sky text-brand-strong"
+              : "text-ink-soft hover:bg-slate-100",
+          )}
+        >
+          Việc làm
+        </Link>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-label={open ? "Thu gọn mục Việc làm" : "Mở mục Việc làm"}
+          className="rounded-lg p-2 text-ink-soft transition hover:bg-slate-100"
+        >
+          <ChevronDown
+            className={cn(
+              "h-4 w-4 transition-transform",
+              open && "rotate-180",
+            )}
+          />
+        </button>
+      </div>
+
+      {open && (
+        <div className="mt-1 space-y-0.5 border-l border-line pb-2 pl-2">
+          <p className={groupLabel}>Việc làm</p>
+          <MobileMenuLink
+            href="/jobs"
+            label="Tìm việc làm"
+            icon={Search}
+            onClick={onNavigate}
+          />
+          <MobileMenuLink
+            href="/saved-jobs"
+            label="Việc làm đã lưu"
+            icon={Bookmark}
+            badge={saved.length}
+            onClick={onNavigate}
+          />
+          <MobileMenuLink
+            href="/candidate/applications"
+            label="Việc làm đã ứng tuyển"
+            icon={ClipboardList}
+            onClick={onNavigate}
+          />
+          <MobileMenuLink
+            href="/jobs?jobType=REMOTE"
+            label="Việc làm từ xa"
+            icon={Laptop}
+            onClick={onNavigate}
+          />
+          <MobileMenuLink
+            href="/jobs?sort=salaryMax,desc"
+            label="Việc làm lương cao"
+            icon={Coins}
+            onClick={onNavigate}
+          />
+
+          <p className={groupLabel}>Việc làm theo ngành nghề</p>
+          {categoriesQuery.isLoading ? (
+            <p className="px-2 py-1 text-[13px] text-muted">
+              Đang tải ngành nghề...
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-0.5">
+              {categories.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.name}
+                    href={`/jobs?category=${encodeURIComponent(item.name)}`}
+                    onClick={onNavigate}
+                    className="group flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] font-medium text-ink-soft transition-colors hover:bg-slate-100 hover:text-brand"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-muted group-hover:text-brand" />
+                    <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                    {item.count > 0 && (
+                      <span className="shrink-0 text-[11px] font-medium text-muted">
+                        {item.count}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
+          <p className={groupLabel}>Việc làm theo địa điểm</p>
+          <div className="grid grid-cols-1 gap-0.5">
+            {LOCATION_LINKS.map((location) => (
+              <Link
+                key={location}
+                href={`/jobs?location=${encodeURIComponent(location)}`}
+                onClick={onNavigate}
+                className="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-medium text-ink-soft transition-colors hover:bg-slate-100 hover:text-brand"
+              >
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-muted group-hover:text-brand" />
+                <span className="truncate">Việc làm {location}</span>
+              </Link>
+            ))}
+          </div>
+
+          <p className={groupLabel}>Việc làm theo hình thức</p>
+          <div className="grid grid-cols-2 gap-x-1 gap-y-0.5">
+            {JOB_TYPE_ORDER.map((type) => (
+              <Link
+                key={type}
+                href={`/jobs?jobType=${type}`}
+                onClick={onNavigate}
+                className="rounded-lg px-2 py-1.5 text-[12px] font-medium text-ink-soft transition-colors hover:bg-slate-100 hover:text-brand"
+              >
+                {JOB_TYPE_LABELS[type]}
+              </Link>
+            ))}
+          </div>
+
+          <Link
+            href="/jobs"
+            onClick={onNavigate}
+            className="mt-2 flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong"
+          >
+            Xem tất cả việc làm <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}

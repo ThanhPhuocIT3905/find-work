@@ -30,7 +30,8 @@ public class CvAiServiceImpl implements CvAiService {
     private static final String SYSTEM_PROMPT = """
             Bạn là chuyên gia viết CV và tư vấn tuyển dụng tại Việt Nam.
             Hãy viết bằng tiếng Việt, giọng văn chuyên nghiệp, ngắn gọn, rõ ràng, có số liệu khi có thể.
-            Không bịa ra thông tin cá nhân, công ty hay thành tích mà người dùng không cung cấp.
+            QUAN TRỌNG: Không bịa ra kinh nghiệm làm việc, kỹ năng, bằng cấp, chứng chỉ hoặc thành tích nào mà người dùng không cung cấp trong CV. Chỉ sử dụng thông tin thực tế có trong hồ sơ.
+            Nếu CV trống hoặc ít thông tin, hãy viết thư dựa trên vị trí ứng tuyển và mô tả công việc, không giả mạo chi tiết cá nhân.
             Chỉ trả về nội dung người dùng cần, không thêm lời chào hay giải thích dài dòng.
             """;
 
@@ -203,6 +204,15 @@ public class CvAiServiceImpl implements CvAiService {
                     .orElse(null);
         }
 
+        String cvSection = StringUtils.hasText(cv.text())
+                ? """
+                        Nội dung CV:
+                        %s
+                        """.formatted(cv.text())
+                : """
+                        (Ứng viên chưa cung cấp hồ sơ CV. Vui lòng viết thư dựa trên vị trí ứng tuyển và mô tả công việc bên dưới, không bịa ra kinh nghiệm hay bằng cấp.)
+                        """;
+
         String prompt = """
                 Viết một thư xin việc (cover letter) bằng tiếng Việt, độ dài 200-280 từ, giọng chuyên nghiệp,
                 dựa trên CV và mô tả công việc dưới đây. Nêu bật kinh nghiệm, kỹ năng phù hợp và lý do muốn gia nhập công ty.
@@ -211,12 +221,11 @@ public class CvAiServiceImpl implements CvAiService {
                 Công ty: %s
                 Vị trí: %s
 
-                Nội dung CV:
                 %s
                 """.formatted(
                 text(companyName),
                 cv.targetPosition(),
-                cv.text());
+                cvSection);
 
         if (StringUtils.hasText(jobDescription)) {
             prompt += "\nMô tả công việc:\n" + truncate(jobDescription, 5000);
@@ -308,7 +317,8 @@ public class CvAiServiceImpl implements CvAiService {
         if (StringUtils.hasText(cvText)) {
             return new CvText(truncate(cvText, 60000), text(targetPosition));
         }
-        throw new IllegalArgumentException("Vui lòng tải file CV lên hoặc chọn một CV đã lưu.");
+        // Cho phép tạo thư không cần CV: trả về CV trống, AI sẽ viết dựa trên vị trí + JD
+        return new CvText("", text(targetPosition));
     }
 
     private Cv ownedCv(UUID cvId, Principal principal) {

@@ -16,7 +16,10 @@ import {
   CV_MENU_STYLES,
   CvMegaMenu,
 } from "@/components/layout/CvMenu";
-import { JobsMegaMenu } from "@/components/layout/JobsMegaMenu";
+import {
+  JobsMegaMenu,
+  JobsMobileMenu,
+} from "@/components/layout/JobsMegaMenu";
 import {
   Briefcase,
   LogOut,
@@ -57,6 +60,7 @@ export function Navbar() {
   const mounted = useMounted();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cvDrawerOpen, setCvDrawerOpen] = useState(false);
+  const [jobsDrawerOpen, setJobsDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -340,6 +344,11 @@ export function Navbar() {
                           />
                         )}
                         <MenuLink
+                          href="/ai-assistant"
+                          icon={Sparkles}
+                          label="Trợ lý AI"
+                        />
+                        <MenuLink
                           href="/jobs"
                           icon={Briefcase}
                           label="Tìm việc làm"
@@ -442,8 +451,19 @@ export function Navbar() {
               </form>
 
               <nav className="mt-4 space-y-0.5">
-                {NAV_ITEMS.map((item) =>
-                  item.href === "/cv/templates" ? (
+                {NAV_ITEMS.map((item) => {
+                  if (item.href === "/jobs") {
+                    return (
+                      <JobsMobileMenu
+                        key={item.href}
+                        open={jobsDrawerOpen}
+                        active={isActive(item.href)}
+                        onToggle={() => setJobsDrawerOpen((value) => !value)}
+                        onNavigate={closeMenus}
+                      />
+                    );
+                  }
+                  return item.href === "/cv/templates" ? (
                     <div key={item.href}>
                       <div className="flex items-center gap-1">
                         <Link
@@ -507,7 +527,7 @@ export function Navbar() {
                             onClick={closeMenus}
                             className="block rounded-lg px-2 py-1.5 text-[13px] font-semibold text-brand"
                           >
-                            Tất cả 20 mẫu CV
+                            Tất cả 45 mẫu CV
                           </Link>
                           <p className="px-2 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-brand">
                             Công cụ CV
@@ -539,14 +559,21 @@ export function Navbar() {
                     >
                       {item.label}
                     </Link>
-                  ),
-                )}
+                  );
+                })}
                 <Link
                   href={employerHref}
                   onClick={closeMenus}
                   className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-soft transition hover:bg-slate-100"
                 >
                   <Building2 className="h-4 w-4" /> Nhà tuyển dụng
+                </Link>
+                <Link
+                  href="/ai-assistant"
+                  onClick={closeMenus}
+                  className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-soft transition hover:bg-slate-100"
+                >
+                  <Sparkles className="h-4 w-4 text-brand" /> Trợ lý AI
                 </Link>
               </nav>
 

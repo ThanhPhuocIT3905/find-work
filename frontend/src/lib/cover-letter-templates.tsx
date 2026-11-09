@@ -32,6 +32,8 @@ export interface CoverLetterStyleOptions {
   fontSize: number;
   lineHeight: number;
   language: "vi" | "en";
+  style?: "PROFESSIONAL" | "FORMAL" | "CONCISE" | "FRIENDLY";
+  length?: "SHORT" | "STANDARD" | "DETAILED";
 }
 
 export interface CoverLetterPreviewData {
@@ -60,6 +62,8 @@ export const DEFAULT_STYLE_OPTIONS: CoverLetterStyleOptions = {
   fontSize: 10,
   lineHeight: 1.5,
   language: "vi",
+  style: "PROFESSIONAL",
+  length: "STANDARD",
 };
 
 /* -------------------------------------------------------------------------- */

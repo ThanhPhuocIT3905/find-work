@@ -147,7 +147,7 @@ function CvListContent() {
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand"
           >
             <LayoutTemplate className="h-4 w-4" />
-            20 mẫu CV
+            45 mẫu CV
           </Link>
           <Link
             href="/cv/create"
@@ -305,7 +305,7 @@ function CvListContent() {
             </h2>
             <p className="mx-auto mt-1 max-w-md text-sm text-muted">
               Tệp bạn tải lên dùng để nộp hồ sơ nên không sửa trực tiếp được. Tạo
-              thêm một bản từ 20 mẫu để chỉnh sửa nội dung và xuất PDF.
+              thêm một bản từ 45 mẫu để chỉnh sửa nội dung và xuất PDF.
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <Link

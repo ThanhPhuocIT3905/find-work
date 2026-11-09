@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; background: #e5e7eb; font-family: Arial, sans-serif; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 10px; }
+  .cell { background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .cell img { width: 100%; display: block; }
+  .label { font-size: 12px; font-weight: bold; padding: 4px 6px; }
+</style>
+</head>
+<body>
+<div class="grid" id="grid"></div>
+<script>
+  const base = "/__topcv/";
+  const codes = ["default_v2","default_junior","impressive_6_v2","onepage_impressive_2_v2","elegant","ambitious","minimalism_v2","creative","clarity","modern_6_v2","basic_1_v2","basic_3_v2","senior_v2","modern_1_v2","experts","pro_1_v2","formal","modern_4_v2","premium_v2","modern_2_v2"];
+  document.getElementById("grid").innerHTML = codes.map(c => `<div class="cell"><div class="label">${c}</div><img src="${base}${c}.webp"></div>`).join("");
+</script>
+</body>
+</html>

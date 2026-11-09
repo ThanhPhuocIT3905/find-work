@@ -25,7 +25,8 @@ api.interceptors.request.use(
       config.method?.toLowerCase() !== "get" &&
       (config.url?.includes("/cv/ai/") ||
         config.url?.includes("/tools/") ||
-        config.url?.includes("/recruiter/tools/"));
+        config.url?.includes("/recruiter/tools/") ||
+        config.url?.includes("/assistant/"));
     if (isAiPost) {
       config.timeout = 120000;
     }

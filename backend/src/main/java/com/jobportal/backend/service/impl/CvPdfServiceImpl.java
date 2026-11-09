@@ -82,7 +82,10 @@ public class CvPdfServiceImpl implements CvPdfService {
         switch (s.design()) {
             case "basic1", "clarity", "minimalism", "elegant", "pro1", "modern6",
                  "impressive6", "impressive2", "ambitious" -> appendRailPage(sb, cv, info, s);
-            case "basic3", "modern2", "modern4", "creative" -> appendTwoColPage(sb, cv, info, s);
+            case "basic3", "modern2", "modern4", "creative",
+                 "aurora", "sapphire", "emerald", "graphite", "rosewood", "ocean", "lavender",
+                 "mint", "coral", "sky", "olive", "plum", "amber", "forest", "peach", "orchid", "teal"
+                    -> appendTwoColPage(sb, cv, info, s);
             default -> appendSinglePage(sb, cv, info, s);
         }
 
@@ -155,6 +158,58 @@ public class CvPdfServiceImpl implements CvPdfService {
                     "accentRule", "rail", "text", "plain", accent, "#4b5346", false);
             case "creative" -> new Spec("creative", false, "#ffffff", false, "33%", false, false, false,
                     "leftBorder", "leftBorder", "chips", "plain", accent, "#b8c0b3", true);
+            /* 25 mẫu bổ sung — ánh xạ sang bố cục PDF gần nhất để bản xuất
+               không bị rơi về layout mặc định. */
+            case "aurora" -> new Spec("aurora", true, "#ede9fe", false, "36%", false, false, false,
+                    "pill", "card", "bars", "timeline", accent, "#ede9fe", false);
+            case "lotus" -> new Spec("lotus", false, "#ffffff", false, "0%", false, false, false,
+                    "accentRule", "accentRule", "text", "timeline", accent, "#fce7f3", true);
+            case "sapphire" -> new Spec("sapphire", true, accent, true, "34%", false, false, false,
+                    "railLight", "rail", "bars", "plain", accent, "#dbeafe", false);
+            case "emerald" -> new Spec("emerald", true, "#d1fae5", false, "34%", false, false, false,
+                    "bar", "card", "tags", "timeline", accent, "#d1fae5", false);
+            case "sunset" -> new Spec("sunset", false, "#ffffff", false, "0%", false, false, false,
+                    "number", "number", "chips", "plain", accent, "#ffedd5", false);
+            case "graphite" -> new Spec("graphite", true, accent, true, "32%", false, false, false,
+                    "rail", "rail", "text", "plain", accent, "#e5e7eb", false);
+            case "rosewood" -> new Spec("rosewood", true, "#ffe4e6", false, "34%", false, false, false,
+                    "accentRule", "card", "grid", "timeline", accent, "#ffe4e6", true);
+            case "ocean" -> new Spec("ocean", true, "#ccfbf1", false, "33%", false, false, false,
+                    "leftBorder", "card", "bars", "plain", accent, "#ccfbf1", false);
+            case "lavender" -> new Spec("lavender", true, "#f3e8ff", false, "34%", false, false, false,
+                    "card", "card", "tags", "plain", accent, "#f3e8ff", false);
+            case "sand" -> new Spec("sand", false, "#ffffff", false, "0%", false, false, false,
+                    "rule", "rule", "inline", "plain", accent, "#fef3c7", true);
+            case "midnight" -> new Spec("midnight", false, "#ffffff", false, "0%", false, false, false,
+                    "number", "number", "chips", "plain", accent, "#f59e0b", false);
+            case "mint" -> new Spec("mint", true, "#d1fae5", false, "34%", false, false, false,
+                    "card", "card", "tags", "timeline", accent, "#d1fae5", false);
+            case "coral" -> new Spec("coral", true, accent, true, "34%", false, false, false,
+                    "rail", "rail", "bars", "plain", accent, "#ffe4e6", false);
+            case "sky" -> new Spec("sky", true, "#e0f2fe", false, "34%", false, false, false,
+                    "accentRule", "railLight", "bars", "plain", accent, "#e0f2fe", false);
+            case "olive" -> new Spec("olive", true, "#ecfccb", false, "33%", false, false, false,
+                    "railLight", "railLight", "text", "plain", accent, "#ecfccb", true);
+            case "plum" -> new Spec("plum", true, "#f3e8ff", false, "35%", false, false, false,
+                    "pill", "card", "bars", "plain", accent, "#f3e8ff", false);
+            case "slate" -> new Spec("slate", false, "#ffffff", false, "0%", false, false, false,
+                    "rule", "rule", "inline", "plain", accent, "#e2e8f0", false);
+            case "amber" -> new Spec("amber", true, "#fef3c7", false, "35%", false, false, false,
+                    "number", "card", "bars", "plain", accent, "#fef3c7", false);
+            case "forest" -> new Spec("forest", true, accent, true, "34%", false, false, false,
+                    "rail", "rail", "text", "plain", accent, "#dcfce7", false);
+            case "denim" -> new Spec("denim", false, "#ffffff", false, "0%", false, false, false,
+                    "accentRule", "accentRule", "inline", "timeline", accent, "#dbeafe", false);
+            case "peach" -> new Spec("peach", true, "#ffedd5", false, "34%", false, false, false,
+                    "card", "card", "tags", "plain", accent, "#ffedd5", false);
+            case "charcoal" -> new Spec("charcoal", false, "#ffffff", false, "0%", false, false, false,
+                    "rule", "rule", "inline", "plain", accent, "#f3f4f6", false);
+            case "orchid" -> new Spec("orchid", true, accent, true, "34%", false, false, false,
+                    "rail", "rail", "bars", "plain", accent, "#fae8ff", false);
+            case "teal" -> new Spec("teal", true, "#ccfbf1", false, "34%", false, false, false,
+                    "leftBorder", "card", "tags", "timeline", accent, "#ccfbf1", false);
+            case "crimson" -> new Spec("crimson", false, "#ffffff", false, "0%", false, false, false,
+                    "accentRule", "accentRule", "text", "timeline", accent, "#fee2e2", true);
             case "senior_v2" -> new Spec("senior", false, "#ffffff", false, "0%", false, false, false,
                     "rule", "rule", "inline", "plain", "#111111", "#ffffff", true);
             case "experts" -> new Spec("experts", false, "#ffffff", false, "0%", false, false, false,
@@ -181,6 +236,9 @@ public class CvPdfServiceImpl implements CvPdfService {
             case "modern2" -> List.of("skills");
             case "modern4" -> List.of("education", "skills");
             case "creative" -> List.of("education", "skills");
+            case "aurora", "emerald", "rosewood", "lavender", "mint", "sky", "olive",
+                 "amber", "peach", "teal", "ocean" -> List.of("education", "skills");
+            case "sapphire", "graphite", "coral", "plum", "forest", "orchid" -> List.of("skills", "projects");
             default -> List.of();
         };
     }
@@ -200,6 +258,12 @@ public class CvPdfServiceImpl implements CvPdfService {
             case "modern2" -> List.of("summary", "education", "experience", "projects");
             case "modern4" -> List.of("summary", "experience", "projects");
             case "creative" -> List.of("experience", "projects");
+            case "aurora", "emerald", "rosewood", "lavender", "mint", "sky", "olive",
+                 "amber", "peach", "teal", "ocean" -> List.of("summary", "experience", "projects");
+            case "sapphire", "graphite", "coral", "plum", "forest", "orchid"
+                    -> List.of("summary", "experience", "education");
+            case "lotus", "sunset", "sand", "midnight", "slate", "denim", "charcoal", "crimson"
+                    -> List.of("summary", "experience", "education", "projects", "skills");
             default -> List.of("summary", "education", "experience", "projects", "skills");
         };
     }
@@ -292,22 +356,62 @@ public class CvPdfServiceImpl implements CvPdfService {
             }
             sb.append("</td>");
         } else {
-            sb.append("<td class=\"col-left\" style=\"width:42%\">");
-            appendHeading(sb, label(isEnglish(cv), "Thông tin cá nhân", "Personal Information"),
-                    "card", s, false, 1);
-            appendContacts(sb, info, false);
-            int index = 1;
-            for (String section : railSections(s.design())) {
-                appendSection(sb, section, cv, info, s, false, index++, s.railHeading());
+            boolean dark = s.railDark();
+            if (rightRail(s.design())) {
+                sb.append("<td class=\"col-left\" style=\"width:")
+                        .append(100 - percent(s.railWidth())).append("%;\">");
+                int index = 1;
+                for (String section : mainSections(s.design())) {
+                    appendSection(sb, section, cv, info, s, false, index++, s.heading());
+                }
+                sb.append("</td><td class=\"col-right rail").append(dark ? " dark" : "")
+                        .append("\" style=\"width:").append(s.railWidth())
+                        .append(";background:").append(s.railBg()).append(";\">");
+                appendHeading(sb, label(isEnglish(cv), "Thông tin cá nhân", "Personal Information"),
+                        s.railHeading(), s, dark, 1);
+                appendContacts(sb, info, dark);
+                index = 1;
+                for (String section : railSections(s.design())) {
+                    appendSection(sb, section, cv, info, s, dark, index++, s.railHeading());
+                }
+                sb.append("</td>");
+            } else {
+                sb.append("<td class=\"col-left rail").append(dark ? " dark" : "")
+                        .append("\" style=\"width:").append(s.railWidth())
+                        .append(";background:").append(s.railBg()).append(";\">");
+                appendHeading(sb, label(isEnglish(cv), "Thông tin cá nhân", "Personal Information"),
+                        s.railHeading(), s, dark, 1);
+                appendContacts(sb, info, dark);
+                int index = 1;
+                for (String section : railSections(s.design())) {
+                    appendSection(sb, section, cv, info, s, dark, index++, s.railHeading());
+                }
+                sb.append("</td><td class=\"col-right\">");
+                index = 1;
+                for (String section : mainSections(s.design())) {
+                    appendSection(sb, section, cv, info, s, false, index++, s.heading());
+                }
+                sb.append("</td>");
             }
-            sb.append("</td><td class=\"col-right\">");
-            index = 1;
-            for (String section : mainSections(s.design())) {
-                appendSection(sb, section, cv, info, s, false, index++, s.heading());
-            }
-            sb.append("</td>");
         }
         sb.append("</tr></table>");
+    }
+
+    /** Các mẫu mới đặt sidebar bên phải để bản PDF khớp bản xem trước. */
+    private boolean rightRail(String design) {
+        return switch (design) {
+            case "aurora", "sapphire", "emerald", "graphite", "mint", "sky", "olive",
+                 "amber", "orchid" -> true;
+            default -> false;
+        };
+    }
+
+    private int percent(String width) {
+        try {
+            return Integer.parseInt(width.replace("%", "").trim());
+        } catch (NumberFormatException e) {
+            return 42;
+        }
     }
 
     private void appendSinglePage(StringBuilder sb, Cv cv, CvPersonalInfo info, Spec s) {
@@ -443,6 +547,65 @@ public class CvPdfServiceImpl implements CvPdfService {
                 }
                 sb.append("</td></tr></table></div>");
             }
+            /* ---------- 25 mẫu bổ sung: header ---------- */
+            case "aurora", "ocean", "plum", "denim" -> { // split: avatar trái, tên giữa, liên hệ phải
+                sb.append("<div class=\"hdr-split\" style=\"background:")
+                        .append(s.secondary()).append(";\"><div class=\"hdr-table\"><tr><td class=\"hdr-avatar\">");
+                appendAvatar(sb, info, "avatar-lg", accent);
+                sb.append("</td><td style=\"text-align:center;\"><h1 class=\"name\">").append(name)
+                        .append("</h1><p class=\"position\">").append(position).append("</p></td><td class=\"hdr-avatar\"></td></tr></table>");
+                sb.append("<div class=\"contact-row\">").append(contactInline(info, " &#160;•&#160; "))
+                        .append("</div></div>");
+            }
+            case "lotus", "lavender", "sky", "peach", "crimson" -> { // center: avatar trên, tên dưới, liên hệ giữa
+                sb.append("<div class=\"hdr-center\" style=\"background:")
+                        .append(s.secondary()).append(";\"><table class=\"hdr-table\"><tr><td class=\"hdr-avatar\">");
+                appendAvatar(sb, info, "avatar-lg", accent);
+                sb.append("</td><td style=\"text-align:center;\"><h1 class=\"name\">").append(name)
+                        .append("</h1><p class=\"position\">").append(position).append("</p></td></tr></table>");
+                sb.append("<div class=\"contact-row\">").append(contactInline(info, " &#160;•&#160; "))
+                        .append("</div></div>");
+            }
+            case "sapphire", "coral", "forest" -> { // left: avatar trái, tên phải
+                sb.append("<div class=\"hdr-left\" style=\"border-color:").append(accent)
+                        .append(";\"><table class=\"hdr-table\"><tr><td class=\"hdr-avatar\">");
+                appendAvatar(sb, info, "avatar-lg", accent);
+                sb.append("</td><td><h1 class=\"name\" style=\"color:").append(accent).append(";\">")
+                        .append(name).append("</h1><p class=\"position\">").append(position)
+                        .append("</p></td></tr></table></div>");
+            }
+            case "sunset", "sand", "olive", "orchid" -> { // right: tên trái, avatar phải
+                sb.append("<div class=\"hdr-right\" style=\"background:")
+                        .append(s.secondary()).append(";\"><table class=\"hdr-table\"><tr><td><h1 class=\"name\" style=\"color:\"")
+                        .append(accent).append(";\">").append(name).append("</h1><p class=\"position\">")
+                        .append(position).append("</p></td><td class=\"hdr-avatar\">");
+                appendAvatar(sb, info, "avatar-lg", accent);
+                sb.append("</td></tr></table></div>");
+            }
+            case "graphite", "charcoal" -> { // minimal: tên lớn, avatar phải, liên hệ dưới
+                sb.append("<div class=\"hdr-minimal\" style=\"border-color:").append(accent)
+                        .append(";\"><h1 class=\"name-big\" style=\"color:").append(accent).append(";\">")
+                        .append(name).append("</h1><p class=\"position\">").append(position).append("</p>");
+                sb.append("<div class=\"contact-row\">").append(contactInline(info, " &#160;•&#160; "))
+                        .append("</div></div>");
+            }
+            case "emerald", "mint", "slate", "teal" -> { // band: avatar + tên trong khối màu
+                sb.append("<div class=\"hdr-band\" style=\"background:")
+                        .append(s.secondary()).append(";\"><table class=\"hdr-table\"><tr><td class=\"hdr-avatar\">");
+                appendAvatar(sb, info, "avatar-lg", accent);
+                sb.append("</td><td style=\"text-align:center;\"><h1 class=\"name\" style=\"color:\"")
+                        .append(accent).append(";\">").append(name).append("</h1><p class=\"position\">")
+                        .append(position).append("</p></td><td class=\"hdr-avatar\"></td></tr></table></div>");
+            }
+            case "rosewood", "midnight", "amber" -> { // banner: avatar + tên trong dải banner màu đậm
+                sb.append("<div class=\"hdr-banner\" style=\"background:")
+                        .append(accent).append(";\"><table class=\"hdr-table\"><tr><td class=\"hdr-avatar\">");
+                appendAvatar(sb, info, "avatar-lg", "#ffffff");
+                sb.append("</td><td style=\"text-align:center;\"><h1 class=\"name name-white\">")
+                        .append(name).append("</h1><p class=\"position position-white\">")
+                        .append(position).append("</p></td><td class=\"hdr-avatar\"></td></tr></table></div>");
+            }
+            /* ---------- kết thúc 25 mẫu bổ sung ---------- */
             case "senior" -> {
                 sb.append("<div class=\"hdr-senior\"><h1 class=\"name-senior\">").append(name)
                         .append("</h1><p class=\"position\" style=\"text-align:center;\">").append(position).append("</p>");
@@ -1025,3 +1188,6 @@ public class CvPdfServiceImpl implements CvPdfService {
         return text(value).replace("\r\n", "\n").replace("\n", "<br/>");
     }
 }
+
+
+

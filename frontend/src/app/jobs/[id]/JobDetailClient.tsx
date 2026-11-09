@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { sanitizeFileName } from "@/lib/cv";
 import type { CvSummary } from "@/types/cv";
+import type { CoverLetterResponse } from "@/types/cover-letter";
 import {
   formatSalary,
   formatDate,
@@ -50,6 +51,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useSavedJobs } from "@/lib/saved-jobs";
+import { coverLetterApi } from "@/lib/cover-letters";
 import { companyPath, idFromParam } from "@/lib/urls";
 
 function JobDetailContent() {
@@ -105,6 +107,19 @@ function JobDetailContent() {
     enabled: isCandidate,
     retry: false,
   });
+
+  // Thư xin việc đã lưu (để chọn khi nộp đơn)
+  const coverLettersQuery = useQuery<CoverLetterResponse[]>({
+    queryKey: ["cover-letters", "apply-select"],
+    queryFn: async () => {
+      const res = await coverLetterApi.list({ page: 0, size: 50 });
+      return res.data.content;
+    },
+    enabled: isCandidate,
+    retry: false,
+  });
+
+  const [selectedCoverLetterId, setSelectedCoverLetterId] = useState("");
 
   // Kiểm tra đã ứng tuyển chưa
   const applicationQuery = useQuery({
@@ -180,6 +195,8 @@ function JobDetailContent() {
     if (!selectedCvId && cvsQuery.data?.length) {
       setSelectedCvId(cvsQuery.data[0].id);
     }
+    setSelectedCoverLetterId("");
+    setCoverLetter("");
     setIsApplyModalOpen(true);
   };
 
@@ -896,6 +913,41 @@ function JobDetailContent() {
               </div>
             </div>
           </div>
+
+          {/* Chọn thư xin việc đã lưu */}
+          {coverLettersQuery.data && coverLettersQuery.data.length > 0 && (
+            <div className="mb-3">
+              <label
+                htmlFor="select-cover-letter"
+                className="mb-1 block font-medium text-ink-soft"
+              >
+                Chọn thư xin việc đã lưu
+              </label>
+              <select
+                id="select-cover-letter"
+                value={selectedCoverLetterId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  const letter =
+                    coverLettersQuery.data?.find((l) => l.id === id);
+                  setSelectedCoverLetterId(id);
+                  if (letter) setCoverLetter(letter.content);
+                }}
+                className="cl-input text-xs"
+              >
+                <option value="">— Chọn một thư đã lưu —</option>
+                {coverLettersQuery.data.map((letter) => (
+                  <option key={letter.id} value={letter.id}>
+                    {letter.title} ({letter.position} — {letter.companyName})
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-[11px] text-muted">
+                Chọn thư sẽ điền nội dung vào ô bên dưới. Bạn có thể chỉnh sửa
+                trước khi nộp.
+              </p>
+            </div>
+          )}
 
           {/* Thư giới thiệu */}
           <div>

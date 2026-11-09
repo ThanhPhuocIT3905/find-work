@@ -22,9 +22,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "20 mẫu CV xin việc chuẩn 2026",
+  title: "45 mẫu CV xin việc chuẩn 2026",
   description:
-    "Thư viện 20 mẫu CV tiếng Việt: Harvard, đơn giản, chuyên nghiệp, hiện đại, ấn tượng, ATS và mẫu theo vị trí ứng tuyển. Chọn mẫu, điền thông tin và xuất PDF miễn phí.",
+    "Thư viện 45 mẫu CV tiếng Việt: Harvard, đơn giản, chuyên nghiệp, hiện đại, ấn tượng, ATS và mẫu theo vị trí ứng tuyển. Chọn mẫu, điền thông tin và xuất PDF miễn phí.",
 };
 
 // Trang đọc searchParams để lọc mẫu, cần render blocking thay vì instant shell.
@@ -65,7 +65,7 @@ export default async function CvTemplatesPage({
     <div className="cl-container space-y-6 py-6">
       <PageHero
         eyebrow="Thư viện mẫu CV"
-        title="20 mẫu CV xin việc chuẩn cho mọi ngành nghề"
+        title="45 mẫu CV xin việc chuẩn cho mọi ngành nghề"
         description="Tham khảo bộ mẫu CV tiếng Việt được thiết kế cho thị trường tuyển dụng Việt Nam: Harvard, đơn giản, chuyên nghiệp, hiện đại, ấn tượng, ATS và mẫu theo vị trí ứng tuyển. Chọn mẫu, nhập thông tin và xuất PDF miễn phí."
         icon={LayoutTemplate}
       >

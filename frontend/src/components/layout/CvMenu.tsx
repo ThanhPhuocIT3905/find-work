@@ -220,7 +220,7 @@ export function CvMegaMenu({ active }: { active: boolean }) {
                 className="group inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-brand transition-colors duration-150 hover:bg-white hover:text-brand-strong"
               >
                 <LayoutTemplate className="h-3.5 w-3.5" />
-                Xem tất cả 20 mẫu CV
+                Xem tất cả 45 mẫu CV
               </Link>
               <Link
                 href="/cv/create"

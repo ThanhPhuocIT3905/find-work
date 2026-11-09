@@ -254,8 +254,17 @@ export function CvStartDialog({ template, className }: CvStartDialogProps) {
         }
       >
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="order-2 rounded-xl border border-line bg-canvas p-3 lg:order-1">
-            <CvPreview draft={deferredPreviewDraft} />
+          <div className="order-2 flex items-center justify-center rounded-xl border border-line bg-canvas p-3 lg:order-1">
+            <div
+              className="w-full"
+              style={{ height: "clamp(420px, calc(90vh - 170px), 820px)" }}
+            >
+              <CvPreview
+                draft={deferredPreviewDraft}
+                fit="contain"
+                frame={false}
+              />
+            </div>
           </div>
 
           <div className="order-1 space-y-2 lg:order-2">

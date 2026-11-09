@@ -51,7 +51,7 @@ const CANDIDATE_GROUPS: ToolGroup[] = [
         icon: FileText,
         title: "Tạo CV AI",
         description:
-          "Tạo CV chuyên nghiệp theo 20 mẫu có sẵn (Harvard, ATS, chuyên nghiệp, ấn tượng...), xem trước trực tiếp và xuất PDF. AI là tùy chọn, bạn hoàn toàn có thể tự viết.",
+          "Tạo CV chuyên nghiệp theo 45 mẫu có sẵn (Harvard, ATS, chuyên nghiệp, ấn tượng...), xem trước trực tiếp và xuất PDF. AI là tùy chọn, bạn hoàn toàn có thể tự viết.",
         tag: "Mới",
         highlight: true,
       },

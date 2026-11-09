@@ -6,6 +6,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { Toaster } from "sonner";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { AssistantWidget } from "@/components/assistant/AssistantWidget";
 
 // Navbar đọc pathname và phiên đăng nhập ở runtime; cho phép route chờ dữ liệu
 // thay vì ép prerender toàn bộ layout.
@@ -58,7 +59,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning>
       <body className="flex min-h-screen flex-col bg-canvas pb-[calc(49px+env(safe-area-inset-bottom))] text-ink antialiased lg:pb-0">
         <QueryProvider>
           <AuthProvider>
@@ -75,6 +76,7 @@ export default function RootLayout({
             <main className="flex-1">{children}</main>
             <Footer />
             <Toaster position="top-right" richColors />
+            <AssistantWidget />
           </AuthProvider>
         </QueryProvider>
       </body>

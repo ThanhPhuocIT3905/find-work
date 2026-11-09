@@ -895,7 +895,7 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
                     href="/cv/templates"
                     className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
                   >
-                    Xem 20 mẫu CV <LayoutTemplate className="h-3 w-3" />
+                    Xem 45 mẫu CV <LayoutTemplate className="h-3 w-3" />
                   </Link>
                 </div>
               </div>
@@ -1095,6 +1095,7 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
                 <CvPreview
                   draft={draft}
                   frame={false}
+                  fit="none"
                   onOverflowChange={setOverflow}
                   editorSelected={section}
                   editorActions={renderActions}
