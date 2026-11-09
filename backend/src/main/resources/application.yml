@@ -1,7 +1,7 @@
 server:
   port: 8080
 
-# Cấu hình Supabase Storage
+# Cấu hình Supabase Storage (Lưu trữ file upload)
 supabase:
   url: https://iruomuoqayiqtwygswzx.supabase.co
   key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlydW9tdW9xYXlpcXR3eWdzd3p4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5MjM5NjUwNywiZXhwIjoyMTA3OTcyNTA3fQ.faOCSTcPV8nbCyDxJnkf70GsFyS_T60BQ7kvje4q4HY
@@ -29,9 +29,9 @@ spring:
     active: ${SPRING_PROFILES_ACTIVE:local}
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:${SUPABASE_DB_URL}}
-    username: ${SPRING_DATASOURCE_USERNAME:${SUPABASE_DB_USER}}
-    password: ${SPRING_DATASOURCE_PASSWORD:${SUPABASE_DB_PASSWORD}}
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 5
