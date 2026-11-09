@@ -49,25 +49,25 @@ export function JobResultItem({ job }: { job: Job }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
         <div className="flex min-w-0 flex-1 gap-3 sm:gap-4">
           <Link
-          href={jobPath(job)}
-          tabIndex={-1}
-          aria-hidden
-          className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-1.5 sm:h-16 sm:w-16"
-        >
-          {job.company?.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={job.company.logoUrl}
-              alt={companyName}
-              className="h-full w-full object-contain"
-              loading="lazy"
-            />
-          ) : (
-            <span className="flex h-full w-full items-center justify-center rounded-lg bg-sky text-sm font-bold text-brand">
-              {initials(companyName)}
-            </span>
-          )}
-        </Link>
+            href={jobPath(job)}
+            tabIndex={-1}
+            aria-hidden
+            className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-1.5 sm:h-16 sm:w-16"
+          >
+            {job.company?.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={job.company.logoUrl}
+                alt={companyName}
+                className="h-full w-full object-contain"
+                loading="lazy"
+              />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center rounded-lg bg-sky text-sm font-bold text-brand">
+                {initials(companyName)}
+              </span>
+            )}
+          </Link>
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -142,39 +142,39 @@ export function JobResultItem({ job }: { job: Job }) {
         </div>
 
         <div className="flex w-full shrink-0 items-center justify-between gap-3 border-t border-line pt-3 sm:w-44 sm:flex-col sm:items-end sm:justify-between sm:border-0 sm:pt-0">
-            <div className="shrink-0 sm:text-right">
-              <p className="whitespace-nowrap text-sm font-bold text-emerald-600 sm:text-[15px]">
-                {salary}
+          <div className="shrink-0 sm:text-right">
+            <p className="whitespace-nowrap text-sm font-bold text-emerald-600 sm:text-[15px]">
+              {salary}
+            </p>
+            {deadlineSoon && (
+              <p className="mt-0.5 text-[11px] font-medium text-amber-600">
+                {deadlineSoon}
               </p>
-              {deadlineSoon && (
-                <p className="mt-0.5 text-[11px] font-medium text-amber-600">
-                  {deadlineSoon}
-                </p>
-              )}
-            </div>
+            )}
+          </div>
 
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={handleToggleSaved}
-                aria-label={saved ? "Bỏ lưu tin tuyển dụng" : "Lưu tin tuyển dụng"}
-                aria-pressed={saved}
-                title={saved ? "Bỏ lưu tin" : "Lưu tin để xem sau"}
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition ${
-                  saved
-                    ? "border-rose-200 bg-rose-50 text-rose-600"
-                    : "border-line bg-white text-muted hover:border-brand/40 hover:bg-sky hover:text-brand"
-                }`}
-              >
-                <Heart className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
-              </button>
-              <Link
-                href={jobPath(job)}
-                className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg bg-brand px-3 text-xs font-semibold text-white transition hover:bg-brand-strong"
-              >
-                Xem chi tiết
-              </Link>
-            </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleSaved}
+              aria-label={saved ? "Bỏ lưu tin tuyển dụng" : "Lưu tin tuyển dụng"}
+              aria-pressed={saved}
+              title={saved ? "Bỏ lưu tin" : "Lưu tin để xem sau"}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition ${
+                saved
+                  ? "border-rose-200 bg-rose-50 text-rose-600"
+                  : "border-line bg-white text-muted hover:border-brand/40 hover:bg-sky hover:text-brand"
+              }`}
+            >
+              <Heart className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
+            </button>
+            <Link
+              href={jobPath(job)}
+              className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg bg-brand px-3 text-xs font-semibold text-white transition hover:bg-brand-strong"
+            >
+              Xem chi tiết
+            </Link>
+          </div>
         </div>
       </div>
     </article>
