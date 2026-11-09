@@ -57,7 +57,7 @@ jwt:
 # Cấu hình CORS cho Next.js Frontend
 app:
   cors:
-    allowed-origins: http://localhost:3000,http://localhost:3001
+    allowed-origins: https://findworkvn.viuphuthien.id.vn
 
   # Cấu hình AI tạo CV. Điền key trong backend/.env (xem .env.example).
   ai:
