@@ -22,12 +22,12 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "45 máº«u CV xin viá»‡c chuáº©n 2026",
+  title: "45 mẫu CV xin việc chuẩn 2026",
   description:
-    "ThÆ° viá»‡n 45 máº«u CV tiáº¿ng Viá»‡t: Harvard, Ä‘Æ¡n giáº£n, chuyÃªn nghiá»‡p, hiá»‡n Ä‘áº¡i, áº¥n tÆ°á»£ng, ATS vÃ  máº«u theo vá»‹ trÃ­ á»©ng tuyá»ƒn. Chá»n máº«u, Ä‘iá»n thÃ´ng tin vÃ  xuáº¥t PDF miá»…n phÃ­.",
+    "Thư viện 45 mẫu CV tiếng Việt: Harvard, Đơn giản, chuyên nghiệp, hiện đại, ấn tượng, ATS và mẫu theo vị trí ứng tuyển. Chọn mẫu, Điền thông tin và xuất PDF miễn phí.",
 };
 
-// Trang Ä‘á»c searchParams Ä‘á»ƒ lá»c máº«u, cáº§n render blocking thay vÃ¬ instant shell.
+// Trang Đọc searchParams để lọc mẫu, cần render blocking thay vì instant shell.
 
 interface CvTemplatesPageProps {
   searchParams: Promise<{ style?: string; position?: string }>;
@@ -63,22 +63,22 @@ export default async function CvTemplatesPage({
   return (
     <div className="cl-container space-y-6 py-6">
       <PageHero
-        eyebrow="ThÆ° viá»‡n máº«u CV"
-        title="45 máº«u CV xin viá»‡c chuáº©n cho má»i ngÃ nh nghá»"
-        description="Tham kháº£o bá»™ máº«u CV tiáº¿ng Viá»‡t Ä‘Æ°á»£c thiáº¿t káº¿ cho thá»‹ trÆ°á»ng tuyá»ƒn dá»¥ng Viá»‡t Nam: Harvard, Ä‘Æ¡n giáº£n, chuyÃªn nghiá»‡p, hiá»‡n Ä‘áº¡i, áº¥n tÆ°á»£ng, ATS vÃ  máº«u theo vá»‹ trÃ­ á»©ng tuyá»ƒn. Chá»n máº«u, nháº­p thÃ´ng tin vÃ  xuáº¥t PDF miá»…n phÃ­."
+        eyebrow="Thư viện mẫu CV"
+        title="45 mẫu CV xin việc chuẩn cho mọi ngành nghề"
+        description="Tham khảo bộ mẫu CV tiếng Việt được thiết kế cho thị trường tuyển dụng Việt Nam: Harvard, Đơn giản, chuyên nghiệp, hiện đại, ấn tượng, ATS và mẫu theo vị trí ứng tuyển. Chọn mẫu, nhập thông tin và xuất PDF miễn phí."
         icon={LayoutTemplate}
       >
         <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-medium text-ink-soft">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1">
             <Sparkles className="h-3.5 w-3.5 text-brand" />
-            {CV_TEMPLATES.length} máº«u dá»±ng sáºµn
+            {CV_TEMPLATES.length} mẫu dạng sẵn
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> CÃ³ máº«u
-            chuáº©n ATS
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> Có mẫu
+            chuẩn ATS
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1">
-            <FileText className="h-3.5 w-3.5 text-brand" /> Xuáº¥t PDF má»™t trang
+            <FileText className="h-3.5 w-3.5 text-brand" /> Xuất PDF một trang
             A4
           </span>
         </div>
@@ -98,7 +98,7 @@ export default async function CvTemplatesPage({
             }
             scroll={false}
           >
-            Táº¥t cáº£
+            Tất cả
           </Link>
           {CV_STYLE_OPTIONS.map((item) => (
             <Link
@@ -118,7 +118,7 @@ export default async function CvTemplatesPage({
 
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
           <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
-            Theo vá»‹ trÃ­
+            Theo vị trí
           </span>
           <Link
             href={filterHref({ style })}
@@ -129,7 +129,7 @@ export default async function CvTemplatesPage({
             }
             scroll={false}
           >
-            Táº¥t cáº£
+            Tất cả
           </Link>
           {CV_POSITION_OPTIONS.map((item) => (
             <Link
@@ -148,10 +148,10 @@ export default async function CvTemplatesPage({
         </div>
 
         <p className="text-xs text-muted">
-          Hiá»ƒn thá»‹ <strong className="text-ink">{templates.length}</strong> máº«u
+          Hiển thị <strong className="text-ink">{templates.length}</strong> mẫu
           {style ? ` cho style ${styleLabel(style)}` : ""}
           {position
-            ? ` cho vá»‹ trÃ­ ${
+            ? ` cho vị trí ${
                 CV_POSITION_OPTIONS.find((item) => item.slug === position)
                   ?.label
               }`
@@ -164,13 +164,13 @@ export default async function CvTemplatesPage({
         <div className="rounded-2xl border border-dashed border-line bg-white px-6 py-14 text-center">
           <LayoutTemplate className="mx-auto h-10 w-10 text-brand/50" />
           <p className="mt-3 text-sm font-bold text-ink">
-            ChÆ°a cÃ³ máº«u phÃ¹ há»£p bá»™ lá»c nÃ y
+            Chưa có mẫu phù hợp lọc này
           </p>
           <p className="mt-1 text-xs text-muted">
-            Thá»­ chá»n style hoáº·c vá»‹ trÃ­ khÃ¡c, hoáº·c xem toÃ n bá»™ thÆ° viá»‡n máº«u CV.
+            Thử chọn style khác hoặc vị trí khác, hoặc xem toàn bộ thư viện mẫu CV.
           </p>
           <Link href="/cv/templates" className="cl-btn cl-btn-primary mt-4">
-            Xem táº¥t cáº£ máº«u CV
+            Xem tất cả mẫu CV
           </Link>
         </div>
       ) : (
@@ -225,10 +225,9 @@ export default async function CvTemplatesPage({
             <FileText className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-bold text-ink">Táº¡o CV tá»« Ä‘áº§u</p>
+            <p className="text-sm font-bold text-ink">Tạo CV từ đầu</p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted">
-              Báº¯t Ä‘áº§u vá»›i khung tráº¯ng, tá»± nháº­p ná»™i dung vÃ  chá»n máº«u báº¥t cá»© lÃºc
-              nÃ o.
+              Bắt đầu với khung trắng, tự nhập nội dung và chọn mẫu bất cứ lúc nào.
             </p>
           </div>
         </Link>
@@ -240,9 +239,9 @@ export default async function CvTemplatesPage({
             <Upload className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-bold text-ink">Táº£i CV lÃªn Ä‘á»ƒ kiá»ƒm tra</p>
+            <p className="text-sm font-bold text-ink">Tải CV lên để kiểm tra</p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted">
-              Táº£i CV hiá»‡n cÃ³ vÃ  xem gá»£i Ã½ tá»« khÃ³a, chuáº©n ATS trÆ°á»›c khi ná»™p.
+              Tải CV hiện có và xem gợi ý từ khóa, chuẩn ATS trước khi nộp.
             </p>
           </div>
         </Link>
@@ -254,22 +253,22 @@ export default async function CvTemplatesPage({
             <BookOpen className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-bold text-ink">HÆ°á»›ng dáº«n viáº¿t CV</p>
+            <p className="text-sm font-bold text-ink">Hướng dẫn viết CV</p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted">
-              CÃ¡ch viáº¿t tá»«ng má»¥c, máº¹o dÃ¹ng sá»‘ liá»‡u vÃ  lá»—i thÆ°á»ng gáº·p cáº§n trÃ¡nh.
+              Cách viết tiêu đề, bố cục dữ liệu và lỗi thường gặp cần tránh.
             </p>
           </div>
         </Link>
       </section>
 
       <section className="rounded-xl border border-line bg-white p-5">
-        <h2 className="cl-section-title">Chá»n máº«u CV nÃ o cho phÃ¹ há»£p?</h2>
+        <h2 className="cl-section-title">Chọn mẫu CV nào cho phù hợp?</h2>
         <ul className="mt-3 grid grid-cols-1 gap-2 text-xs leading-relaxed text-ink-soft sm:grid-cols-2">
           {[
-            "Ná»™p qua há»‡ thá»‘ng tuyá»ƒn dá»¥ng lá»›n: Æ°u tiÃªn máº«u ATS má»™t cá»™t, khÃ´ng báº£ng, khÃ´ng icon.",
-            "Vá»‹ trÃ­ quáº£n lÃ½, tÃ i chÃ­nh, káº¿ toÃ¡n: chá»n ChuyÃªn nghiá»‡p hoáº·c Harvard Ä‘á»ƒ thá»ƒ hiá»‡n sá»± chá»‰n chu.",
-            "Marketing, thiáº¿t káº¿, truyá»n thÃ´ng: máº«u áº¤n tÆ°á»£ng giÃºp báº¡n ná»•i báº­t nhÆ°ng váº«n dá»… Ä‘á»c.",
-            "Má»›i ra trÆ°á»ng, Ã­t kinh nghiá»‡m: Ä‘Æ°a há»c váº¥n vÃ  dá»± Ã¡n lÃªn trÆ°á»›c, thá»­ máº«u Basic 3 hoáº·c CV TiÃªu chuáº©n (Ã­t kinh nghiá»‡m).",
+            "Nộp qua hệ thống tuyển dụng lớn: ưu tiên mẫu ATS một cột, không bảng, không icon.",
+            "Vị trí quản lý, tài chính, kế toán: chọn Chuyên nghiệp hoặc Harvard để hiện sự chuyên chu.",
+            "Marketing, thiết kế, truyền thông: mẫu ấn tượng giúp bạn nổi bật những văn mẫu … đọc.",
+            "Mới ra trường, ít kinh nghiệm: Đưa học vấn và dự án lên trước, thức mẫu Basic 3 hoặc CV Tiêu chuẩn (ít kinh nghiệm).",
           ].map((tip) => (
             <li key={tip} className="flex items-start gap-2">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
@@ -281,4 +280,3 @@ export default async function CvTemplatesPage({
     </div>
   );
 }
-

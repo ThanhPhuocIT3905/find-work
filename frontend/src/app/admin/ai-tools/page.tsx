@@ -1,6 +1,6 @@
 ﻿import { AdminAiView } from "@/components/admin/AdminAiView";
 
-// Trang táº£i thá»‘ng kÃª phÃ­a client nÃªn cho phÃ©p Ä‘iá»u hÆ°á»›ng chá» dá»¯ liá»‡u.
+// Trang tải thống kê phía client nên cho phép điều hướng chờ dữ liệu.
 
 export default function AdminAiToolsPage() {
   return <AdminAiView />;

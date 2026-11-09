@@ -1,6 +1,6 @@
 ﻿import { AdminShell } from "@/components/admin/AdminShell";
 
-// CÃ¡c trang admin dÃ¹ng dá»¯ liá»‡u phÃ­a client (react-query) nÃªn cho phÃ©p Ä‘iá»u hÆ°á»›ng chá» táº£i.
+// Các trang admin dùng dữ liệu phía client (react-query) nên cho phép điều hướng chờ tải.
 
 export default function AdminLayout({
   children,
