@@ -1,6 +1,6 @@
 ﻿import { JobsView } from "@/components/admin/JobsView";
 
-// Trang táº£i danh sÃ¡ch phÃ­a client nÃªn cho phÃ©p Ä‘iá»u hÆ°á»›ng chá» dá»¯ liá»‡u.
+// Trang tải danh sách phía client nên cho phép điều hướng chờ dữ liệu.
 
 export default function AdminJobsPage() {
   return <JobsView />;
