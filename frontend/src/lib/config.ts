@@ -7,4 +7,4 @@
  *    Cách 2: Hoặc sửa dòng URL mặc định bên dưới.
  */
 export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://138.2.109.17:8080/api";
+  process.env.NEXT_PUBLIC_API_URL || "https://api.findworkvn.viuphuthien.id.vn/api";
