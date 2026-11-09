@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -80,9 +81,11 @@ function CoverLetterContent() {
   const [viewMode, setViewMode] = useState<ViewMode>("edit");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const shouldScrollRef = useRef(false);
 
   const contentRef = useRef<HTMLTextAreaElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
   // ---------- Queries ----------
@@ -269,7 +272,22 @@ function CoverLetterContent() {
     setEditingId(null);
     setActiveTab("create");
     toast.success(`Đã áp dụng mẫu ${selection.template.name}.`);
+    // Đưa người dùng về đúng khung soạn thảo/xem trước thay vì bắt người dùng tự kéo.
+    shouldScrollRef.current = true;
   };
+
+  // Cuộn tới khung soạn thảo ngay sau khi React render xong bản xem trước/mẫu,
+  // không để người dùng phải tự kéo lên như behavior của nút "Nhờ AI viết thư riêng".
+  useEffect(() => {
+    if (!shouldScrollRef.current) {
+      return;
+    }
+    shouldScrollRef.current = false;
+    const el = document.getElementById("cl-editor");
+    if (el) {
+      el.scrollIntoView({ behavior: "instant", block: "start" });
+    }
+  });
 
   const handleRequestAi = () => {
     window.setTimeout(() => {
@@ -389,10 +407,6 @@ function CoverLetterContent() {
   const handleRegenerate = () => {
     if (!hasAnySource || !configured) return;
     generateMutation.mutate();
-  };
-
-  const handleRefresh = () => {
-    toast.info("Nội dung đã được làm mới. Bạn có thể chỉnh sửa thêm.");
   };
 
   // ---------- Preview data ----------
@@ -671,7 +685,7 @@ function CoverLetterContent() {
           </div>
 
           {/* ---------- Right: Editor / Preview ---------- */}
-          <div className="cl-card p-5 sm:p-6">
+          <div ref={editorRef} id="cl-editor" className="cl-card scroll-mt-24 p-5 sm:p-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-bold text-ink">Nội dung thư</p>
@@ -680,23 +694,14 @@ function CoverLetterContent() {
                     {selectedTemplate.name}
                   </span>
                 )}
+                {editingId && (
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                    Đã lưu
+                  </span>
+                )}
               </div>
               {hasContent && (
                 <div className="flex rounded-lg border border-line bg-canvas p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("preview")}
-                    aria-pressed={viewMode === "preview"}
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition",
-                      viewMode === "preview"
-                        ? "bg-white text-brand shadow-sm"
-                        : "text-muted hover:text-ink-soft",
-                    )}
-                  >
-                    <Eye className="h-3 w-3" />
-                    Xem trước
-                  </button>
                   <button
                     type="button"
                     onClick={() => setViewMode("edit")}
@@ -711,197 +716,173 @@ function CoverLetterContent() {
                     <PencilLine className="h-3 w-3" />
                     Soạn thảo
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("preview")}
+                    aria-pressed={viewMode === "preview"}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition",
+                      viewMode === "preview"
+                        ? "bg-white text-brand shadow-sm"
+                        : "text-muted hover:text-ink-soft",
+                    )}
+                  >
+                    <Eye className="h-3 w-3" />
+                    Xem trước
+                  </button>
                 </div>
               )}
             </div>
 
-            {/* Toolbar */}
             {hasContent && (
-              <div className="mb-4 p-3 rounded-xl border border-line bg-canvas">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <p className="text-xs font-bold text-ink uppercase tracking-wider">
-                      Hành động
-                    </p>
-                    {editingId && (
-                      <span className="rounded-full bg-sky px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
-                        Đã lưu vào tài khoản
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setViewMode("preview")}
-                      aria-pressed={viewMode === "preview"}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition",
-                        viewMode === "preview"
-                          ? "bg-white text-brand shadow-sm"
-                          : "text-muted hover:text-ink-soft",
-                      )}
-                    >
-                      <Eye className="h-3 w-3" />
-                      Xem trước
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setViewMode("edit")}
-                      aria-pressed={viewMode === "edit"}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition",
-                        viewMode === "edit"
-                          ? "bg-white text-brand shadow-sm"
-                          : "text-muted hover:text-ink-soft",
-                      )}
-                    >
-                      <PencilLine className="h-3 w-3" />
-                      Soạn thảo
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleCopy}
-                      disabled={!hasContent}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-50"
-                    >
-                      {copied ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-600" />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5" />
-                      )}
-                      {copied ? "Đã sao chép" : "Sao chép"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSave}
-                      disabled={isSaving || !hasContent}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-brand bg-white px-3 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand hover:text-white disabled:opacity-50"
-                    >
+              <div className="mb-4 rounded-xl border border-line bg-canvas p-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleSave}
+                    disabled={isSaving}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-strong disabled:opacity-60"
+                  >
+                    {isSaving ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
                       <Save className="h-3.5 w-3.5" />
-                      {isSaving ? "Đang lưu..." : "Lưu thư"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleExportPdf}
-                      disabled={!hasContent}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-50"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      Xuất PDF
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleExportDocx}
-                      disabled={!hasContent}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-50"
-                    >
-                      <FileText className="h-3.5 w-3.5" />
-                      Xuất DOCX
-                    </button>
+                    )}
+                    {isSaving ? "Đang lưu..." : "Lưu thư"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[11px] font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand"
+                  >
+                    {copied ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {copied ? "Đã sao chép" : "Sao chép"}
+                  </button>
+                  <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
+                  <button
+                    type="button"
+                    onClick={handleExportPdf}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[11px] font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Xuất PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportDocx}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[11px] font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand"
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    DOCX
+                  </button>
+                  {configured && hasAnySource && (
                     <button
                       type="button"
                       onClick={handleRegenerate}
-                      disabled={!hasAnySource || !configured || generateMutation.isPending}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-50"
+                      disabled={generateMutation.isPending}
+                      title="Tạo lại nội dung bằng AI từ CV và thông tin ứng tuyển"
+                      className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[11px] font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-50"
                     >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      Tạo lại bằng AI
+                      {generateMutation.isPending ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" />
+                      )}
+                      <span className="hidden sm:inline">Tạo lại bằng AI</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={handleRefresh}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      Làm mới
-                    </button>
-                  </div>
+                  )}
                 </div>
 
-                {/* Style selectors */}
-                <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
-                  <div className="flex items-center gap-1.5 text-muted">
-                    <span className="font-semibold">Ngôn ngữ:</span>
-                    {COVER_LETTER_LANGUAGES.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() =>
-                          setTemplateOptions((prev) => ({
-                            ...prev,
-                            language: opt.value,
-                          }))
-                        }
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-[10px] font-semibold transition",
-                          templateOptions.language === opt.value
-                            ? "bg-brand text-white"
-                            : "bg-white text-ink-soft ring-1 ring-line hover:text-brand",
-                        )}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-1.5 text-muted">
-                    <span className="font-semibold">Văn phong:</span>
-                    {COVER_LETTER_STYLES.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() =>
-                          setTemplateOptions((prev) => ({ ...prev, style: opt.value }))
-                        }
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-[10px] font-semibold transition",
-                          templateOptions.style === opt.value
-                            ? "bg-brand text-white"
-                            : "bg-white text-ink-soft ring-1 ring-line hover:text-brand",
-                        )}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-1.5 text-muted">
-                    <span className="font-semibold">Độ dài:</span>
-                    {COVER_LETTER_LENGTHS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() =>
-                          setTemplateOptions((prev) => ({ ...prev, length: opt.value }))
-                        }
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-[10px] font-semibold transition",
-                          templateOptions.length === opt.value
-                            ? "bg-brand text-white"
-                            : "bg-white text-ink-soft ring-1 ring-line hover:text-brand",
-                        )}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3">
+                  <label className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                    Ngôn ngữ
+                    <select
+                      value={templateOptions.language}
+                      onChange={(event) =>
+                        setTemplateOptions((prev) => ({
+                          ...prev,
+                          language: event.target.value as "vi" | "en",
+                        }))
+                      }
+                      className="rounded-md border border-line bg-white px-2 py-1 text-[11px] font-semibold text-ink-soft focus:border-brand focus:outline-none"
+                    >
+                      {COVER_LETTER_LANGUAGES.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                    Văn phong
+                    <select
+                      value={templateOptions.style ?? "PROFESSIONAL"}
+                      onChange={(event) =>
+                        setTemplateOptions((prev) => ({
+                          ...prev,
+                          style: event.target.value as CoverLetterStyle,
+                        }))
+                      }
+                      className="rounded-md border border-line bg-white px-2 py-1 text-[11px] font-semibold text-ink-soft focus:border-brand focus:outline-none"
+                    >
+                      {COVER_LETTER_STYLES.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                    Độ dài
+                    <select
+                      value={templateOptions.length ?? "STANDARD"}
+                      onChange={(event) =>
+                        setTemplateOptions((prev) => ({
+                          ...prev,
+                          length: event.target.value as CoverLetterLength,
+                        }))
+                      }
+                      className="rounded-md border border-line bg-white px-2 py-1 text-[11px] font-semibold text-ink-soft focus:border-brand focus:outline-none"
+                    >
+                      {COVER_LETTER_LENGTHS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
               </div>
             )}
 
             {/* Editor / Preview content */}
-            {viewMode === "preview" && selectedTemplate && hasContent ? (
+            {viewMode === "preview" && hasContent ? (
               <div className="space-y-3">
-                <div className="rounded-xl border border-line bg-canvas p-3 sm:p-4" ref={previewRef}>
-                  <CoverLetterPreview
-                    template={selectedTemplate}
-                    data={previewData}
-                    body={previewBody}
-                    options={templateOptions}
-                    frameClassName="cl-letter-panel"
-                  />
-                </div>
+                {selectedTemplate ? (
+                  <div className="rounded-xl border border-line bg-canvas p-3 sm:p-4" ref={previewRef}>
+                    <CoverLetterPreview
+                      template={selectedTemplate}
+                      data={previewData}
+                      body={previewBody}
+                      options={templateOptions}
+                      frameClassName="cl-letter-panel"
+                    />
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-line bg-white p-5 shadow-sm sm:p-8">
+                    <div className="mx-auto max-w-[720px] whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">
+                      {previewBody}
+                    </div>
+                  </div>
+                )}
                 <p className="text-[11px] leading-relaxed text-muted">
-                  Bản xem trước đúng tỉ lệ A4. Bấm “Soạn thảo” để chỉnh sửa nội
-                  dung.
+                  {selectedTemplate
+                    ? "Bản xem trước đúng tỉ lệ A4. Bấm “Soạn thảo” để chỉnh sửa nội dung."
+                    : "Chưa áp dụng mẫu thiết kế. Chọn một mẫu bên dưới để xem bản dựng đúng tỉ lệ A4."}
                 </p>
               </div>
             ) : hasContent ? (
