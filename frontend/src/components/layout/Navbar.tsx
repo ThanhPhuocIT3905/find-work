@@ -36,6 +36,9 @@ import {
   Search,
   Mail,
   Sparkles,
+  Users,
+  CalendarDays,
+  Settings,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -104,8 +107,11 @@ export function Navbar() {
 
   const employerHref =
     mounted && user?.role === "ROLE_RECRUITER"
-      ? "/recruiter/jobs"
+      ? "/recruiter/dashboard"
       : "/register?role=recruiter";
+
+  // Khu vực Employer Portal và Admin Portal có layout điều hướng riêng (sidebar + header).
+  if (pathname.startsWith("/recruiter") || pathname.startsWith("/admin")) return null;
 
   return (
     <>
@@ -320,9 +326,34 @@ export function Navbar() {
                         {user.role === "ROLE_RECRUITER" && (
                           <>
                             <MenuLink
+                              href="/recruiter/dashboard"
+                              icon={LayoutDashboard}
+                              label="Tổng quan tuyển dụng"
+                            />
+                            <MenuLink
                               href="/recruiter/jobs"
                               icon={Briefcase}
                               label="Quản lý tin tuyển dụng"
+                            />
+                            <MenuLink
+                              href="/recruiter/applications"
+                              icon={Users}
+                              label="Quản lý ứng viên"
+                            />
+                            <MenuLink
+                              href="/recruiter/candidates"
+                              icon={Search}
+                              label="Tìm kiếm ứng viên"
+                            />
+                            <MenuLink
+                              href="/recruiter/interviews"
+                              icon={CalendarDays}
+                              label="Lịch phỏng vấn"
+                            />
+                            <MenuLink
+                              href="/recruiter/ai-tools"
+                              icon={Sparkles}
+                              label="Công cụ AI tuyển dụng"
                             />
                             <MenuLink
                               href="/recruiter/company"
@@ -330,9 +361,9 @@ export function Navbar() {
                               label="Hồ sơ công ty"
                             />
                             <MenuLink
-                              href="/tools"
-                              icon={Sparkles}
-                              label="Công cụ AI tuyển dụng"
+                              href="/recruiter/settings"
+                              icon={Settings}
+                              label="Cài đặt tài khoản"
                             />
                           </>
                         )}

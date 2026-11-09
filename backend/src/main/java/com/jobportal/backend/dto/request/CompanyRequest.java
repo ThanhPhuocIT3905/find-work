@@ -23,5 +23,22 @@ public record CompanyRequest(
                 regexp = "^$|^[0-9][0-9\\-\\s]{8,19}$",
                 message = "Mã số thuế chỉ gồm chữ số, dấu gạch ngang và khoảng trắng (10-20 ký tự)"
         )
-        String taxCode
+        String taxCode,
+
+        @Size(max = 20, message = "Số điện thoại tối đa 20 ký tự")
+        String phone,
+
+        @Size(max = 150, message = "Email tối đa 150 ký tự")
+        String email,
+
+        @Size(max = 50, message = "Quy mô nhân sự tối đa 50 ký tự")
+        String companySize,
+
+        Integer foundedYear,
+
+        String culture,
+
+        String benefits,
+
+        String bannerUrl
 ) {}

@@ -108,22 +108,18 @@ export function JobsView() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <div className="space-y-4">
+      {/* Page header */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="flex items-center gap-2 text-xl font-bold text-ink">
-            <Briefcase className="h-5 w-5 text-brand" />
-            Quản lý tin tuyển dụng
-          </h2>
-          <p className="mt-1 text-sm text-muted">
+          <h2 className="text-xl font-bold text-ink">Quản lý tin tuyển dụng</h2>
+          <p className="mt-0.5 text-xs text-muted">
             {jobsQuery.isLoading ? (
-              "Đang tải danh sách tin tuyển dụng..."
+              "Đang tải..."
             ) : (
               <>
-                Tổng cộng{" "}
                 <span className="font-semibold text-ink">{totalElements}</span>{" "}
-                tin khớp bộ lọc. Thay đổi trạng thái để ẩn hoặc đóng các tin vi
-                phạm.
+                tin khớp bộ lọc
               </>
             )}
           </p>
@@ -131,7 +127,7 @@ export function JobsView() {
 
         <div className="flex w-full gap-2 sm:w-auto">
           <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
             <input
               type="text"
               value={keywordInput}
@@ -139,20 +135,21 @@ export function JobsView() {
               onKeyDown={(event) => event.key === "Enter" && submitSearch()}
               placeholder="Tìm theo tiêu đề, công ty..."
               aria-label="Tìm tin tuyển dụng"
-              className="w-full rounded-xl border border-line bg-white py-2 pl-9 pr-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/10"
+              className="w-full rounded-xl border border-line bg-white py-1.5 pl-9 pr-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/10"
             />
           </div>
           <button
             type="button"
             onClick={submitSearch}
-            className="rounded-xl border border-line bg-white px-3 py-2 text-xs font-semibold text-ink-soft transition hover:bg-sky"
+            className="rounded-xl bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-strong"
           >
             Tìm
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 border-b border-line pb-2">
+      {/* Status filter tabs */}
+      <div className="flex flex-wrap gap-1 rounded-xl border border-line bg-white p-1">
         {STATUS_TABS.map((tab) => (
           <button
             key={tab.value || "all"}
@@ -161,10 +158,10 @@ export function JobsView() {
               setStatus(tab.value);
               setPage(0);
             }}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
               status === tab.value
-                ? "bg-brand text-white "
-                : "text-ink-soft hover:bg-sky"
+                ? "bg-brand text-white shadow-sm"
+                : "text-ink-soft hover:bg-canvas hover:text-ink"
             }`}
           >
             {tab.label}
@@ -187,56 +184,60 @@ export function JobsView() {
           description="Thử xóa bộ lọc hoặc dùng từ khóa tìm kiếm khác."
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {jobs.map((job) => (
             <article
               key={job.id}
-              className="rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 transition hover:border-brand/40"
+              className="rounded-xl border border-line bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-brand/20"
             >
-              <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                <div className="min-w-0 space-y-2">
+              <div className="flex items-center justify-between gap-4">
+                {/* Left: title + meta */}
+                <div className="min-w-0 flex-1 space-y-1">
+                  {/* Title row */}
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={jobPath(job)}
-                      className="inline-flex items-center gap-1.5 text-base font-bold text-ink transition hover:text-brand sm:text-lg"
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-ink transition hover:text-brand"
                     >
                       <span className="line-clamp-1">{job.title}</span>
-                      <ExternalLink className="h-4 w-4 shrink-0 text-muted" />
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted" />
                     </Link>
                     <JobStatusBadge status={job.status} />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+                  {/* Meta row */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted">
                     <span className="flex items-center gap-1 font-medium text-ink-soft">
-                      <Building2 className="h-3.5 w-3.5 text-muted" />
+                      <Building2 className="h-3 w-3 text-muted" />
                       {job.company?.name || "Không rõ công ty"}
                     </span>
                     <span className="flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5 text-muted" />
+                      <MapPin className="h-3 w-3 text-muted" />
                       {job.location || "Toàn quốc"}
                     </span>
                     <span className="flex items-center gap-1">
-                      <Briefcase className="h-3.5 w-3.5 text-muted" />
+                      <Briefcase className="h-3 w-3 text-muted" />
                       {JOB_TYPE_SHORT_LABELS[job.jobType] ?? job.jobType}
                     </span>
-                    <span className="font-semibold text-emerald-700">
+                    <span className="font-semibold text-success">
                       {formatSalary(job)}
                     </span>
                     <span className="flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5 text-muted" />
+                      <Calendar className="h-3 w-3 text-muted" />
                       {formatDate(job.createdAt)}
                     </span>
                     {typeof job.applicationCount === "number" && (
                       <span className="flex items-center gap-1">
-                        <Users className="h-3.5 w-3.5 text-muted" />
+                        <Users className="h-3 w-3 text-muted" />
                         {job.applicationCount} ứng viên
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="text-xs font-medium text-muted">
+                {/* Right: status select */}
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span className="hidden text-[11px] font-medium text-muted sm:block">
                     Trạng thái:
                   </span>
                   <select
@@ -249,7 +250,7 @@ export function JobsView() {
                     }
                     disabled={updateStatusMutation.isPending}
                     aria-label={`Trạng thái tin ${job.title}`}
-                    className="rounded-xl border border-line bg-white px-3 py-2 text-xs font-semibold text-ink-soft focus:ring-2 focus:ring-brand/50 focus:outline-none disabled:opacity-50"
+                    className="rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-soft focus:ring-2 focus:ring-brand/50 focus:outline-none disabled:opacity-50"
                   >
                     {STATUS_OPTIONS.map((option) => (
                       <option key={option} value={option}>

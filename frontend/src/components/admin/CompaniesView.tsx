@@ -18,6 +18,8 @@ import {
   Calendar,
   ExternalLink,
   Search,
+  ShieldCheck,
+  ShieldAlert,
 } from "lucide-react";
 
 const PAGE_SIZE = 10;
@@ -56,6 +58,7 @@ export function CompaniesView() {
 
   return (
     <div className="space-y-5">
+      {/* Header */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-bold text-ink">
@@ -95,9 +98,23 @@ export function CompaniesView() {
           >
             Tìm
           </button>
+          {keyword && (
+            <button
+              type="button"
+              onClick={() => {
+                setKeyword("");
+                setKeywordInput("");
+                setPage(0);
+              }}
+              className="rounded-lg bg-sky px-3 py-2 text-xs font-semibold text-ink-soft transition hover:bg-line"
+            >
+              Xóa
+            </button>
+          )}
         </div>
       </div>
 
+      {/* Content */}
       {companiesQuery.isLoading ? (
         <LoadingState message="Đang tải danh sách công ty..." />
       ) : companiesQuery.isError ? (
@@ -117,64 +134,119 @@ export function CompaniesView() {
         />
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {companies.map((company) => (
-              <article
-                key={company.id}
-                className="rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 transition hover:border-brand/40"
-              >
-                <div className="flex items-start gap-4">
-                  {company.logoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={company.logoUrl}
-                      alt={company.name}
-                      className="h-14 w-14 shrink-0 rounded-lg border border-line object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-sky text-sm font-bold text-brand">
-                      {initials(company.name)}
-                    </div>
-                  )}
+          {/* Table */}
+          <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-canvas text-xs uppercase tracking-wide text-muted">
+                  <tr>
+                    <th className="px-5 py-3 font-semibold">Công ty</th>
+                    <th className="hidden px-5 py-3 font-semibold md:table-cell">
+                      Địa điểm
+                    </th>
+                    <th className="hidden px-5 py-3 font-semibold lg:table-cell">
+                      Website
+                    </th>
+                    <th className="hidden px-5 py-3 font-semibold xl:table-cell">
+                      Ngày đăng ký
+                    </th>
+                    <th className="px-5 py-3 font-semibold">Xác minh</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {companies.map((company) => (
+                    <tr
+                      key={company.id}
+                      className="transition-colors hover:bg-sky"
+                    >
+                      {/* Company name + logo */}
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          {company.logoUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={company.logoUrl}
+                              alt={company.name}
+                              className="h-10 w-10 shrink-0 rounded-lg border border-line object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky text-xs font-bold text-brand">
+                              {initials(company.name)}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-ink">
+                              {company.name}
+                            </p>
+                            {company.description && (
+                              <p className="line-clamp-1 text-xs text-muted">
+                                {company.description}
+                              </p>
+                            )}
+                            {/* Mobile: location */}
+                            {company.location && (
+                              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted md:hidden">
+                                <MapPin className="h-3 w-3" />
+                                {company.location}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
 
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate font-bold text-ink">
-                      {company.name}
-                    </h3>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-                      <span className="flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5 text-muted" />
-                        {company.location || "Chưa cập nhật"}
-                      </span>
-                      {company.createdAt && (
+                      {/* Location */}
+                      <td className="hidden px-5 py-4 md:table-cell">
+                        <span className="flex items-center gap-1 text-xs text-muted">
+                          <MapPin className="h-3.5 w-3.5 shrink-0" />
+                          {company.location || "Chưa cập nhật"}
+                        </span>
+                      </td>
+
+                      {/* Website */}
+                      <td className="hidden px-5 py-4 lg:table-cell">
+                        {company.website ? (
+                          <a
+                            href={company.website}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex max-w-[200px] items-center gap-1 truncate text-xs font-medium text-brand hover:underline"
+                          >
+                            <Globe className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">{company.website}</span>
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                        ) : (
+                          <span className="text-xs text-muted">—</span>
+                        )}
+                      </td>
+
+                      {/* Created at */}
+                      <td className="hidden px-5 py-4 text-xs text-muted xl:table-cell">
                         <span className="flex items-center gap-1">
-                          <Calendar className="h-3.5 w-3.5 text-muted" />
+                          <Calendar className="h-3.5 w-3.5 shrink-0" />
                           {formatDate(company.createdAt)}
                         </span>
-                      )}
-                    </div>
-                    {company.website && (
-                      <a
-                        href={company.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-2 inline-flex max-w-full items-center gap-1 truncate text-xs font-medium text-brand hover:underline"
-                      >
-                        <Globe className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate">{company.website}</span>
-                        <ExternalLink className="h-3 w-3 shrink-0" />
-                      </a>
-                    )}
-                  </div>
-                </div>
+                      </td>
 
-                {company.description && (
-                  <p className="mt-4 line-clamp-3 text-xs leading-relaxed text-ink-soft">
-                    {company.description}
-                  </p>
-                )}
-              </article>
-            ))}
+                      {/* Verification status */}
+                      <td className="px-5 py-4">
+                        {company.verified ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            Đã xác minh
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-2.5 py-0.5 text-xs font-semibold text-muted">
+                            <ShieldAlert className="h-3.5 w-3.5" />
+                            Chưa xác minh
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <Pagination

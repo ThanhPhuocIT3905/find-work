@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import {
   Globe,
   Share2,
@@ -79,6 +82,11 @@ const INDUSTRIES = [
 ];
 
 export function Footer() {
+  const pathname = usePathname();
+
+  // Employer Portal và Admin Portal có layout riêng, không hiển thị footer công khai.
+  if (pathname.startsWith("/recruiter") || pathname.startsWith("/admin")) return null;
+
   return (
     <footer className="mt-16 border-t border-line bg-white">
       <div className="cl-wide py-12">

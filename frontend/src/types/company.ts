@@ -6,6 +6,13 @@ export interface CompanyRequest {
   location?: string;
   industry?: string;
   taxCode?: string;
+  phone?: string;
+  email?: string;
+  companySize?: string;
+  foundedYear?: number;
+  culture?: string;
+  benefits?: string;
+  bannerUrl?: string;
 }
 
 export interface CompanyResponse {
@@ -17,5 +24,15 @@ export interface CompanyResponse {
   location?: string;
   industry?: string;
   taxCode?: string;
+  phone?: string;
+  email?: string;
+  companySize?: string;
+  foundedYear?: number;
+  culture?: string;
+  benefits?: string;
+  bannerUrl?: string;
+  verified?: boolean;
+  verificationNote?: string;
   createdAt: string;
+  updatedAt?: string;
 }

@@ -225,7 +225,7 @@ function quickLinks(role: string) {
   if (role === "ROLE_RECRUITER") {
     return [
       { href: "/recruiter/jobs", label: "Quản lý tin tuyển dụng" },
-      { href: "/recruiter/tools", label: "Công cụ AI tuyển dụng" },
+      { href: "/recruiter/ai-tools", label: "Công cụ AI tuyển dụng" },
       { href: "/recruiter/company", label: "Hồ sơ công ty" },
     ];
   }

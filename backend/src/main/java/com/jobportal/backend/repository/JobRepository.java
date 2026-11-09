@@ -17,6 +17,8 @@ public interface JobRepository extends JpaRepository<Job, UUID>, JpaSpecificatio
 
     Page<Job> findAllByCompanyId(UUID companyId, Pageable pageable);
 
+    List<Job> findAllByCompanyId(UUID companyId);
+
     Page<Job> findAllByCompanyIdAndStatus(UUID companyId, JobStatus status, Pageable pageable);
 
     List<Job> findTop2ByCompanyIdAndStatusOrderByCreatedAtDesc(UUID companyId, JobStatus status);

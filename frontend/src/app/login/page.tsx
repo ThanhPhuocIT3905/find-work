@@ -69,7 +69,7 @@ function LoginContent() {
       if (redirectTo) {
         router.replace(redirectTo);
       } else if (res.data.user.role === "ROLE_RECRUITER") {
-        router.replace("/recruiter/jobs");
+        router.replace("/recruiter/dashboard");
       } else if (res.data.user.role === "ROLE_ADMIN") {
         router.replace("/admin/dashboard");
       } else {

@@ -6,7 +6,7 @@ import { AssistantChat } from "./AssistantChat";
 import { Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const HIDDEN_PREFIXES = ["/ai-assistant", "/login", "/register"];
+const HIDDEN_PREFIXES = ["/ai-assistant", "/login", "/register", "/admin", "/recruiter"];
 
 /**
  * Nút trợ lý AI nổi toàn hệ thống + khung chat nhanh.

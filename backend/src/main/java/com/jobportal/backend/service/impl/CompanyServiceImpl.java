@@ -44,6 +44,13 @@ public class CompanyServiceImpl implements CompanyService {
         company.setLocation(StringUtils.hasText(request.location()) ? request.location().trim() : null);
         company.setIndustry(StringUtils.hasText(request.industry()) ? request.industry().trim() : null);
         company.setTaxCode(normalizeTaxCode(request.taxCode()));
+        company.setPhone(normalizePhone(request.phone()));
+        company.setEmail(normalizeEmail(request.email()));
+        company.setCompanySize(StringUtils.hasText(request.companySize()) ? request.companySize().trim() : null);
+        company.setFoundedYear(normalizeFoundedYear(request.foundedYear()));
+        company.setCulture(StringUtils.hasText(request.culture()) ? request.culture().trim() : null);
+        company.setBenefits(StringUtils.hasText(request.benefits()) ? request.benefits().trim() : null);
+        company.setBannerUrl(StringUtils.hasText(request.bannerUrl()) ? request.bannerUrl().trim() : null);
 
         Company saved = companyRepository.save(company);
         return CompanyResponse.fromEntity(saved);
@@ -91,6 +98,39 @@ public class CompanyServiceImpl implements CompanyService {
             throw new IllegalArgumentException("Mã số thuế không hợp lệ");
         }
         return normalized;
+    }
+
+    private String normalizePhone(String phone) {
+        if (!StringUtils.hasText(phone)) {
+            return null;
+        }
+        String normalized = phone.trim();
+        if (!normalized.matches("^[0-9+().\\-\\s]{8,20}$")) {
+            throw new IllegalArgumentException("Số điện thoại công ty không hợp lệ");
+        }
+        return normalized;
+    }
+
+    private String normalizeEmail(String email) {
+        if (!StringUtils.hasText(email)) {
+            return null;
+        }
+        String normalized = email.trim().toLowerCase();
+        if (!normalized.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            throw new IllegalArgumentException("Email công ty không hợp lệ");
+        }
+        return normalized;
+    }
+
+    private Integer normalizeFoundedYear(Integer foundedYear) {
+        if (foundedYear == null) {
+            return null;
+        }
+        int currentYear = java.time.Year.now().getValue();
+        if (foundedYear < 1900 || foundedYear > currentYear) {
+            throw new IllegalArgumentException("Năm thành lập phải nằm trong khoảng 1900 - " + currentYear);
+        }
+        return foundedYear;
     }
 
     private String normalizeUrl(String url) {        if (!StringUtils.hasText(url)) {

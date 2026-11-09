@@ -17,6 +17,8 @@ import {
   LayoutDashboard,
   LogIn,
   BookOpen,
+  Users,
+  CalendarDays,
 } from "lucide-react";
 
 interface MobileNavItem {
@@ -46,11 +48,11 @@ function getItems(
   }
   if (role === "ROLE_RECRUITER") {
     return [
-      { href: "/", label: "Trang chủ", icon: Home },
-      { href: "/jobs", label: "Tìm việc", icon: Search },
+      { href: "/recruiter/dashboard", label: "Tổng quan", icon: LayoutDashboard },
       { href: "/recruiter/jobs", label: "Tin tuyển", icon: Briefcase },
+      { href: "/recruiter/applications", label: "Ứng viên", icon: Users },
+      { href: "/recruiter/interviews", label: "Phỏng vấn", icon: CalendarDays },
       { href: "/recruiter/company", label: "Công ty", icon: Building2 },
-      { href: "/career-guide", label: "Cẩm nang", icon: BookOpen },
     ];
   }
   if (role === "ROLE_ADMIN") {
@@ -83,6 +85,7 @@ export function MobileNav() {
     pathname === "/register" ||
     pathname.startsWith("/register/") ||
     pathname.startsWith("/admin") ||
+    pathname.startsWith("/recruiter") ||
     /^\/jobs\/[^/]+$/.test(pathname);
 
   if (hidden) return null;

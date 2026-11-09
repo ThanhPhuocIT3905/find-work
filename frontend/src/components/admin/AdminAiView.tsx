@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -90,10 +90,7 @@ export function AdminAiView() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="flex items-center gap-2 text-xl font-bold text-ink">
-          <Bot className="h-5 w-5 text-brand" />
-          AI & Kiểm duyệt
-        </h2>
+        <h2 className="text-xl font-bold text-ink">AI & Kiểm duyệt</h2>
         <p className="mt-1 text-sm text-muted">
           Theo dõi mức sử dụng các công cụ AI và xoá những kết quả không phù hợp.
         </p>

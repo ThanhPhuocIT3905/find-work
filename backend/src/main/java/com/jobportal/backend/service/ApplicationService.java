@@ -22,5 +22,13 @@ public interface ApplicationService {
     Page<ApplicationResponse> getJobApplications(
             UUID jobId, ApplicationStatus status, String keyword, Principal principal, Pageable pageable);
 
+    Page<ApplicationResponse> getCompanyApplications(
+            UUID jobId, ApplicationStatus status, String keyword, Principal principal, Pageable pageable);
+
+    ApplicationResponse getCompanyApplication(UUID applicationId, Principal principal);
+
+    ApplicationResponse updateCompanyApplicationNote(
+            UUID applicationId, String note, Boolean favorite, Principal principal);
+
     ApplicationResponse updateApplicationStatus(UUID applicationId, ApplicationStatus newStatus, Principal principal);
 }

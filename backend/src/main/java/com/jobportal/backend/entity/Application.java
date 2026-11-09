@@ -41,6 +41,14 @@ public class Application {
     @Builder.Default
     private ApplicationStatus status = ApplicationStatus.APPLIED;
 
+    @Column(name = "recruiter_note", columnDefinition = "TEXT")
+    private String recruiterNote;
+
+    // Dùng default false ở mức DB để an toàn khi thêm cột vào bảng đã có dữ liệu.
+    @Column(name = "is_favorite", columnDefinition = "boolean default false")
+    @Builder.Default
+    private Boolean favorite = false;
+
     @CreationTimestamp
     @Column(name = "applied_at", updatable = false)
     private Instant appliedAt;

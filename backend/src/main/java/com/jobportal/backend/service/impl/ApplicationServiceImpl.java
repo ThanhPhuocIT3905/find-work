@@ -146,6 +146,46 @@ public class ApplicationServiceImpl implements ApplicationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Page<ApplicationResponse> getCompanyApplications(
+            UUID jobId, ApplicationStatus status, String keyword, Principal principal, Pageable pageable) {
+        Company recruiterCompany = getCompanyOfUser(principal);
+        String normalizedKeyword = StringUtils.hasText(keyword) ? keyword.trim() : "";
+        return applicationRepository
+                .findByCompanyAndFilters(recruiterCompany.getId(), jobId, status, normalizedKeyword, pageable)
+                .map(ApplicationResponse::fromEntity);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ApplicationResponse getCompanyApplication(UUID applicationId, Principal principal) {
+        Company recruiterCompany = getCompanyOfUser(principal);
+        Application application = applicationRepository
+                .findByIdAndJobCompanyId(applicationId, recruiterCompany.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ ứng tuyển"));
+        return ApplicationResponse.fromEntity(application);
+    }
+
+    @Override
+    @Transactional
+    public ApplicationResponse updateCompanyApplicationNote(
+            UUID applicationId, String note, Boolean favorite, Principal principal) {
+        Company recruiterCompany = getCompanyOfUser(principal);
+        Application application = applicationRepository
+                .findByIdAndJobCompanyId(applicationId, recruiterCompany.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ ứng tuyển"));
+
+        if (note != null) {
+            String normalized = note.trim();
+            application.setRecruiterNote(normalized.isEmpty() ? null : normalized);
+        }
+        if (favorite != null) {
+            application.setFavorite(favorite);
+        }
+        return ApplicationResponse.fromEntity(applicationRepository.save(application));
+    }
+
+    @Override
     @Transactional
     public ApplicationResponse updateApplicationStatus(
             UUID applicationId, ApplicationStatus newStatus, Principal principal) {

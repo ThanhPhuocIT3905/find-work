@@ -18,6 +18,7 @@ export interface Company {
   createdAt?: string;
   activeJobCount?: number;
   topJobTitles?: string[];
+  verified?: boolean;
 }
 
 export interface Job {

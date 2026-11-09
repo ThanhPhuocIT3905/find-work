@@ -13,7 +13,17 @@ public record CompanyResponse(
         String location,
         String industry,
         String taxCode,
-        Instant createdAt
+        String phone,
+        String email,
+        String companySize,
+        Integer foundedYear,
+        String culture,
+        String benefits,
+        String bannerUrl,
+        Boolean verified,
+        String verificationNote,
+        Instant createdAt,
+        Instant updatedAt
 ) {
     public static CompanyResponse fromEntity(Company company) {
         return new CompanyResponse(
@@ -25,7 +35,17 @@ public record CompanyResponse(
                 company.getLocation(),
                 company.getIndustry(),
                 company.getTaxCode(),
-                company.getCreatedAt()
+                company.getPhone(),
+                company.getEmail(),
+                company.getCompanySize(),
+                company.getFoundedYear(),
+                company.getCulture(),
+                company.getBenefits(),
+                company.getBannerUrl(),
+                Boolean.TRUE.equals(company.getVerified()),
+                company.getVerificationNote(),
+                company.getCreatedAt(),
+                company.getUpdatedAt()
         );
     }
 }

@@ -16,7 +16,9 @@ import com.jobportal.backend.service.JobService;
 import com.jobportal.backend.util.JobCategories;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -198,7 +200,23 @@ public class JobServiceImpl implements JobService {
             UUID companyId, Pageable pageable) {
         Specification<Job> spec = JobSpecification.filterPublicJobs(
                 keyword, location, category, jobType, minSalary, skill, companyId);
-        return jobRepository.findAll(spec, pageable).map(JobResponse::fromEntity);
+        return jobRepository.findAll(spec, sortSalaryNullsLast(pageable)).map(JobResponse::fromEntity);
+    }
+
+    /**
+     * Tin thỏa thuận không có salaryMax; PostgreSQL mặc định đẩy NULL lên đầu khi
+     * sắp xếp giảm dần, khiến "Lương cao nhất" hiển thị sai. Đưa các tin đó xuống cuối.
+     */
+    private Pageable sortSalaryNullsLast(Pageable pageable) {
+        boolean hasSalarySort = pageable.getSort().stream()
+                .anyMatch(order -> "salaryMax".equals(order.getProperty()));
+        if (!hasSalarySort) {
+            return pageable;
+        }
+        Sort sorted = Sort.by(pageable.getSort().stream()
+                .map(order -> "salaryMax".equals(order.getProperty()) ? order.nullsLast() : order)
+                .toList());
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sorted);
     }
 
     @Override

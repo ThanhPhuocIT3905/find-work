@@ -33,7 +33,7 @@ const roleLabels: Record<string, string> = {
 
 const roleStyles: Record<string, string> = {
   ROLE_CANDIDATE: "bg-sky text-brand border-line",
-  ROLE_RECRUITER: "bg-violet-50 text-violet-700 border-violet-200",
+  ROLE_RECRUITER: "bg-canvas text-ink-soft border-line",
   ROLE_ADMIN: "bg-sky text-brand-strong border-brand/20",
 };
 
@@ -44,7 +44,7 @@ const statusLabels: Record<UserStatus, string> = {
 };
 
 const statusStyles: Record<UserStatus, string> = {
-  ACTIVE: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  ACTIVE: "bg-emerald-50 text-success border-emerald-200",
   INACTIVE: "bg-sky text-ink-soft border-line",
   BANNED: "bg-rose-50 text-rose-700 border-rose-200",
 };
@@ -135,21 +135,18 @@ export function UsersView() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <div className="space-y-6">
+      {/* Page header */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="flex items-center gap-2 text-xl font-bold text-ink">
-            <Users className="h-5 w-5 text-brand" />
-            Quản lý người dùng
-          </h2>
-          <p className="mt-1 text-sm text-muted">
+          <h2 className="text-xl font-bold text-ink">Quản lý người dùng</h2>
+          <p className="mt-1 text-sm text-ink-soft">
             {usersQuery.isLoading ? (
-              "Đang tải danh sách người dùng..."
+              "Đang tải..."
             ) : (
               <>
-                Tổng cộng{" "}
                 <span className="font-semibold text-ink">{totalElements}</span>{" "}
-                tài khoản khớp bộ lọc.
+                tài khoản khớp bộ lọc
               </>
             )}
           </p>
@@ -171,14 +168,14 @@ export function UsersView() {
           <button
             type="button"
             onClick={submitSearch}
-            className="rounded-xl border border-line bg-white px-3 py-2 text-xs font-semibold text-ink-soft transition hover:bg-sky"
+            className="rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong"
           >
             Tìm
           </button>
         </div>
       </div>
 
-      {/* Bộ lọc */}
+      {/* Filters */}
       <div className="flex flex-wrap gap-2">
         <select
           value={role}
@@ -222,7 +219,7 @@ export function UsersView() {
               setStatus("");
               setPage(0);
             }}
-            className="rounded-lg bg-sky px-3 py-2 text-xs font-semibold text-ink-soft transition hover:bg-line"
+            className="rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-muted transition hover:bg-canvas hover:text-ink"
           >
             Xóa bộ lọc
           </button>
@@ -247,21 +244,21 @@ export function UsersView() {
           description="Thử xóa bộ lọc hoặc dùng từ khóa tìm kiếm khác."
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] ">
+        <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-canvas text-xs uppercase tracking-wide text-muted">
+              <thead className="border-b border-line bg-canvas text-[11px] font-semibold uppercase tracking-wide text-muted">
                 <tr>
-                  <th className="px-5 py-3 font-semibold">Người dùng</th>
-                  <th className="hidden px-5 py-3 font-semibold md:table-cell">
+                  <th className="px-5 py-3">Người dùng</th>
+                  <th className="hidden px-5 py-3 md:table-cell">
                     Liên hệ
                   </th>
-                  <th className="px-5 py-3 font-semibold">Vai trò</th>
-                  <th className="hidden px-5 py-3 font-semibold lg:table-cell">
+                  <th className="px-5 py-3">Vai trò</th>
+                  <th className="hidden px-5 py-3 lg:table-cell">
                     Ngày tham gia
                   </th>
-                  <th className="px-5 py-3 font-semibold">Trạng thái</th>
-                  <th className="px-5 py-3 text-right font-semibold">
+                  <th className="px-5 py-3">Trạng thái</th>
+                  <th className="px-5 py-3 text-right">
                     Thay đổi
                   </th>
                 </tr>
@@ -270,7 +267,7 @@ export function UsersView() {
                 {users.map((item) => (
                   <tr
                     key={item.id}
-                    className="transition-colors hover:bg-sky"
+                    className="transition-colors hover:bg-canvas"
                   >
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
@@ -405,7 +402,7 @@ export function UsersView() {
               className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white transition disabled:opacity-70 ${
                 pendingChange?.next === "BANNED"
                   ? "bg-rose-600 hover:bg-rose-700"
-                  : "bg-emerald-600 hover:bg-emerald-700"
+                  : "bg-brand hover:bg-brand-strong"
               }`}
             >
               {updateStatusMutation.isPending && (

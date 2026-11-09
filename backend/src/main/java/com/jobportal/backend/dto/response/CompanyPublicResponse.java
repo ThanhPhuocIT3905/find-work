@@ -20,7 +20,8 @@ public record CompanyPublicResponse(
         String industry,
         Instant createdAt,
         long activeJobCount,
-        List<String> topJobTitles
+        List<String> topJobTitles,
+        Boolean verified
 ) {
     public static CompanyPublicResponse fromEntity(Company company, long activeJobCount) {
         return fromEntity(company, activeJobCount, List.of());
@@ -38,7 +39,8 @@ public record CompanyPublicResponse(
                 company.getIndustry(),
                 company.getCreatedAt(),
                 activeJobCount,
-                topJobTitles == null ? List.of() : topJobTitles
+                topJobTitles == null ? List.of() : topJobTitles,
+                Boolean.TRUE.equals(company.getVerified())
         );
     }
 }

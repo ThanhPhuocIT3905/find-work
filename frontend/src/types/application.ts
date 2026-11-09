@@ -23,6 +23,8 @@ export interface Application {
   coverLetter?: string;
   status: ApplicationStatus;
   appliedAt: string;
+  recruiterNote?: string;
+  favorite?: boolean;
 }
 
 export interface ApplicationPageResponse {

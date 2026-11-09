@@ -34,6 +34,30 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 
     long countByJobCompanyId(UUID companyId);
 
+    long countByJobCompanyIdAndStatus(UUID companyId, ApplicationStatus status);
+
+    Optional<Application> findByIdAndJobCompanyId(UUID id, UUID companyId);
+
+    List<Application> findAllByJobCompanyIdOrderByAppliedAtDesc(UUID companyId);
+
+    @Query("""
+            SELECT a FROM Application a
+            WHERE a.job.company.id = :companyId
+              AND (:jobId IS NULL OR a.job.id = :jobId)
+              AND (:status IS NULL OR a.status = :status)
+              AND (:keyword IS NULL
+                   OR LOWER(a.user.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(a.user.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(a.job.title) LIKE LOWER(CONCAT('%', :keyword, '%')))
+            """)
+    Page<Application> findByCompanyAndFilters(
+            @Param("companyId") UUID companyId,
+            @Param("jobId") UUID jobId,
+            @Param("status") ApplicationStatus status,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
+
     long countByUserId(UUID userId);
 
     long countByStatus(ApplicationStatus status);

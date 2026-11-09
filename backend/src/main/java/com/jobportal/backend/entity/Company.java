@@ -46,6 +46,35 @@ public class Company {
     @Column(name = "tax_code", length = 50)
     private String taxCode;
 
+    @Column(length = 20)
+    private String phone;
+
+    @Column(length = 150)
+    private String email;
+
+    @Column(name = "company_size", length = 50)
+    private String companySize;
+
+    @Column(name = "founded_year")
+    private Integer foundedYear;
+
+    @Column(columnDefinition = "TEXT")
+    private String culture;
+
+    @Column(columnDefinition = "TEXT")
+    private String benefits;
+
+    @Column(name = "banner_url", columnDefinition = "TEXT")
+    private String bannerUrl;
+
+    // Dùng default false ở mức DB để an toàn khi thêm cột vào bảng đã có dữ liệu.
+    @Column(name = "is_verified", columnDefinition = "boolean default false")
+    @Builder.Default
+    private Boolean verified = false;
+
+    @Column(name = "verification_note", columnDefinition = "TEXT")
+    private String verificationNote;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private Instant createdAt;

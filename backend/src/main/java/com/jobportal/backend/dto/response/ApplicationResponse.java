@@ -22,7 +22,9 @@ public record ApplicationResponse(
         String resumeUrl,
         String coverLetter,
         ApplicationStatus status,
-        Instant appliedAt
+        Instant appliedAt,
+        String recruiterNote,
+        Boolean favorite
 ) {
     public static ApplicationResponse fromEntity(Application app) {
         return new ApplicationResponse(
@@ -40,7 +42,9 @@ public record ApplicationResponse(
                 app.getResumeUrl(),
                 app.getCoverLetter(),
                 app.getStatus(),
-                app.getAppliedAt()
+                app.getAppliedAt(),
+                app.getRecruiterNote(),
+                Boolean.TRUE.equals(app.getFavorite())
         );
     }
 }
