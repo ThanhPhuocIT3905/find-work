@@ -14,7 +14,7 @@ import type {
 export const coverLetterApi = {
   /** Tạo mới thư xin việc. */
   create(request: CoverLetterCreateRequest) {
-    return api.post<CoverLetterResponse>("/api/candidate/cover-letters", request);
+    return api.post<CoverLetterResponse>("/candidate/cover-letters", request);
   },
 
   /** Lấy danh sách thư của người dùng hiện có phân trang. */
@@ -23,7 +23,7 @@ export const coverLetterApi = {
     size?: number;
     keyword?: string;
   }) {
-    return api.get<CoverLetterPageResponse>("/api/candidate/cover-letters", {
+    return api.get<CoverLetterPageResponse>("/candidate/cover-letters", {
       params: {
         page: params?.page ?? 0,
         size: params?.size ?? 10,
@@ -34,26 +34,26 @@ export const coverLetterApi = {
 
   /** Lấy chi tiết một thư theo id. */
   get(id: string) {
-    return api.get<CoverLetterResponse>(`/api/candidate/cover-letters/${id}`);
+    return api.get<CoverLetterResponse>(`/candidate/cover-letters/${id}`);
   },
 
   /** Cập nhật nội dung thư. */
   update(id: string, request: CoverLetterUpdateRequest) {
     return api.put<CoverLetterResponse>(
-      `/api/candidate/cover-letters/${id}`,
+      `/candidate/cover-letters/${id}`,
       request,
     );
   },
 
   /** Xóa một thư. */
   delete(id: string) {
-    return api.delete<void>(`/api/candidate/cover-letters/${id}`);
+    return api.delete<void>(`/candidate/cover-letters/${id}`);
   },
 
   /** Tạo bản sao của một thư. */
   duplicate(id: string) {
     return api.post<CoverLetterResponse>(
-      `/api/candidate/cover-letters/${id}/duplicate`,
+      `/candidate/cover-letters/${id}/duplicate`,
     );
   },
 };
