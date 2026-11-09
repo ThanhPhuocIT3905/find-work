@@ -1,7 +1,6 @@
-import { ModerationView } from "@/components/admin/ModerationView";
-
-export const instant = false;
+﻿import { ModerationView } from "@/components/admin/ModerationView";
 
 export default function AdminModerationPage() {
   return <ModerationView />;
 }
+

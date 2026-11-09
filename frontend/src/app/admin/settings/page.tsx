@@ -1,7 +1,6 @@
-import { AdminSettingsView } from "@/components/admin/AdminSettingsView";
-
-export const instant = false;
+﻿import { AdminSettingsView } from "@/components/admin/AdminSettingsView";
 
 export default function AdminSettingsPage() {
   return <AdminSettingsView />;
 }
+

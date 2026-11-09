@@ -1,8 +1,8 @@
-import { AdminAiView } from "@/components/admin/AdminAiView";
+﻿import { AdminAiView } from "@/components/admin/AdminAiView";
 
-// Trang tải thống kê phía client nên cho phép điều hướng chờ dữ liệu.
-export const instant = false;
+// Trang táº£i thá»‘ng kÃª phÃ­a client nÃªn cho phÃ©p Ä‘iá»u hÆ°á»›ng chá» dá»¯ liá»‡u.
 
 export default function AdminAiToolsPage() {
   return <AdminAiView />;
 }
+
