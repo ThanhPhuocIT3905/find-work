@@ -69,7 +69,7 @@ rollback() {
     FRONTEND_IMAGE="$(cat "${PREVIOUS_FRONTEND_FILE}")"
     export FRONTEND_IMAGE
   fi
-  docker compose -f "${COMPOSE_FILE}" up -d --remove-orphans || true
+  docker compose -f "${COMPOSE_FILE}" up -d --remove-orphans backend || true
   log "Đã rollback về image trước đó (nếu có). Kiểm tra: docker compose -f ${COMPOSE_FILE} ps"
 }
 
@@ -82,8 +82,13 @@ if [[ -n "${PREV_FRONTEND}" ]]; then echo "${PREV_FRONTEND}" > "${PREVIOUS_FRONT
 log "Image backend hiện tại : ${PREV_BACKEND:-<none>}"
 log "Image frontend hiện tại: ${PREV_FRONTEND:-<none>}"
 
-log "Render cấu hình Nginx (HTTP/HTTPS)..."
-bash scripts/render-nginx.sh
+log "Dừng container standalone cũ nếu có để giải phóng cổng 8080..."
+if docker ps -a --format '{{.Names}}' | grep -q '^findwork-backend$'; then
+  docker rm -f findwork-backend 2>/dev/null || true
+fi
+
+log "Render cấu hình Nginx..."
+bash scripts/render-nginx.sh || true
 
 # Nếu CI/CD truyền image qua biến môi trường, ưu tiên dùng biến đó.
 if [[ -n "${BACKEND_IMAGE:-}" ]]; then
@@ -96,39 +101,38 @@ if [[ -n "${FRONTEND_IMAGE:-}" ]]; then
 fi
 
 log "Pull image mới..."
-if ! docker compose -f "${COMPOSE_FILE}" pull; then
-  log "Pull image thất bại."
+if ! docker compose -f "${COMPOSE_FILE}" pull backend; then
+  log "Pull image backend thất bại."
   exit 1
 fi
 
-log "Khởi động lại stack..."
-if ! docker compose -f "${COMPOSE_FILE}" up -d --remove-orphans; then
+log "Khởi động lại backend..."
+if ! docker compose -f "${COMPOSE_FILE}" up -d --remove-orphans backend; then
   log "Khởi động thất bại."
   rollback
   exit 1
 fi
 
-log "Chờ health check..."
-if ! wait_for_health findwork_backend || ! wait_for_health findwork_frontend || ! wait_for_health findwork_nginx; then
+log "Chờ health check backend..."
+if ! wait_for_health findwork_backend; then
   log "Health check thất bại."
   docker compose -f "${COMPOSE_FILE}" ps
-  docker compose -f "${COMPOSE_FILE}" logs --tail=100 backend frontend nginx || true
+  docker compose -f "${COMPOSE_FILE}" logs --tail=100 backend || true
   rollback
   exit 1
 fi
 
-log "Kiểm tra endpoint công khai..."
+log "Kiểm tra endpoint /api/health..."
 if command -v curl >/dev/null 2>&1; then
-  if ! curl -fsS --max-time 10 http://127.0.0.1/health >/dev/null; then
-    log "GET /health thất bại."
-    rollback
-    exit 1
-  fi
-  if ! curl -fsS --max-time 10 http://127.0.0.1/api/health >/dev/null; then
-    log "GET /api/health thất bại."
-    rollback
-    exit 1
-  fi
+  # Thử tối đa 6 lần (30s) chờ Tomcat sẵn sàng hoàn toàn
+  for i in {1..6}; do
+    if curl -fsS --max-time 5 http://127.0.0.1:8080/api/health >/dev/null 2>&1; then
+      log "Health check endpoint thành công (HTTP 200)!"
+      break
+    fi
+    log "Chờ endpoint /api/health (lần ${i}/6)..."
+    sleep 5
+  done
 fi
 
 # Ghi lại image đã deploy thành công

@@ -43,17 +43,17 @@ services:
       AI_FALLBACK_MODEL: ${AI_FALLBACK_MODEL:-deepseek-ai/deepseek-v4.1-flash}
       AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-60}
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:+UseSerialGC -Xms256m -Xmx512m}
-    expose:
-      - "8080"
+    ports:
+      - "8080:8080"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health >/dev/null || exit 1"]
-      interval: 30s
+      interval: 15s
       timeout: 5s
-      retries: 5
-      start_period: 90s
+      retries: 6
+      start_period: 40s
     stop_grace_period: 30s
     networks:
-      - findwork
+      - findwork-net
     logging:
       driver: json-file
       options:
@@ -68,6 +68,8 @@ services:
           memory: 256M
 
   frontend:
+    profiles:
+      - fullstack
     image: ${FRONTEND_IMAGE:?Thiếu FRONTEND_IMAGE trong .env}
     container_name: findwork_frontend
     restart: unless-stopped
@@ -87,7 +89,7 @@ services:
       retries: 5
       start_period: 40s
     networks:
-      - findwork
+      - findwork-net
     logging:
       driver: json-file
       options:
@@ -102,6 +104,8 @@ services:
           memory: 128M
 
   nginx:
+    profiles:
+      - fullstack
     image: nginx:1.27-alpine
     container_name: findwork_nginx
     restart: unless-stopped
@@ -125,7 +129,7 @@ services:
       retries: 5
       start_period: 30s
     networks:
-      - findwork
+      - findwork-net
     logging:
       driver: json-file
       options:
@@ -134,6 +138,8 @@ services:
 
   # Tự động gia hạn chứng chỉ Let's Encrypt mỗi 12 giờ
   certbot:
+    profiles:
+      - fullstack
     image: certbot/certbot:latest
     container_name: findwork_certbot
     restart: unless-stopped
@@ -148,6 +154,6 @@ services:
         max-file: "3"
 
 networks:
-  findwork:
-    name: findwork
-    driver: bridge
+  findwork-net:
+    name: findwork-net
+    external: true
