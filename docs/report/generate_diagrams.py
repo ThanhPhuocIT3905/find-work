@@ -326,8 +326,9 @@ def fig_monitoring():
     box(ax, 7.6, 3.5, 2.2, 1.2, "Prometheus\nThu thập & lưu\n15 ngày", fc=LIGHT_BLUE, ec=BLUE, fs=10, bold=True)
     box(ax, 10.4, 3.5, 1.8, 1.2, "Grafana\nDashboard", fc=LIGHT_PURPLE, ec=PURPLE, fs=10, bold=True)
 
-    for (x, y) in [(1.5, 4.4), (1.5, 3.0), (1.5, 1.6), (4.6, 4.4), (4.6, 2.6)]:
+    for (x, y) in [(1.5, 3.0), (1.5, 1.6), (4.6, 4.4), (4.6, 2.6)]:
         arrow(ax, x + 1.1 if x < 4 else x + 1.0, y, 6.45, 3.5, color=GREY, lw=1)
+    arrow(ax, 2.6, 4.15, 3.6, 2.9, color=GREY, lw=1)
     arrow(ax, 8.7, 3.5, 9.5, 3.5, color=PURPLE)
 
     ax.text(5.5, 0.7, "Prometheus kéo (pull) metrics định kỳ 15 giây; Grafana truy vấn Prometheus để vẽ dashboard và cảnh báo.", ha="center", fontsize=10, color=GREY)
