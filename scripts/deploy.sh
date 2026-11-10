@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# ============================================================
+# FindWork - Deploy production với Docker Compose + rollback
+#
+# Chạy trên server (VPS/EC2) tại thư mục chứa docker-compose.prod.yml:
+#   bash scripts/deploy.sh
+#
+# Biến môi trường (có thể export trước khi chạy):
+#   BACKEND_IMAGE, FRONTEND_IMAGE : image cụ thể (thường do CI/CD truyền)
+#   COMPOSE_FILE                  : mặc định docker-compose.prod.yml
+#   HEALTH_TIMEOUT                : số giây chờ health check (mặc định 180)
+#
+# Cơ chế rollback:
+#   - Lưu image đang chạy trước khi cập nhật
+#   - Nếu health check thất bại, tự động chạy lại image cũ
+# ============================================================
+set -euo pipefail
+
+COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
+HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-180}"
+STATE_DIR="${STATE_DIR:-.deploy}"
+PREVIOUS_BACKEND_FILE="${STATE_DIR}/previous_backend_image"
+PREVIOUS_FRONTEND_FILE="${STATE_DIR}/previous_frontend_image"
+
+cd "$(dirname "$0")/.."
+
+if [[ ! -f "${COMPOSE_FILE}" ]]; then
+  echo "Không tìm thấy ${COMPOSE_FILE}. Hãy chạy script trong thư mục dự án." >&2
+  exit 1
+fi
+
+if [[ ! -f .env ]]; then
+  echo "Không tìm thấy .env. Sao chép từ .env.production.example và điền giá trị." >&2
+  exit 1
+fi
+
+mkdir -p "${STATE_DIR}"
+
+log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
+
+current_image() {
+  local container="$1"
+  docker inspect --format '{{.Config.Image}}' "${container}" 2>/dev/null || true
+}
+
+wait_for_health() {
+  local container="$1"
+  local deadline=$((SECONDS + HEALTH_TIMEOUT))
+  while (( SECONDS < deadline )); do
+    local status
+    status="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "${container}" 2>/dev/null || echo "missing")"
+    if [[ "${status}" == "healthy" || "${status}" == "running" ]]; then
+      log "${container}: ${status}"
+      return 0
+    fi
+    sleep 5
+  done
+  log "Hết thời gian chờ health check của ${container}"
+  return 1
+}
+
+rollback() {
+  log "Bắt đầu rollback..."
+  if [[ -f "${PREVIOUS_BACKEND_FILE}" ]]; then
+    BACKEND_IMAGE="$(cat "${PREVIOUS_BACKEND_FILE}")"
+    export BACKEND_IMAGE
+  fi
+  if [[ -f "${PREVIOUS_FRONTEND_FILE}" ]]; then
+    FRONTEND_IMAGE="$(cat "${PREVIOUS_FRONTEND_FILE}")"
+    export FRONTEND_IMAGE
+  fi
+  docker compose -f "${COMPOSE_FILE}" up -d --remove-orphans || true
+  log "Đã rollback về image trước đó (nếu có). Kiểm tra: docker compose -f ${COMPOSE_FILE} ps"
+}
+
+# Lưu image hiện tại để rollback
+PREV_BACKEND="$(current_image findwork_backend)"
+PREV_FRONTEND="$(current_image findwork_frontend)"
+if [[ -n "${PREV_BACKEND}" ]]; then echo "${PREV_BACKEND}" > "${PREVIOUS_BACKEND_FILE}"; fi
+if [[ -n "${PREV_FRONTEND}" ]]; then echo "${PREV_FRONTEND}" > "${PREVIOUS_FRONTEND_FILE}"; fi
+
+log "Image backend hiện tại : ${PREV_BACKEND:-<none>}"
+log "Image frontend hiện tại: ${PREV_FRONTEND:-<none>}"
+
+log "Render cấu hình Nginx (HTTP/HTTPS)..."
+bash scripts/render-nginx.sh
+
+# Nếu CI/CD truyền image qua biến môi trường, ưu tiên dùng biến đó.
+if [[ -n "${BACKEND_IMAGE:-}" ]]; then
+  log "Sử dụng BACKEND_IMAGE=${BACKEND_IMAGE}"
+  export BACKEND_IMAGE
+fi
+if [[ -n "${FRONTEND_IMAGE:-}" ]]; then
+  log "Sử dụng FRONTEND_IMAGE=${FRONTEND_IMAGE}"
+  export FRONTEND_IMAGE
+fi
+
+log "Pull image mới..."
+if ! docker compose -f "${COMPOSE_FILE}" pull; then
+  log "Pull image thất bại."
+  exit 1
+fi
+
+log "Khởi động lại stack..."
+if ! docker compose -f "${COMPOSE_FILE}" up -d --remove-orphans; then
+  log "Khởi động thất bại."
+  rollback
+  exit 1
+fi
+
+log "Chờ health check..."
+if ! wait_for_health findwork_backend || ! wait_for_health findwork_frontend || ! wait_for_health findwork_nginx; then
+  log "Health check thất bại."
+  docker compose -f "${COMPOSE_FILE}" ps
+  docker compose -f "${COMPOSE_FILE}" logs --tail=100 backend frontend nginx || true
+  rollback
+  exit 1
+fi
+
+log "Kiểm tra endpoint công khai..."
+if command -v curl >/dev/null 2>&1; then
+  if ! curl -fsS --max-time 10 http://127.0.0.1/health >/dev/null; then
+    log "GET /health thất bại."
+    rollback
+    exit 1
+  fi
+  if ! curl -fsS --max-time 10 http://127.0.0.1/api/health >/dev/null; then
+    log "GET /api/health thất bại."
+    rollback
+    exit 1
+  fi
+fi
+
+# Ghi lại image đã deploy thành công
+docker inspect --format '{{.Config.Image}}' findwork_backend > "${STATE_DIR}/deployed_backend_image" 2>/dev/null || true
+docker inspect --format '{{.Config.Image}}' findwork_frontend > "${STATE_DIR}/deployed_frontend_image" 2>/dev/null || true
+
+log "Dọn image dangling (không xóa image đang dùng)..."
+docker image prune -f >/dev/null || true
+
+log "Deploy thành công."
+docker compose -f "${COMPOSE_FILE}" ps

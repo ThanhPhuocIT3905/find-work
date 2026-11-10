@@ -1,32 +1,187 @@
-version: '3.8'
+# ============================================================
+# FindWork - Docker Compose (local / self-hosted full stack)
+#
+# Cách dùng:
+#   1. cp .env.example .env  (điền biến môi trường)
+#   2. docker compose up -d --build
+#   3. Mở http://localhost
+#
+# Thành phần:
+#   - nginx    : reverse proxy, cổng 80/443
+#   - frontend : Next.js 16 standalone (nội bộ cổng 3000)
+#   - backend  : Spring Boot 4 / Java 21 (nội bộ cổng 8080)
+#   - postgres : PostgreSQL 16 (profile "selfhosted-db", tùy chọn)
+#
+# Mặc định dùng PostgreSQL quản lý sẵn (Supabase/VPS) qua .env.
+# Nếu muốn chạy PostgreSQL trong Docker:
+#   docker compose --profile selfhosted-db up -d --build
+#   và đặt SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/findwork_db
+# ============================================================
 
 services:
-  # 1. Backend Service (Spring Boot)
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    image: findwork-backend:local
     container_name: findwork_backend
-    restart: always
-    ports:
-      - "8080:8080"
+    restart: unless-stopped
+    env_file:
+      - .env
     environment:
-      # Cấu hình CSDL PostgreSQL trên VPS
-      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL:?Thiếu SPRING_DATASOURCE_URL trong file .env ở root}
-      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME:?Thiếu SPRING_DATASOURCE_USERNAME trong file .env ở root}
-      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD:?Thiếu SPRING_DATASOURCE_PASSWORD trong file .env ở root}
-      - SPRING_JPA_HIBERNATE_DDL_AUTO=validate
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:?Thiếu SPRING_DATASOURCE_URL trong .env}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:?Thiếu SPRING_DATASOURCE_USERNAME trong .env}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Thiếu SPRING_DATASOURCE_PASSWORD trong .env}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: ${SPRING_JPA_HIBERNATE_DDL_AUTO:-validate}
+      SPRING_JPA_SHOW_SQL: ${SPRING_JPA_SHOW_SQL:-false}
+      JWT_SECRET: ${JWT_SECRET:?Thiếu JWT_SECRET trong .env}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:-}
+      SUPABASE_BUCKET: ${SUPABASE_BUCKET:-findwork-uploads}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta}
+      AI_PRIMARY_MODEL: ${AI_PRIMARY_MODEL:-gemini-3.5-flash}
+      AI_LIGHT_MODEL: ${AI_LIGHT_MODEL:-gemini-3.5-flash-lite}
+      AI_FALLBACK_BASE_URL: ${AI_FALLBACK_BASE_URL:-https://integrate.api.nvidia.com/v1}
+      AI_FALLBACK_API_KEY: ${AI_FALLBACK_API_KEY:-}
+      AI_FALLBACK_MODEL: ${AI_FALLBACK_MODEL:-deepseek-ai/deepseek-v4.1-flash}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-60}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:+UseSerialGC -Xms128m -Xmx320m}
+    expose:
+      - "8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - findwork
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          memory: 128M
 
-  # 2. Frontend Service (Next.js)
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        # NEXT_PUBLIC_* phải truyền lúc build, không phải runtime
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api}
+    image: findwork-frontend:local
     container_name: findwork_frontend
-    restart: always
-    ports:
-      - "3000:3000"
+    restart: unless-stopped
     environment:
-      - NEXT_PUBLIC_API_URL=https://api.findworkvn.viuphuthien.id.vn/api
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api}
+    expose:
+      - "3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - findwork
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          memory: 128M
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: findwork_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      - ./nginx/certbot/conf:/etc/letsencrypt:ro
+      - ./nginx/certbot/www:/var/www/certbot
+    depends_on:
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - findwork
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Tùy chọn: PostgreSQL tự host trong Docker.
+  # Bật bằng: docker compose --profile selfhosted-db up -d
+  postgres:
+    image: postgres:16-alpine
+    container_name: findwork_postgres
+    restart: unless-stopped
+    profiles:
+      - selfhosted-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-findwork_db}
+      POSTGRES_USER: ${POSTGRES_USER:-findwork}
+      # Chỉ dùng khi bật profile selfhosted-db; nên đổi giá trị mặc định trong .env
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - findwork
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  findwork:
+    name: findwork
+    driver: bridge
+
+volumes:
+  postgres_data:

@@ -2,6 +2,13 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
+
+# Chứng chỉ / dữ liệu Let's Encrypt (không commit)
+nginx/certbot/
+
+# File Nginx được render từ template (http/ssl) — không commit
+nginx/conf.d/default.conf
 
 # AI Agent Skills & Lock file
 .agents/

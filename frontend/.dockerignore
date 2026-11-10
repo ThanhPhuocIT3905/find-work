@@ -1,0 +1,35 @@
+# Dependencies & build artifacts
+node_modules/
+.next/
+out/
+build/
+dist/
+
+# Môi trường & bí mật
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Log & file tạm
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Git & tài liệu
+.git/
+.gitignore
+README.md
+docs/
+
+# Test / coverage
+coverage/
+.nyc_output/
