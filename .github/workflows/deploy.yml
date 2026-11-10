@@ -91,7 +91,8 @@ jobs:
             set -euo pipefail
             cd "${{ secrets.DEPLOY_PATH }}"
 
-            # Cập nhật compose/nginx/scripts mới nhất từ main
+            # Cập nhật compose/nginx/scripts mới nhất từ main (hỗ trợ cả repo private)
+            git remote set-url origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
             git fetch origin main
             git reset --hard origin/main
 
