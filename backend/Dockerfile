@@ -4,7 +4,7 @@
 # ============================================================
 
 # ---------- Stage 1: Build JAR bằng Maven ----------
-FROM maven:3.9-eclipse-temurin-21-alpine AS builder
+FROM maven:3.9-eclipse-temurin-26-alpine AS builder
 WORKDIR /app
 
 # Cache dependency trước, chỉ tải lại khi pom.xml thay đổi
