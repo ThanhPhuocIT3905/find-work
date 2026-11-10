@@ -65,6 +65,8 @@ public class SecurityConfig {
                         // Public routes
                         .requestMatchers("/api/auth/register", "/api/auth/login", "/error").permitAll()
                         .requestMatchers("/api/public/**").permitAll()
+                        // Health check cho Docker / Nginx / CI-CD / monitoring
+                        .requestMatchers("/api/health", "/api/health/**").permitAll()
                         // Danh sách mẫu CV và trạng thái AI có thể xem công khai
                         .requestMatchers(HttpMethod.GET, "/api/cv/templates", "/api/cv/ai/status").permitAll()
                         // Role-based routes

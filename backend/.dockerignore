@@ -1,0 +1,25 @@
+# Build artifacts
+target/
+!target/*.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Môi trường & bí mật
+.env
+.env.*
+!.env.example
+
+# Log & file tạm
+*.log
+logs/
+tmp/
+*.tmp
+
+# Git & tài liệu không cần trong image
+.git/
+.gitignore
+README.md
+docs/

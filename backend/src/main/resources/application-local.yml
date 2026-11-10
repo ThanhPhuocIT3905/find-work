@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: jdbc:postgresql://aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require&prepareThreshold=0
-    username: postgres.iruomuoqayiqtwygswzx
-    password: "Phuoc0363435007!"
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/findwork_db}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 5
@@ -13,13 +13,13 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:validate}
+    show-sql: ${SPRING_JPA_SHOW_SQL:true}
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
-# Cho phép cả cổng 3001 khi 3000 đã bị tiến trình khác chiếm
+# Cho phép Vercel, Domain thật và localhost (cả 3000 và 3001)
 app:
   cors:
-    allowed-origins: http://localhost:3000,http://localhost:3001
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://find-workvn.vercel.app,https://findworkvn.viuphuthien.id.vn,http://localhost:3000,http://localhost:3001}
