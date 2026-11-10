@@ -37,16 +37,16 @@ def build(r):
     r.table(
         ["Thành phần", "Công nghệ", "Phiên bản / ghi chú"],
         [
-            ["Frontend", "Next.js (App Router), React, TypeScript, Tailwind CSS", "Next 16.4.2, React 19.3"],
+            ["Frontend", "Next.js (App Router), React, TypeScript, Tailwind CSS", "Next 16.4.2, React 19.3 (Deploy Vercel)"],
             ["Thư viện dữ liệu", "TanStack Query, Axios, React Hook Form, Zod", "—"],
             ["Backend", "Spring Boot, Spring Security, Spring Data JPA", "Spring Boot 4.1.1, Java 21"],
-            ["Cơ sở dữ liệu", "PostgreSQL (Supabase hoặc tự host)", "PostgreSQL 16/17"],
+            ["Cơ sở dữ liệu", "PostgreSQL 16 (Tự host Docker container)", "findwork-postgres: 16 Alpine, Volume postgres_data"],
             ["Xác thực", "JWT (JJWT), BCrypt", "—"],
-            ["Lưu trữ tệp", "Supabase Storage", "Bucket findwork-uploads"],
+            ["Lưu trữ tệp", "Supabase Storage", "Bucket findwork-uploads (chỉ lưu tệp, không dùng DB)"],
             ["AI", "Gemini API + nhà cung cấp dự phòng", "Timeout 60 giây"],
             ["Đóng gói", "Docker, Docker Compose", "Docker 28, Compose v2"],
-            ["Reverse proxy", "Nginx", "1.27 Alpine"],
-            ["CI/CD", "GitHub Actions, GHCR", "—"],
+            ["Reverse proxy", "Nginx", "1.27 Alpine / Host Nginx (Ubuntu 24.04), SSL Let's Encrypt"],
+            ["CI/CD", "GitHub Actions, GHCR", "Tự động build, push GHCR và SSH deploy VPS"],
             ["Giám sát", "Prometheus, Grafana, Node Exporter, cAdvisor, Blackbox", "—"],
         ],
         widths=[3.6, 7.4, 5.0],
@@ -217,16 +217,16 @@ def build(r):
         [
             "Hệ thống chạy trên một máy chủ đơn lẻ, chưa có cân bằng tải và chưa có nhiều bản sao "
             "backend. Khi máy chủ gặp sự cố, dịch vụ gián đoạn cho đến khi khắc phục.",
-            "Cơ sở dữ liệu production đang dùng Supabase (dịch vụ quản lý sẵn). Phương án tự host "
-            "PostgreSQL trong Docker có sẵn nhưng chỉ nên dùng khi có nhu cầu kiểm soát hoàn toàn.",
+            "Cơ sở dữ liệu production là PostgreSQL 16 tự host trong Docker container (findwork-postgres) "
+            "với volume postgres_data gắn trực tiếp trên VPS. Supabase chỉ được sử dụng cho việc lưu trữ tệp tin.",
             "Pipeline CI bỏ qua kiểm thử runtime của backend vì test yêu cầu PostgreSQL thật; hiện "
             "chỉ biên dịch mã kiểm thử và đóng gói JAR.",
             "Chưa có cảnh báo tự động gửi ra ngoài (email, Slack); dashboard hiển thị nhưng người "
             "vận hành phải chủ động xem.",
             "Chưa có centralized logging; log đang đọc trực tiếp bằng docker logs với giới hạn "
             "dung lượng mỗi tệp.",
-            "Phần thực nghiệm chạy trên Docker Desktop (Windows 11), chưa tạo instance EC2 thật; các "
-            "bước trên AWS được trình bày dưới dạng hướng dẫn.",
+            "Hệ thống đã triển khai thực tế trên máy chủ Cloud VPS Ubuntu 24.04 LTS (cấu hình và tính năng "
+            "tương đương chuẩn AWS EC2), đồng thời đã kiểm chứng local trên Docker Desktop.",
         ]
     )
 
@@ -237,7 +237,7 @@ def build(r):
     r.p(
         "Hệ thống giữ kiến trúc ba tầng quen thuộc – tầng trình bày, tầng ứng dụng và tầng dữ liệu – "
         "nhưng mỗi tầng được đóng gói trong container riêng. Tầng trình bày là Nginx và Next.js; "
-        "tầng ứng dụng là Spring Boot; tầng dữ liệu là PostgreSQL và Supabase Storage. Các dịch vụ "
+        "tầng ứng dụng là Spring Boot; tầng dữ liệu là PostgreSQL 16 (tự host trong Docker) và Supabase Storage (lưu tệp). Các dịch vụ "
         "AI bên ngoài được xem là tầng tích hợp."
     )
     r.figure("hinh-05-kien-truc.png", "Kiến trúc tổng quan hệ thống FindWork", width_cm=15.8)
@@ -284,9 +284,9 @@ def build(r):
 
     r.h3("2.6.1. Sơ đồ triển khai trên AWS EC2")
     r.p(
-        "Mô hình triển khai đặt toàn bộ stack trong một instance EC2. Bên ngoài là Security Group chỉ "
-        "mở cổng 22 (giới hạn theo IP quản trị), 80 và 443. Bên trong là mạng Docker bridge tên "
-        "findwork, trong đó Nginx là service duy nhất publish cổng ra ngoài."
+        "Mô hình triển khai đặt toàn bộ stack trong máy chủ Cloud VPS / EC2. Bên ngoài là Security Group / UFW chỉ "
+        "mở cổng 22 (SSH quản trị), 80 và 443. Bên trong là mạng Docker bridge findwork-net, kết nối Backend Spring Boot "
+        "và cơ sở dữ liệu PostgreSQL 16 container, định tuyến qua Host Nginx Reverse Proxy."
     )
     r.figure("hinh-06-trien-khai.png", "Mô hình triển khai hệ thống trên AWS EC2", width_cm=15.5)
     r.p(
@@ -302,7 +302,7 @@ def build(r):
             ["nginx", "80, 443", "80, 443", "Điểm vào duy nhất, xử lý TLS và định tuyến."],
             ["frontend", "3000", "không", "Chỉ truy cập qua mạng Docker."],
             ["backend", "8080", "không", "Chỉ truy cập qua mạng Docker."],
-            ["postgres (tùy chọn)", "5432", "không", "Chỉ bật khi dùng profile selfhosted-db."],
+            ["postgres", "5432", "Nội bộ mạng findwork-net", "CSDL PostgreSQL 16 chính, lưu trữ bền vững qua volume postgres_data."],
             ["prometheus", "9090", "127.0.0.1:9090", "Truy cập qua SSH tunnel."],
             ["grafana", "3000", "127.0.0.1:3002", "Truy cập qua SSH tunnel."],
         ],

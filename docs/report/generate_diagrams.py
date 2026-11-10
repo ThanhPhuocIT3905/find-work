@@ -171,23 +171,23 @@ def fig_aws():
     box(ax, 1.5, 2.0, 2.2, 0.9, "Key Pair\nSSH .pem", fc=LIGHT_ORANGE, ec=ORANGE)
 
     box(ax, 6.2, 3.6, 4.6, 4.2, "", fc="#f7fbff", ec=BLUE)
-    ax.text(6.2, 5.45, "Amazon EC2 Instance", ha="center", fontsize=12, fontweight="bold", color=BLUE)
-    box(ax, 6.2, 4.75, 3.9, 0.7, "Security Group: 22 (My IP), 80, 443", fc=LIGHT_RED, ec=RED, fs=9.5)
-    box(ax, 5.0, 3.85, 1.8, 0.75, "Ubuntu 22.04\nLTS", fc=LIGHT_GREEN, ec=GREEN, fs=9.5)
+    ax.text(6.2, 5.45, "AWS EC2 / Cloud VPS Instance", ha="center", fontsize=12, fontweight="bold", color=BLUE)
+    box(ax, 6.2, 4.75, 3.9, 0.7, "Security Group / UFW: 22, 80, 443", fc=LIGHT_RED, ec=RED, fs=9.5)
+    box(ax, 5.0, 3.85, 1.8, 0.75, "Ubuntu Linux\n24.04 LTS", fc=LIGHT_GREEN, ec=GREEN, fs=9.5)
     box(ax, 7.4, 3.85, 1.8, 0.75, "Docker Engine\n+ Compose", fc=LIGHT_GREEN, ec=GREEN, fs=9.5)
-    box(ax, 6.2, 2.85, 3.9, 0.75, "Container: Nginx / Frontend / Backend", fc="white", ec=GREEN, fs=9.5)
-    box(ax, 6.2, 1.95, 3.9, 0.6, "EBS Volume 20–30 GB (gp3)", fc=LIGHT_GREY, ec=GREY, fs=9.5)
+    box(ax, 6.2, 2.85, 3.9, 0.75, "Container: Backend (:8080) & Postgres (:5432)", fc="white", ec=GREEN, fs=9.0)
+    box(ax, 6.2, 1.95, 3.9, 0.6, "Storage: Volume postgres_data (SSD)", fc=LIGHT_GREY, ec=GREY, fs=9.5)
 
-    box(ax, 10.8, 4.7, 1.9, 0.9, "Supabase\nPostgreSQL", fc=LIGHT_PURPLE, ec=PURPLE, fs=9.5)
+    box(ax, 10.8, 4.7, 1.9, 0.9, "Vercel\nFrontend", fc=LIGHT_BLUE, ec=BLUE, fs=9.5)
     box(ax, 10.8, 3.3, 1.9, 0.9, "Supabase\nStorage", fc=LIGHT_PURPLE, ec=PURPLE, fs=9.5)
     box(ax, 10.8, 1.9, 1.9, 0.9, "Gemini API\nAI", fc=LIGHT_PURPLE, ec=PURPLE, fs=9.5)
 
     arrow(ax, 2.6, 5.1, 3.9, 4.0, "HTTPS", color=GREY)
     arrow(ax, 2.6, 3.6, 3.9, 3.7, "A record DNS", color=ORANGE)
     arrow(ax, 2.6, 2.2, 3.9, 3.3, "SSH 22", color=ORANGE)
-    arrow(ax, 8.3, 4.7, 9.8, 4.7, "JDBC 5432", color=PURPLE, fs=8.5)
-    arrow(ax, 8.3, 4.4, 9.8, 3.5, "HTTPS", color=PURPLE, fs=8.5)
-    arrow(ax, 8.3, 4.1, 9.8, 2.1, "HTTPS", color=PURPLE, fs=8.5)
+    arrow(ax, 8.3, 4.7, 9.8, 4.7, "API / HTTPS", color=BLUE, fs=8.5)
+    arrow(ax, 8.3, 3.8, 9.8, 3.3, "Upload tệp", color=PURPLE, fs=8.5)
+    arrow(ax, 8.3, 2.5, 9.8, 2.0, "HTTPS", color=PURPLE, fs=8.5)
 
     ax.set_title("Các thành phần của AWS EC2 trong mô hình triển khai", fontsize=14, fontweight="bold", color=BLUE)
     save(fig, "hinh-03-aws-ec2.png")
@@ -232,7 +232,7 @@ def fig_arch():
     box(ax, 8.0, 5.5, 2.5, 1.0, "Next.js Frontend\n:3000 (standalone)", fc=LIGHT_BLUE, ec=BLUE, fs=10, bold=True)
     box(ax, 8.0, 3.5, 2.5, 1.0, "Spring Boot Backend\n:8080 (JWT, JPA)", fc=LIGHT_GREEN, ec=GREEN, fs=10, bold=True)
     box(ax, 11.4, 5.5, 1.9, 0.9, "Supabase\nStorage", fc=LIGHT_PURPLE, ec=PURPLE, fs=9)
-    box(ax, 11.4, 3.5, 1.9, 0.9, "PostgreSQL\n(Supabase)", fc=LIGHT_PURPLE, ec=PURPLE, fs=9)
+    box(ax, 11.4, 3.5, 1.9, 0.9, "PostgreSQL 16\n(Docker VPS)", fc=LIGHT_GREEN, ec=GREEN, fs=9, bold=True)
     box(ax, 11.4, 1.6, 1.9, 0.9, "Gemini /\nAI fallback", fc=LIGHT_PURPLE, ec=PURPLE, fs=9)
 
     box(ax, 6.6, 1.6, 5.0, 0.9, "Prometheus + Grafana + Exporters", fc=LIGHT_RED, ec=RED, fs=10)
@@ -261,27 +261,27 @@ def fig_deploy():
     box(ax, 5.75, 7.1, 2.4, 0.65, "Internet / DNS", fc=LIGHT_GREY, ec=GREY, fs=10, bold=True)
 
     ax.add_patch(FancyBboxPatch((0.8, 0.5), 9.9, 6.0, boxstyle="round,pad=0.02", linewidth=2, edgecolor=BLUE, facecolor="#f7fbff"))
-    ax.text(1.0, 6.15, "AWS EC2 – Ubuntu Server 22.04 LTS", ha="left", fontsize=12, fontweight="bold", color=BLUE)
+    ax.text(1.0, 6.15, "AWS EC2 / Cloud VPS – Ubuntu Server 24.04 LTS", ha="left", fontsize=12, fontweight="bold", color=BLUE)
 
-    box(ax, 5.75, 5.55, 7.8, 0.55, "Security Group: 22 (My IP), 80, 443", fc=LIGHT_RED, ec=RED, fs=10)
-    box(ax, 5.75, 4.75, 7.8, 0.45, "Docker network: findwork (bridge)", fc=LIGHT_GREY, ec=GREY, fs=9.5)
+    box(ax, 5.75, 5.55, 7.8, 0.55, "Security Group / UFW: 22, 80, 443", fc=LIGHT_RED, ec=RED, fs=10)
+    box(ax, 5.75, 4.75, 7.8, 0.45, "Docker network: findwork-net (bridge)", fc=LIGHT_GREY, ec=GREY, fs=9.5)
 
-    box(ax, 2.2, 3.6, 2.2, 1.3, "nginx\n:80 / :443\nTLS + ACME", fc=LIGHT_ORANGE, ec=ORANGE, bold=True)
-    box(ax, 5.75, 3.6, 2.3, 1.3, "frontend\nNext.js :3000\nstandalone", fc=LIGHT_BLUE, ec=BLUE, bold=True)
+    box(ax, 2.2, 3.6, 2.2, 1.3, "Host Nginx\n:80 / :443\nTLS Let's Encrypt", fc=LIGHT_ORANGE, ec=ORANGE, bold=True)
+    box(ax, 5.75, 3.6, 2.3, 1.3, "frontend\nVercel Hosting\nNext.js 16", fc=LIGHT_BLUE, ec=BLUE, bold=True)
     box(ax, 9.3, 3.6, 2.2, 1.3, "backend\nSpring Boot :8080\n/api", fc=LIGHT_GREEN, ec=GREEN, bold=True)
-    box(ax, 2.2, 1.55, 2.2, 0.75, "certbot\nrenew 12 giờ", fc="white", ec=ORANGE, fs=9)
-    box(ax, 9.3, 1.55, 2.2, 0.75, "volume\npostgres_data (tùy chọn)", fc="white", ec=GREY, fs=8.5)
+    box(ax, 2.2, 1.55, 2.2, 0.75, "certbot renew\nSystemd timer", fc="white", ec=ORANGE, fs=9)
+    box(ax, 9.3, 1.55, 2.2, 0.75, "postgres :5432\nVolume postgres_data", fc="white", ec=GREEN, fs=9, bold=True)
 
     arrow(ax, 5.75, 6.75, 5.75, 5.85, color=GREY)
     arrow(ax, 5.75, 5.25, 5.75, 4.98, color=RED, lw=1.2)
     arrow(ax, 3.35, 3.6, 4.55, 3.6, color=GREY, style="<|-|>")
     arrow(ax, 6.95, 3.6, 8.15, 3.6, color=GREY, style="<|-|>")
     arrow(ax, 2.2, 2.92, 2.2, 1.95, color=ORANGE, style="<|-|>", lw=1.2)
-    arrow(ax, 9.3, 2.92, 9.3, 1.95, color=GREY, lw=1.2)
+    arrow(ax, 9.3, 2.92, 9.3, 1.95, color=GREEN, lw=1.2)
 
-    ax.text(5.75, 0.9, "Chỉ Nginx publish cổng 80/443 ra ngoài.\nFrontend và backend chỉ giao tiếp trong mạng nội bộ Docker.", ha="center", fontsize=9.5, color=GREY)
+    ax.text(5.75, 0.9, "Nginx trên host lắng nghe 80/443, proxy vào Backend container :8080.\nBackend và PostgreSQL giao tiếp nội bộ trong mạng Docker findwork-net.", ha="center", fontsize=9.5, color=GREY)
 
-    ax.set_title("Mô hình triển khai trên AWS EC2", fontsize=14, fontweight="bold", color=BLUE)
+    ax.set_title("Mô hình triển khai trên AWS EC2 / Cloud VPS", fontsize=14, fontweight="bold", color=BLUE)
     save(fig, "hinh-06-trien-khai.png")
 
 

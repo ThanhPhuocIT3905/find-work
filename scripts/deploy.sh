@@ -115,9 +115,13 @@ fi
 
 log "Chờ health check backend..."
 if ! wait_for_health findwork_backend; then
-  log "Health check thất bại."
+  log "Health check thất bại. In log backend để debug:"
   docker compose -f "${COMPOSE_FILE}" ps
-  docker compose -f "${COMPOSE_FILE}" logs --tail=100 backend || true
+  docker compose -f "${COMPOSE_FILE}" logs --tail=150 backend || true
+  log "Trạng thái container backend:"
+  docker inspect --format='{{json .State}}' findwork_backend 2>/dev/null | python3 -m json.tool 2>/dev/null || true
+  log "Kiểm tra kết nối DB từ container:"
+  docker exec findwork_backend sh -c 'echo "DB URL: ${SPRING_DATASOURCE_URL:-NOT_SET}"' 2>/dev/null || true
   rollback
   exit 1
 fi

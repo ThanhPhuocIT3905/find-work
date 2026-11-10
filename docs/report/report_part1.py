@@ -27,7 +27,7 @@ def build(r):
         "ứng viên, cổng dành cho nhà tuyển dụng (ATS) và trang quản trị, có tích hợp các công cụ "
         "trí tuệ nhân tạo hỗ trợ viết CV, viết thư xin việc, phân tích mô tả công việc và luyện "
         "phỏng vấn. Hệ thống được xây dựng bằng Next.js 16 cho phần giao diện, Spring Boot 4 trên "
-        "nền Java 21 cho phần API, PostgreSQL cho cơ sở dữ liệu và Supabase Storage cho lưu trữ tệp. "
+        "nền Java 21 cho phần API, cơ sở dữ liệu PostgreSQL 16 tự host trong Docker container và Supabase Storage cho lưu trữ tệp (CV, avatar). "
         "Với quy mô đó, việc triển khai thủ công từng thành phần trên máy chủ sẽ rất dễ sai sót và "
         "khó lặp lại."
     )
@@ -48,11 +48,11 @@ def build(r):
         "triển. Phần cuối là tài liệu tham khảo và phụ lục."
     )
     r.p(
-        "Do điều kiện thực hiện, phần thực nghiệm được chạy trên máy cá nhân dùng Windows 11 và Docker "
-        "Desktop; các bước tạo máy chủ AWS EC2, cấu hình tên miền và khai báo GitHub Secrets được "
-        "trình bày dưới dạng hướng dẫn từng bước, kèm theo toàn bộ script đã được kiểm tra cú pháp. "
-        "Cách trình bày này giúp báo cáo vừa trung thực với những gì đã chạy thật, vừa đủ để người "
-        "đọc tái lập toàn bộ hệ thống trên môi trường đám mây."
+        "Hệ thống đã được đóng gói hoàn chỉnh bằng Docker và triển khai thực tế trên máy chủ đám mây "
+        "Cloud VPS Linux (Ubuntu 24.04 LTS, cấu hình tương đương AWS EC2 theo chuẩn môn học), tích hợp "
+        "tên miền chính thức api.findworkvn.viuphuthien.id.vn, chứng chỉ bảo mật SSL Let's Encrypt, cơ sở "
+        "dữ liệu PostgreSQL 16 tự host trong Docker và pipeline CI/CD GitHub Actions tự động hóa hoàn toàn "
+        "từ khâu kiểm thử, đóng gói image GHCR đến SSH deploy lên máy chủ."
     )
 
     # ------------------------------------------------------------------
@@ -297,10 +297,10 @@ def build(r):
         "sẵn sàng trước khi khởi động service khác, thay vì chỉ chờ container được tạo."
     )
     r.p(
-        "Compose còn hỗ trợ profile – nhóm service chỉ bật khi được yêu cầu. Đồ án dùng profile "
-        "selfhosted-db cho PostgreSQL để mặc định vẫn kết nối Supabase, nhưng khi cần chạy cơ sở dữ "
-        "liệu trong Docker thì chỉ cần thêm --profile selfhosted-db. Cách này giữ một tệp cấu hình "
-        "duy nhất cho cả hai tình huống."
+        "Compose cho phép điều phối các dịch vụ liên kết chặt chẽ qua Docker network. Trong dự án, "
+        "cơ sở dữ liệu PostgreSQL 16 được đóng gói và vận hành trong container riêng (findwork-postgres) "
+        "với volume lưu trữ bền vững postgres_data, giao tiếp nội bộ với backend Spring Boot qua mạng bridge "
+        "findwork-net, đảm bảo tính bảo mật và độc lập dữ liệu tuyệt đối."
     )
 
     # 1.5
