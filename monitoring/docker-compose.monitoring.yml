@@ -69,7 +69,9 @@ services:
     volumes:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
-      - /:/host/root:ro,rslave
+      # Trên Linux server có thể thêm :rslave để theo dõi mount mới.
+      # Docker Desktop (Windows/macOS) không hỗ trợ propagation này.
+      - /:/host/root:ro
     networks:
       - findwork
     logging:
