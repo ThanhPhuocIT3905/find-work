@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -124,6 +125,7 @@ function MenuLinkItem({ item }: { item: CvMenuLink }) {
 }
 
 export function CvMegaMenu({ active }: { active: boolean }) {
+  const t = useTranslations("nav");
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<number | null>(null);
 
@@ -166,7 +168,7 @@ export function CvMegaMenu({ active }: { active: boolean }) {
             : "text-ink-soft hover:bg-sky hover:text-brand-strong",
         )}
       >
-        Tạo CV
+        {t("createCv")}
         <ChevronDown
           className={cn(
             "h-3.5 w-3.5 transition-transform duration-200",
