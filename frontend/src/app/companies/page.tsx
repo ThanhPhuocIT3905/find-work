@@ -204,16 +204,26 @@ function CompanyCard({ company }: { company: Company }) {
   return (
     <Link
       href={companyPath(company)}
-      className="cl-card cl-card-hover group overflow-hidden"
+      className="cl-card cl-card-hover group flex h-full flex-col overflow-hidden"
     >
-      <div className="relative flex h-24 items-center justify-center bg-sky">
-        <span className="text-3xl font-bold text-brand/20">
-          {initials(company.name)}
-        </span>
+      <div className="relative flex h-24 shrink-0 items-center justify-center overflow-hidden bg-sky">
+        {company.coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={company.coverUrl}
+            alt={company.name}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            loading="lazy"
+          />
+        ) : (
+          <span className="select-none text-3xl font-bold text-brand/20">
+            {initials(company.name)}
+          </span>
+        )}
       </div>
-      <div className="px-4 pb-4">
-        <div className="-mt-7 flex items-end gap-2.5">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-1.5 shadow-sm">
+      <div className="flex flex-1 flex-col px-4 pb-4">
+        <div className="flex items-start gap-3">
+          <span className="relative z-10 -mt-7 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-1.5 shadow-sm">
             {company.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -228,20 +238,23 @@ function CompanyCard({ company }: { company: Company }) {
               </span>
             )}
           </span>
-          <div className="min-w-0 pb-1">
-            <h2 className="line-clamp-2 text-sm font-bold leading-5 text-ink transition group-hover:text-brand">
+          <div className="min-w-0 flex-1 pt-2.5">
+            <h2
+              title={company.name}
+              className="line-clamp-2 text-sm font-bold leading-5 text-ink transition group-hover:text-brand"
+            >
               {company.name}
             </h2>
             <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
               <MapPin className="h-3.5 w-3.5 shrink-0" />
-              <span className="line-clamp-1">
+              <span className="truncate">
                 {company.location || "Toàn quốc"}
               </span>
             </p>
           </div>
         </div>
 
-        <p className="mt-2 line-clamp-3 min-h-[60px] text-xs leading-5 text-muted">
+        <p className="mt-3 line-clamp-3 min-h-[60px] text-xs leading-5 text-muted">
           {company.topJobTitles && company.topJobTitles.length > 0 ? (
             <>
               <span className="font-semibold text-ink-soft">Đang tuyển: </span>
@@ -252,12 +265,12 @@ function CompanyCard({ company }: { company: Company }) {
           )}
         </p>
 
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-brand">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-2.5 text-xs">
+          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-brand">
             <Briefcase className="h-3.5 w-3.5" />
             {company.activeJobCount ?? 0} việc làm
           </span>
-          <span className="font-semibold text-ink-soft transition group-hover:text-brand">
+          <span className="shrink-0 whitespace-nowrap font-semibold text-ink-soft transition group-hover:text-brand">
             Xem công ty →
           </span>
         </div>

@@ -10,6 +10,7 @@ export interface Company {
   id: string;
   name: string;
   logoUrl?: string;
+  coverUrl?: string;
   website?: string;
   description?: string;
   location?: string;

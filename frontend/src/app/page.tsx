@@ -639,16 +639,31 @@ function CompanyCard({ company }: { company: Company }) {
   return (
     <Link
       href={companyPath(company)}
-      className="cl-card cl-card-hover group overflow-hidden"
+      className="cl-card cl-card-hover group flex h-full flex-col overflow-hidden"
     >
-      <div className="relative flex h-20 items-center justify-center bg-sky">
-        <span className="text-2xl font-extrabold text-brand/25">
-          {initials(company.name)}
-        </span>
+      {/* Khung ảnh bìa (Cover): nếu có coverUrl thì hiện ảnh, không có thì hiện nền xanh + chữ viết tắt */}
+      <div className="relative flex h-24 shrink-0 items-center justify-center overflow-hidden bg-sky">
+        {company.coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={company.coverUrl}
+            alt={company.name}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            loading="lazy"
+          />
+        ) : (
+          <span className="select-none text-2xl font-extrabold text-brand/25">
+            {initials(company.name)}
+          </span>
+        )}
       </div>
-      <div className="px-3 pb-3">
-        <div className="-mt-6 flex items-end gap-2.5">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded border border-line bg-white p-1">
+
+      {/* Phần thân thẻ */}
+      <div className="flex flex-1 flex-col px-4 pb-4">
+        {/* Hàng Logo + Tên công ty */}
+        <div className="flex items-start gap-3">
+          {/* Chỉ mình Logo dùng -mt-7 và có relative z-10 để đè nhẹ lên ảnh bìa */}
+          <span className="relative z-10 -mt-7 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-1.5 shadow-sm">
             {company.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -663,14 +678,20 @@ function CompanyCard({ company }: { company: Company }) {
               </span>
             )}
           </span>
-          <div className="min-w-0 pb-1">
-            <h3 className="line-clamp-2 text-sm font-bold leading-5 text-ink transition group-hover:text-brand">
+
+          {/* Tên công ty nằm hoàn toàn ở vùng nền trắng, không bao giờ bị ảnh bìa che */}
+          <div className="min-w-0 flex-1 pt-2.5">
+            <h3
+              title={company.name}
+              className="line-clamp-2 text-sm font-bold leading-5 text-ink transition group-hover:text-brand"
+            >
               {company.name}
             </h3>
           </div>
         </div>
 
-        <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted">
+        {/* Mô tả / Vị trí đang tuyển (cố định chiều cao 2 dòng để các thẻ cao bằng nhau) */}
+        <p className="mt-3 line-clamp-2 min-h-[40px] text-xs leading-5 text-muted">
           {company.topJobTitles && company.topJobTitles.length > 0 ? (
             <>
               {t("hiringPrefix")}{" "}
@@ -683,13 +704,14 @@ function CompanyCard({ company }: { company: Company }) {
           )}
         </p>
 
-        <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2 text-xs">
-          <span className="font-semibold text-brand">
+        {/* Chân thẻ: Số việc đang tuyển (1 dòng không gãy) + Địa điểm */}
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-2.5 text-xs">
+          <span className="shrink-0 whitespace-nowrap font-semibold text-brand">
             {t("companyOpenJobs", { count: company.activeJobCount ?? 0 })}
           </span>
-          <span className="flex items-center gap-1 text-muted">
-            <MapPin className="h-3.5 w-3.5" />
-            <span className="line-clamp-1">
+          <span className="flex min-w-0 items-center gap-1 text-muted">
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">
               {translateLocation(company.location || t("nationwide"), locale)}
             </span>
           </span>
