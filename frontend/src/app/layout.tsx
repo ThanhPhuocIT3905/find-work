@@ -7,6 +7,7 @@ import { Toaster } from "sonner";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { AssistantWidget } from "@/components/assistant/AssistantWidget";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 // Navbar đọc pathname và phiên đăng nhập liệu runtime; cho phép route chờ dữ liệu
 // thay vì ép prerender toàn bộ layout.
@@ -62,20 +63,22 @@ export default function RootLayout({
       <body className="flex min-h-screen flex-col bg-canvas pb-[calc(49px+env(safe-area-inset-bottom))] text-ink antialiased lg:pb-0">
         <QueryProvider>
           <AuthProvider>
-            <Suspense
-              fallback={
-                <div
-                  className="h-[58px] border-b border-line bg-white"
-                  aria-hidden
-                />
-              }
-            >
-              <Navbar />
-            </Suspense>
-            <main className="flex-1">{children}</main>
-            <Footer />
-            <Toaster position="top-right" richColors />
-            <AssistantWidget />
+            <LanguageProvider>
+              <Suspense
+                fallback={
+                  <div
+                    className="h-[58px] border-b border-line bg-white"
+                    aria-hidden
+                  />
+                }
+              >
+                <Navbar />
+              </Suspense>
+              <main className="flex-1">{children}</main>
+              <Footer />
+              <Toaster position="top-right" richColors />
+              <AssistantWidget />
+            </LanguageProvider>
           </AuthProvider>
         </QueryProvider>
       </body>
