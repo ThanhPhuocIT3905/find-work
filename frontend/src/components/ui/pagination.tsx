@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 
 interface PaginationProps {
@@ -13,9 +14,6 @@ interface PaginationProps {
   itemLabel?: string;
 }
 
-/**
- * Phân trang dùng chung, hiển thị số trang dạng cửa sổ trượt.
- */
 export function Pagination({
   page,
   totalPages,
@@ -23,8 +21,12 @@ export function Pagination({
   pageSize = 10,
   onChange,
   className,
-  itemLabel = "mục",
+  itemLabel,
 }: PaginationProps) {
+  const { locale } = useLanguage();
+  const isEn = locale === "en";
+  const resolvedLabel = itemLabel ?? (isEn ? "items" : "mục");
+
   if (!totalPages || totalPages <= 1) return null;
 
   const safePage = Math.min(Math.max(page, 0), totalPages - 1);
@@ -53,11 +55,30 @@ export function Pagination({
     >
       <p className="text-xs text-muted">
         {from !== null && to !== null ? (
+          isEn ? (
+            <>
+              Showing{" "}
+              <span className="font-semibold text-ink-soft">{from}</span>–
+              <span className="font-semibold text-ink-soft">{to}</span> of{" "}
+              <span className="font-semibold text-ink-soft">
+                {totalElements}
+              </span>{" "}
+              {resolvedLabel}
+            </>
+          ) : (
+            <>
+              Hiển thị{" "}
+              <span className="font-semibold text-ink-soft">{from}</span>–
+              <span className="font-semibold text-ink-soft">{to}</span> trong{" "}
+              <span className="font-semibold text-ink-soft">
+                {totalElements}
+              </span>{" "}
+              {resolvedLabel}
+            </>
+          )
+        ) : isEn ? (
           <>
-            Hiển thị <span className="font-semibold text-ink-soft">{from}</span>
-            –<span className="font-semibold text-ink-soft">{to}</span> trong{" "}
-            <span className="font-semibold text-ink-soft">{totalElements}</span>{" "}
-            {itemLabel}
+            Page {safePage + 1} / {totalPages}
           </>
         ) : (
           <>
@@ -72,7 +93,7 @@ export function Pagination({
           onClick={() => onChange(safePage - 1)}
           disabled={safePage === 0}
           className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-white text-ink-soft transition hover:bg-sky disabled:cursor-not-allowed disabled:opacity-40"
-          aria-label="Trang trước"
+          aria-label={isEn ? "Previous page" : "Trang trước"}
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -98,7 +119,7 @@ export function Pagination({
           onClick={() => onChange(safePage + 1)}
           disabled={safePage >= totalPages - 1}
           className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-white text-ink-soft transition hover:bg-sky disabled:cursor-not-allowed disabled:opacity-40"
-          aria-label="Trang sau"
+          aria-label={isEn ? "Next page" : "Trang sau"}
         >
           <ChevronRight className="h-4 w-4" />
         </button>

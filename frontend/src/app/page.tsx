@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useLanguage } from "@/context/LanguageContext";
 import api from "@/lib/axios";
 import type {
   CategoryStat,
@@ -21,7 +23,11 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { formatSalaryShort, initials } from "@/lib/format";
 import { companyPath, jobPath } from "@/lib/urls";
 import { cn } from "@/lib/utils";
-import { CATEGORY_META } from "@/lib/job-categories";
+import {
+  CATEGORY_META,
+  translateCategory,
+  translateLocation,
+} from "@/lib/job-categories";
 import { CAREER_GUIDES } from "@/lib/career-guide";
 import { guideVisual } from "@/lib/guide-visuals";
 import {
@@ -37,15 +43,6 @@ import {
   Zap,
 } from "lucide-react";
 
-const TRENDING_TAGS = [
-  { label: "Java", href: "/jobs?keyword=Java" },
-  { label: "React", href: "/jobs?keyword=React" },
-  { label: "Spring Boot", href: "/jobs?keyword=Spring%20Boot" },
-  { label: "Next.js", href: "/jobs?keyword=Next.js" },
-  { label: "Remote", href: "/jobs?jobType=REMOTE" },
-  { label: "Thực tập", href: "/jobs?jobType=INTERNSHIP" },
-];
-
 const LOCATIONS = [
   "Toàn quốc",
   "Hà Nội",
@@ -58,8 +55,19 @@ const LOCATIONS = [
 
 export default function HomePage() {
   const router = useRouter();
+  const t = useTranslations("home");
+  const { locale } = useLanguage();
   const [keyword, setKeyword] = useState("");
   const [location, setLocation] = useState("Toàn quốc");
+
+  const trendingTags = [
+    { label: "Java", href: "/jobs?keyword=Java" },
+    { label: "React", href: "/jobs?keyword=React" },
+    { label: "Spring Boot", href: "/jobs?keyword=Spring%20Boot" },
+    { label: "Next.js", href: "/jobs?keyword=Next.js" },
+    { label: "Remote", href: "/jobs?jobType=REMOTE" },
+    { label: t("internship"), href: "/jobs?jobType=INTERNSHIP" },
+  ];
 
   const jobsQuery = useQuery({
     queryKey: ["home-jobs"],
@@ -109,6 +117,7 @@ export default function HomePage() {
   const jobs = jobsQuery.data?.content ?? [];
   const stats = statsQuery.data;
   const companies = companiesQuery.data?.content ?? [];
+  const numLocale = locale === "en" ? "en-US" : "vi-VN";
 
   const categoryCounts = new Map<string, number>(
     (categoriesQuery.data ?? []).map((item) => [item.name, item.jobCount]),
@@ -146,13 +155,13 @@ export default function HomePage() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
               </span>
-              Cổng thông tin việc làm
+              {t("heroBadge")}
             </span>
             <h1 className="mt-5 text-[34px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-5xl lg:text-[56px]">
-              Việc làm mơ ước
+              {t("heroTitle1")}
               <br />
               <span className="relative inline-block text-brand">
-                đang chờ bạn
+                {t("heroTitleHighlight")}
                 <span
                   aria-hidden
                   className="absolute -bottom-1.5 left-0 h-[6px] w-full rounded-full bg-brand/15"
@@ -160,9 +169,7 @@ export default function HomePage() {
               </span>
             </h1>
             <p className="mt-5 max-w-xl text-sm leading-relaxed text-ink-soft sm:text-base">
-              Khám phá hàng trăm cơ hội nghề nghiệp từ các doanh nghiệp hàng đầu
-              Việt Nam. Tìm việc nhanh, ứng tuyển dễ, hoàn toàn miễn phí cho ứng
-              viên.
+              {t("heroDesc")}
             </p>
 
             <form
@@ -173,10 +180,10 @@ export default function HomePage() {
                 <Search className="h-5 w-5 shrink-0 text-brand" />
                 <input
                   type="search"
-                  placeholder="Bạn muốn tìm việc gì?"
+                  placeholder={t("searchPlaceholder")}
                   value={keyword}
                   onChange={(event) => setKeyword(event.target.value)}
-                  aria-label="Từ khóa tìm việc"
+                  aria-label={t("searchAria")}
                   className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
                 />
               </label>
@@ -185,12 +192,12 @@ export default function HomePage() {
                 <select
                   value={location}
                   onChange={(event) => setLocation(event.target.value)}
-                  aria-label="Địa điểm"
+                  aria-label={t("locationAria")}
                   className="h-12 w-full appearance-none rounded-xl bg-transparent pl-8 pr-7 text-sm text-ink-soft outline-none sm:w-[150px]"
                 >
                   {LOCATIONS.map((item) => (
                     <option key={item} value={item}>
-                      {item}
+                      {translateLocation(item, locale)}
                     </option>
                   ))}
                 </select>
@@ -199,15 +206,15 @@ export default function HomePage() {
                 type="submit"
                 className="h-12 shrink-0 rounded-xl bg-brand px-6 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong"
               >
-                Tìm việc
+                {t("searchBtn")}
               </button>
             </form>
 
             <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
               <span className="inline-flex items-center gap-1 font-semibold text-ink-soft">
-                <Sparkles className="h-3.5 w-3.5 text-brand" /> Phổ biến:
+                <Sparkles className="h-3.5 w-3.5 text-brand" /> {t("popular")}
               </span>
-              {TRENDING_TAGS.map((tag) => (
+              {trendingTags.map((tag) => (
                 <Link
                   key={tag.label}
                   href={tag.href}
@@ -232,13 +239,13 @@ export default function HomePage() {
               />
               <div className="relative flex items-center justify-between gap-2">
                 <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/60">
-                  <Zap className="h-3.5 w-3.5 text-brand" /> Mới cập nhật
+                  <Zap className="h-3.5 w-3.5 text-brand" /> {t("justUpdated")}
                 </p>
                 <Link
                   href="/jobs"
                   className="text-[11px] font-semibold text-white/70 transition hover:text-white"
                 >
-                  Xem tất cả
+                  {t("viewAll")}
                 </Link>
               </div>
 
@@ -268,18 +275,18 @@ export default function HomePage() {
                         </span>
                         <span className="mt-0.5 block truncate text-[11px] text-white/55">
                           {job.company?.name}
-                          {job.location ? ` · ${job.location}` : ""}
+                          {job.location ? ` · ${translateLocation(job.location, locale)}` : ""}
                         </span>
                       </span>
                       <span className="mt-0.5 shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-sky">
-                        {formatSalaryShort(job)}
+                        {formatSalaryShort(job, locale)}
                       </span>
                     </Link>
                   </li>
                 ))}
                 {jobs.length === 0 && (
                   <li className="px-2 py-8 text-center text-xs text-white/50">
-                    Đang cập nhật tin tuyển dụng mới...
+                    {t("updatingJobs")}
                   </li>
                 )}
               </ul>
@@ -287,14 +294,16 @@ export default function HomePage() {
               <div className="relative mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-[11px] text-white/55">
                 <span>
                   {typeof stats?.totalActiveJobs === "number"
-                    ? `${stats.totalActiveJobs.toLocaleString("vi-VN")} tin đang tuyển`
-                    : "Việc làm mới mỗi ngày"}
+                    ? t("activeJobsCount", {
+                        count: stats.totalActiveJobs.toLocaleString(numLocale),
+                      })
+                    : t("newJobsDaily")}
                 </span>
                 <Link
                   href="/jobs"
                   className="inline-flex items-center gap-1 font-semibold text-white transition hover:text-sky"
                 >
-                  Khám phá <ArrowUpRight className="h-3.5 w-3.5" />
+                  {t("explore")} <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>
@@ -306,10 +315,10 @@ export default function HomePage() {
       <section className="border-b border-line bg-canvas">
         <div className="cl-container grid grid-cols-2 gap-y-6 py-6 sm:grid-cols-4">
           {[
-            { value: stats?.totalActiveJobs, label: "Tin đang tuyển" },
-            { value: stats?.totalCompanies, label: "Doanh nghiệp" },
-            { value: stats?.totalCandidates, label: "Ứng viên" },
-            { value: stats?.totalApplications, label: "Hồ sơ đã gửi" },
+            { value: stats?.totalActiveJobs, label: t("statActiveJobs") },
+            { value: stats?.totalCompanies, label: t("statCompanies") },
+            { value: stats?.totalCandidates, label: t("statCandidates") },
+            { value: stats?.totalApplications, label: t("statApplications") },
           ].map((item, index) => (
             <div
               key={item.label}
@@ -321,7 +330,7 @@ export default function HomePage() {
             >
               <p className="text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">
                 {typeof item.value === "number"
-                  ? item.value.toLocaleString("vi-VN")
+                  ? item.value.toLocaleString(numLocale)
                   : "—"}
               </p>
               <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
@@ -334,14 +343,19 @@ export default function HomePage() {
 
       {/* Việc làm hấp dẫn */}
       <section className="cl-container py-8">
-        <SectionHead eyebrow="01 · Khám phá" title="Việc làm hấp dẫn" href="/jobs" />
+        <SectionHead
+          eyebrow={t("sec1Eyebrow")}
+          title={t("sec1Title")}
+          href="/jobs"
+          viewAllLabel={t("viewAll")}
+        />
         {jobsQuery.isLoading ? (
           <CardSkeletonGrid count={6} />
         ) : jobsQuery.isError ? (
           <ErrorState
             message={getApiErrorMessage(
               jobsQuery.error,
-              "Không thể tải danh sách việc làm.",
+              t("loadJobsError"),
             )}
             onRetry={() => jobsQuery.refetch()}
           />
@@ -354,14 +368,14 @@ export default function HomePage() {
         ) : (
           <EmptyState
             icon={Briefcase}
-            title="Chưa có tin tuyển dụng nào"
-            description="Hiện tại chưa có tin đăng nào đang mở. Hãy quay lại sau hoặc đăng tin tuyển dụng đầu tiên."
+            title={t("emptyJobsTitle")}
+            description={t("emptyJobsDesc")}
             action={
               <Link
                 href="/recruiter/jobs/create"
                 className="cl-btn cl-btn-primary"
               >
-                Đăng tin tuyển dụng
+                {t("postJobBtn")}
               </Link>
             }
           />
@@ -372,9 +386,10 @@ export default function HomePage() {
       <section className="border-y border-line bg-canvas">
         <div className="cl-container py-10">
           <SectionHead
-            eyebrow="02 · Ngành nghề"
-            title="Việc làm theo ngành nghề"
+            eyebrow={t("sec2Eyebrow")}
+            title={t("sec2Title")}
             href="/jobs"
+            viewAllLabel={t("viewAll")}
           />
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {topCategories.map((item) => {
@@ -391,12 +406,14 @@ export default function HomePage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-semibold text-ink transition group-hover:text-brand">
-                      {item.name}
+                      {translateCategory(item.name, locale)}
                     </span>
                     <span className="mt-0.5 block text-[11px] text-muted">
                       {count > 0
-                        ? `${count.toLocaleString("vi-VN")} việc làm`
-                        : "Đang cập nhật"}
+                        ? t("categoryJobsCount", {
+                            count: count.toLocaleString(numLocale),
+                          })
+                        : t("categoryUpdating")}
                     </span>
                   </span>
                   <ArrowUpRight className="h-4 w-4 shrink-0 text-brand opacity-0 transition group-hover:opacity-100" />
@@ -411,9 +428,10 @@ export default function HomePage() {
       {companies.length > 0 && (
         <section className="cl-container py-8">
           <SectionHead
-            eyebrow="03 · Doanh nghiệp"
-            title="Nhà tuyển dụng hàng đầu"
+            eyebrow={t("sec3Eyebrow")}
+            title={t("sec3Title")}
             href="/companies"
+            viewAllLabel={t("viewAll")}
           />
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
             {companies.map((company) => (
@@ -441,10 +459,10 @@ export default function HomePage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-sky/70">
-                Quy trình
+                {t("processEyebrow")}
               </p>
               <h2 className="mt-1.5 max-w-xl text-2xl font-extrabold tracking-tight sm:text-[30px]">
-                Từ tìm việc đến nhận offer, gọn trong 3 bước
+                {t("processTitle")}
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -452,13 +470,13 @@ export default function HomePage() {
                 href="/cv/templates"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-strong"
               >
-                Tạo CV miễn phí <ArrowRight className="h-4 w-4" />
+                {t("createCvFree")} <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/jobs"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white/90 transition hover:border-white/40 hover:bg-white/5"
               >
-                Xem việc làm
+                {t("viewJobs")}
               </Link>
             </div>
           </div>
@@ -467,20 +485,20 @@ export default function HomePage() {
             {[
               {
                 step: "01",
-                title: "Tạo CV nổi bật",
-                body: "Chọn mẫu, điền nội dung và xuất PDF chỉ trong vài phút.",
+                title: t("step1Title"),
+                body: t("step1Body"),
                 href: "/cv/templates",
               },
               {
                 step: "02",
-                title: "Tìm việc phù hợp",
-                body: "Lọc theo ngành nghề, địa điểm và mức lương bạn mong muốn.",
+                title: t("step2Title"),
+                body: t("step2Body"),
                 href: "/jobs",
               },
               {
                 step: "03",
-                title: "Ứng tuyển một chạm",
-                body: "Gửi CV đã lưu và theo dõi trạng thái hồ sơ ngay trên FindWork.",
+                title: t("step3Title"),
+                body: t("step3Body"),
                 href: "/jobs",
               },
             ].map((item) => (
@@ -507,9 +525,10 @@ export default function HomePage() {
       {/* Cẩm nang tìm việc */}
       <section className="cl-container py-8">
         <SectionHead
-          eyebrow="04 · Cẩm nang"
-          title="Cẩm nang tìm việc"
+          eyebrow={t("sec4Eyebrow")}
+          title={t("sec4Title")}
           href="/career-guide"
+          viewAllLabel={t("viewAll")}
         />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {CAREER_GUIDES.slice(0, 3).map((guide) => {
@@ -566,11 +585,10 @@ export default function HomePage() {
               </span>
               <div>
                 <h2 className="text-base font-bold text-ink">
-                  Nhận việc làm mới phù hợp ngay khi được đăng
+                  {t("alertTitle")}
                 </h2>
                 <p className="mt-0.5 text-xs text-muted">
-                  Đăng ký nhận thông báo việc làm theo ngành nghề và khu vực bạn
-                  quan tâm.
+                  {t("alertDesc")}
                 </p>
               </div>
             </div>
@@ -586,10 +604,12 @@ function SectionHead({
   eyebrow,
   title,
   href,
+  viewAllLabel,
 }: {
   eyebrow: string;
   title: string;
   href: string;
+  viewAllLabel: string;
 }) {
   return (
     <div className="mb-5 flex items-end justify-between gap-4">
@@ -605,7 +625,7 @@ function SectionHead({
         href={href}
         className="group inline-flex shrink-0 items-center gap-1 pb-1 text-sm font-semibold text-brand-strong transition hover:text-brand"
       >
-        Xem tất cả
+        {viewAllLabel}
         <ChevronRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
       </Link>
     </div>
@@ -613,6 +633,9 @@ function SectionHead({
 }
 
 function CompanyCard({ company }: { company: Company }) {
+  const t = useTranslations("home");
+  const { locale } = useLanguage();
+
   return (
     <Link
       href={companyPath(company)}
@@ -650,25 +673,24 @@ function CompanyCard({ company }: { company: Company }) {
         <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted">
           {company.topJobTitles && company.topJobTitles.length > 0 ? (
             <>
-              Đang tuyển:{" "}
+              {t("hiringPrefix")}{" "}
               <span className="font-semibold text-ink-soft">
                 {company.topJobTitles.join(", ")}
               </span>
             </>
           ) : (
-            company.description ||
-            "Doanh nghiệp đang cập nhật thông tin tuyển dụng."
+            company.description || t("companyUpdating")
           )}
         </p>
 
         <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2 text-xs">
           <span className="font-semibold text-brand">
-            {company.activeJobCount ?? 0} việc đang tuyển
+            {t("companyOpenJobs", { count: company.activeJobCount ?? 0 })}
           </span>
           <span className="flex items-center gap-1 text-muted">
             <MapPin className="h-3.5 w-3.5" />
             <span className="line-clamp-1">
-              {company.location || "Toàn quốc"}
+              {translateLocation(company.location || t("nationwide"), locale)}
             </span>
           </span>
         </div>

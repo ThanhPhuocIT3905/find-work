@@ -1,11 +1,12 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import api from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 import { AuthResponse } from "@/types/auth";
@@ -25,35 +26,14 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
-const registerSchema = z
-  .object({
-    fullName: z
-      .string()
-      .trim()
-      .min(2, "Họ tên phải từ 2 ký tự trở lên")
-      .max(100, "Họ tên tối đa 100 ký tự"),
-    email: z
-      .string()
-      .trim()
-      .min(1, "Vui lòng nhập email")
-      .email("Email không hợp lệ"),
-    password: z
-      .string()
-      .min(6, "Mật khẩu phải từ 6 ký tự trở lên")
-      .max(100, "Mật khẩu tối đa 100 ký tự"),
-    confirmPassword: z.string().min(6, "Vui lòng xác nhận mật khẩu"),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^[0-9+\s().-]{9,20}$/, "Số điện thoại không hợp lệ (9-20 ký tự)"),
-    role: z.enum(["ROLE_CANDIDATE", "ROLE_RECRUITER"]),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Mật khẩu xác nhận không khớp",
-    path: ["confirmPassword"],
-  });
-
-type RegisterFormValues = z.infer<typeof registerSchema>;
+interface RegisterFormValues {
+  fullName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  phone: string;
+  role: "ROLE_CANDIDATE" | "ROLE_RECRUITER";
+}
 
 function safeRedirect(value: string | null): string | null {
   if (!value) return null;
@@ -62,6 +42,7 @@ function safeRedirect(value: string | null): string | null {
 }
 
 function RegisterContent() {
+  const t = useTranslations("auth");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
@@ -73,6 +54,38 @@ function RegisterContent() {
     searchParams.get("role") === "recruiter"
       ? "ROLE_RECRUITER"
       : "ROLE_CANDIDATE";
+
+  const registerSchema = useMemo(
+    () =>
+      z
+        .object({
+          fullName: z
+            .string()
+            .trim()
+            .min(2, t("nameMin"))
+            .max(100, t("nameMax")),
+          email: z
+            .string()
+            .trim()
+            .min(1, t("emailRequired"))
+            .email(t("emailInvalid")),
+          password: z
+            .string()
+            .min(6, t("passwordMin"))
+            .max(100, t("passwordMax")),
+          confirmPassword: z.string().min(6, t("confirmPasswordRequired")),
+          phone: z
+            .string()
+            .trim()
+            .regex(/^[0-9+\s().-]{9,20}$/, t("phoneInvalid")),
+          role: z.enum(["ROLE_CANDIDATE", "ROLE_RECRUITER"]),
+        })
+        .refine((data) => data.password === data.confirmPassword, {
+          message: t("passwordMismatch"),
+          path: ["confirmPassword"],
+        }),
+    [t],
+  );
 
   const {
     register,
@@ -106,7 +119,7 @@ function RegisterContent() {
         role: data.role,
       });
       login(res.data.accessToken, res.data.user);
-      toast.success("Đăng ký tài khoản thành công!");
+      toast.success(t("registerSuccess"));
 
       if (redirectTo) {
         router.replace(redirectTo);
@@ -116,12 +129,7 @@ function RegisterContent() {
         router.replace("/candidate/profile");
       }
     } catch (error) {
-      toast.error(
-        getApiErrorMessage(
-          error,
-          "Đăng ký thất bại. Email có thể đã được sử dụng.",
-        ),
-      );
+      toast.error(getApiErrorMessage(error, t("registerError")));
     } finally {
       setLoading(false);
     }
@@ -148,10 +156,10 @@ function RegisterContent() {
             <Briefcase className="h-6 w-6" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">
-            Tạo tài khoản mới
+            {t("registerTitle")}
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Chọn vai trò của bạn để bắt đầu cùng FindWork
+            {t("registerSubtitle")}
           </p>
         </div>
 
@@ -168,9 +176,9 @@ function RegisterContent() {
             }`}
           >
             <UserCheck className="h-6 w-6" />
-            <span className="text-sm font-semibold">Người tìm việc</span>
+            <span className="text-sm font-semibold">{t("roleCandidate")}</span>
             <span className="text-center text-[11px] leading-tight text-muted">
-              Tạo hồ sơ &amp; ứng tuyển
+              {t("roleCandidateDesc")}
             </span>
           </button>
 
@@ -185,9 +193,9 @@ function RegisterContent() {
             }`}
           >
             <Building className="h-6 w-6" />
-            <span className="text-sm font-semibold">Nhà tuyển dụng</span>
+            <span className="text-sm font-semibold">{t("roleRecruiter")}</span>
             <span className="text-center text-[11px] leading-tight text-muted">
-              Đăng tin &amp; tìm ứng viên
+              {t("roleRecruiterDesc")}
             </span>
           </button>
         </div>
@@ -195,19 +203,19 @@ function RegisterContent() {
         {/* Quy trình sau đăng ký theo vai trò */}
         <div className="mb-6 rounded-xl border border-line bg-canvas p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-            Sau khi đăng ký, bạn sẽ
+            {t("afterRegisterTitle")}
           </p>
           <ol className="mt-2 space-y-1.5">
             {(selectedRole === "ROLE_RECRUITER"
               ? [
-                  "Thiết lập hồ sơ doanh nghiệp (logo, địa chỉ, lĩnh vực)",
-                  "Đăng tin tuyển dụng và quản lý tin đăng",
-                  "Xem, lọc ứng viên và quản lý hồ sơ ứng tuyển",
+                  t("recruiterStep1"),
+                  t("recruiterStep2"),
+                  t("recruiterStep3"),
                 ]
               : [
-                  "Hoàn thiện hồ sơ cá nhân và ngành nghề mong muốn",
-                  "Tạo CV AI hoặc tải CV có sẵn",
-                  "Tìm kiếm, lưu việc làm và ứng tuyển",
+                  t("candidateStep1"),
+                  t("candidateStep2"),
+                  t("candidateStep3"),
                 ]
             ).map((step, index) => (
               <li
@@ -234,7 +242,7 @@ function RegisterContent() {
               htmlFor="register-name"
               className="mb-1 block text-sm font-medium text-ink-soft"
             >
-              Họ và tên
+              {t("fullNameLabel")}
             </label>
             <div className="relative">
               <User className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
@@ -243,7 +251,7 @@ function RegisterContent() {
                 {...register("fullName")}
                 type="text"
                 autoComplete="name"
-                placeholder="Nguyễn Văn A"
+                placeholder={t("fullNamePlaceholder")}
                 aria-invalid={!!errors.fullName}
                 className={inputClass(!!errors.fullName)}
               />
@@ -260,7 +268,7 @@ function RegisterContent() {
               htmlFor="register-email"
               className="mb-1 block text-sm font-medium text-ink-soft"
             >
-              Email
+              {t("emailLabel")}
             </label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
@@ -286,7 +294,7 @@ function RegisterContent() {
               htmlFor="register-phone"
               className="mb-1 block text-sm font-medium text-ink-soft"
             >
-              Số điện thoại
+              {t("phoneLabel")}
             </label>
             <div className="relative">
               <Phone className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
@@ -312,7 +320,7 @@ function RegisterContent() {
               htmlFor="register-password"
               className="mb-1 block text-sm font-medium text-ink-soft"
             >
-              Mật khẩu
+              {t("passwordLabel")}
             </label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
@@ -321,7 +329,7 @@ function RegisterContent() {
                 {...register("password")}
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
-                placeholder="Tối thiểu 6 ký tự"
+                placeholder={t("passwordMinPlaceholder")}
                 aria-invalid={!!errors.password}
                 className={`${inputClass(!!errors.password)} pr-11`}
               />
@@ -329,7 +337,7 @@ function RegisterContent() {
                 type="button"
                 onClick={() => setShowPassword((value) => !value)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted transition hover:bg-sky hover:text-ink-soft"
-                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                aria-label={showPassword ? t("hidePassword") : t("showPassword")}
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />
@@ -350,7 +358,7 @@ function RegisterContent() {
               htmlFor="register-confirm"
               className="mb-1 block text-sm font-medium text-ink-soft"
             >
-              Xác nhận mật khẩu
+              {t("confirmPasswordLabel")}
             </label>
             <div className="relative">
               <CheckCircle2 className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
@@ -359,7 +367,7 @@ function RegisterContent() {
                 {...register("confirmPassword")}
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
-                placeholder="Nhập lại mật khẩu"
+                placeholder={t("confirmPasswordPlaceholder")}
                 aria-invalid={!!errors.confirmPassword}
                 className={inputClass(!!errors.confirmPassword)}
               />
@@ -371,7 +379,7 @@ function RegisterContent() {
             )}
             {password && password.length >= 6 && (
               <p className="mt-1 flex items-center gap-1 text-[11px] text-emerald-600">
-                <CheckCircle2 className="h-3 w-3" /> Độ dài mật khẩu hợp lệ
+                <CheckCircle2 className="h-3 w-3" /> {t("passwordLengthValid")}
               </p>
             )}
           </div>
@@ -382,17 +390,17 @@ function RegisterContent() {
             className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong disabled:opacity-70"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {loading ? "Đang tạo tài khoản..." : "Hoàn tất đăng ký"}
+            {loading ? t("creatingAccount") : t("completeRegisterBtn")}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-ink-soft">
-          Đã có tài khoản?{" "}
+          {t("alreadyHaveAccount")}{" "}
           <Link
             href={loginHref}
             className="font-semibold text-brand hover:underline"
           >
-            Đăng nhập
+            {t("loginLink")}
           </Link>
         </p>
       </div>

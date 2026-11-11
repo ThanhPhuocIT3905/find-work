@@ -120,3 +120,44 @@ export function getCategoryMeta(name: string): CategoryMeta {
     CATEGORY_META[CATEGORY_META.length - 1]
   );
 }
+
+const CATEGORY_EN_MAP: Record<string, string> = {
+  "IT - Phần mềm": "IT - Software",
+  "Kinh doanh / Bán hàng": "Sales / Business",
+  "Marketing / Truyền thông": "Marketing / Media",
+  "Kế toán / Tài chính": "Accounting / Finance",
+  "Hành chính / Nhân sự": "Admin / HR",
+  "Chăm sóc khách hàng": "Customer Service",
+  "Sản xuất / Kỹ thuật": "Manufacturing / Engineering",
+  "Xây dựng / Kiến trúc": "Construction / Architecture",
+  "Du lịch / Nhà hàng / Khách sạn": "Tourism / Hospitality",
+  "Giáo dục / Đào tạo": "Education / Training",
+  "Y tế / Dược phẩm": "Healthcare / Pharma",
+  "Logistics / Vận tải": "Logistics / Transport",
+  "Thiết kế / Sáng tạo": "Design / Creative",
+  "Bất động sản": "Real Estate",
+  "Luật / Pháp lý": "Legal",
+  "Khác": "Others",
+};
+
+const LOCATION_EN_MAP: Record<string, string> = {
+  "Toàn quốc": "Nationwide",
+  "Hà Nội": "Hanoi",
+  "Hồ Chí Minh": "Ho Chi Minh",
+  "Đà Nẵng": "Da Nang",
+  "Hải Phòng": "Hai Phong",
+  "Cần Thơ": "Can Tho",
+  "Bình Dương": "Binh Duong",
+  "Đồng Nai": "Dong Nai",
+  "Khánh Hòa": "Khanh Hoa",
+};
+
+export function translateCategory(name: string, locale: "vi" | "en" = "vi"): string {
+  if (locale === "en") return CATEGORY_EN_MAP[name] || name;
+  return name;
+}
+
+export function translateLocation(name: string, locale: "vi" | "en" = "vi"): string {
+  if (locale === "en") return LOCATION_EN_MAP[name] || name;
+  return name;
+}

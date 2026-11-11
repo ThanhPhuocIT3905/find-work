@@ -11,6 +11,8 @@ import {
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useLanguage } from "@/context/LanguageContext";
 import api from "@/lib/axios";
 import type { CategoryStat, Job, JobType, PageResponse } from "@/types/job";
 import { JobResultItem } from "@/components/jobs/JobResultItem";
@@ -19,8 +21,12 @@ import { Pagination } from "@/components/ui/pagination";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { JOB_TYPE_LABELS } from "@/lib/format";
-import { JOB_CATEGORIES } from "@/lib/job-categories";
+import { getJobTypeLabel, JOB_TYPE_LABELS } from "@/lib/format";
+import {
+  JOB_CATEGORIES,
+  translateCategory,
+  translateLocation,
+} from "@/lib/job-categories";
 import {
   ArrowRight,
   BellRing,
@@ -36,20 +42,6 @@ import {
 } from "lucide-react";
 
 const PAGE_SIZE = 10;
-
-const SORT_OPTIONS = [
-  { value: "createdAt,desc", label: "Mới nhất" },
-  { value: "salaryMax,desc", label: "Lương cao nhất" },
-  { value: "deadline,asc", label: "Sắp hết hạn" },
-];
-
-const SALARY_OPTIONS = [
-  { value: "", label: "Tất cả mức lương" },
-  { value: "10000000", label: "Từ 10 triệu" },
-  { value: "20000000", label: "Từ 20 triệu" },
-  { value: "30000000", label: "Từ 30 triệu" },
-  { value: "50000000", label: "Từ 50 triệu" },
-];
 
 const CITIES = [
   "Hồ Chí Minh",
@@ -142,7 +134,18 @@ function FiltersBody({
   onChange: (patch: Partial<Filters>) => void;
   counts?: Map<string, number>;
 }) {
+  const t = useTranslations("jobsPage");
+  const { locale } = useLanguage();
   const [showAllCategories, setShowAllCategories] = useState(false);
+
+  const salaryOptions = [
+    { value: "", label: t("salaryAll") },
+    { value: "10000000", label: t("salaryFrom10") },
+    { value: "20000000", label: t("salaryFrom20") },
+    { value: "30000000", label: t("salaryFrom30") },
+    { value: "50000000", label: t("salaryFrom50") },
+  ];
+
   const selectedCategoryIndex = JOB_CATEGORIES.indexOf(value.category);
   const firstCategories = JOB_CATEGORIES.slice(0, 7);
   const visibleCategories = showAllCategories
@@ -153,33 +156,33 @@ function FiltersBody({
 
   return (
     <div>
-      <FilterSection title="Địa điểm">
+      <FilterSection title={t("locationFilter")}>
         <FilterOption
           active={!value.location}
-          label="Tất cả địa điểm"
+          label={t("allLocations")}
           onClick={() => onChange({ location: "" })}
         />
         {CITIES.map((city) => (
           <FilterOption
             key={city}
             active={value.location === city}
-            label={city}
+            label={translateLocation(city, locale)}
             onClick={() => onChange({ location: city })}
           />
         ))}
       </FilterSection>
 
-      <FilterSection title="Ngành nghề">
+      <FilterSection title={t("categoryFilter")}>
         <FilterOption
           active={!value.category}
-          label="Tất cả ngành nghề"
+          label={t("allCategories")}
           onClick={() => onChange({ category: "" })}
         />
         {visibleCategories.map((category) => (
           <FilterOption
             key={category}
             active={value.category === category}
-            label={category}
+            label={translateCategory(category, locale)}
             count={counts?.get(category)}
             onClick={() => onChange({ category })}
           />
@@ -191,16 +194,16 @@ function FiltersBody({
             className="mt-1 inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-brand hover:underline"
           >
             {showAllCategories
-              ? "Thu gọn"
-              : `Xem thêm ${JOB_CATEGORIES.length - 7} ngành nghề`}
+              ? t("collapse")
+              : t("showMoreCategories", { count: JOB_CATEGORIES.length - 7 })}
           </button>
         )}
       </FilterSection>
 
-      <FilterSection title="Mức lương">
-        {SALARY_OPTIONS.map((option) => (
+      <FilterSection title={t("salaryFilter")}>
+        {salaryOptions.map((option) => (
           <FilterOption
-            key={option.label}
+            key={option.value || "all"}
             active={value.minSalary === option.value}
             label={option.label}
             onClick={() => onChange({ minSalary: option.value })}
@@ -208,17 +211,17 @@ function FiltersBody({
         ))}
       </FilterSection>
 
-      <FilterSection title="Hình thức làm việc">
+      <FilterSection title={t("jobTypeFilter")}>
         <FilterOption
           active={!value.jobType}
-          label="Tất cả hình thức"
+          label={t("allJobTypes")}
           onClick={() => onChange({ jobType: "" })}
         />
         {(Object.keys(JOB_TYPE_LABELS) as JobType[]).map((type) => (
           <FilterOption
             key={type}
             active={value.jobType === type}
-            label={JOB_TYPE_LABELS[type]}
+            label={getJobTypeLabel(type, locale)}
             onClick={() => onChange({ jobType: type })}
           />
         ))}
@@ -260,6 +263,9 @@ function JobListSkeleton() {
 function JobsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const t = useTranslations("jobsPage");
+  const { locale } = useLanguage();
+  const numLocale = locale === "en" ? "en-US" : "vi-VN";
 
   const keyword = searchParams.get("keyword")?.trim() ?? "";
   const location = searchParams.get("location") ?? "";
@@ -275,6 +281,23 @@ function JobsContent() {
 
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState<Filters>(EMPTY_FILTERS);
+
+  const sortOptions = [
+    { value: "createdAt,desc", label: t("sortNewest") },
+    { value: "salaryMax,desc", label: t("sortHighestSalary") },
+    { value: "deadline,asc", label: t("sortDeadline") },
+  ];
+
+  const salaryOptions = useMemo(
+    () => [
+      { value: "", label: t("salaryAll") },
+      { value: "10000000", label: t("salaryFrom10") },
+      { value: "20000000", label: t("salaryFrom20") },
+      { value: "30000000", label: t("salaryFrom30") },
+      { value: "50000000", label: t("salaryFrom50") },
+    ],
+    [t],
+  );
 
   const buildUrl = (
     overrides: Record<string, string | number | null | undefined>,
@@ -382,60 +405,72 @@ function JobsContent() {
     if (keyword)
       chips.push({
         key: "keyword",
-        label: `Từ khóa: ${keyword}`,
+        label: t("chipKeyword", { value: keyword }),
         clear: { keyword: null, page: 0 },
       });
     if (location)
       chips.push({
         key: "location",
-        label: `Địa điểm: ${location}`,
+        label: t("chipLocation", { value: translateLocation(location, locale) }),
         clear: { location: null, page: 0 },
       });
     if (category)
       chips.push({
         key: "category",
-        label: `Ngành: ${category}`,
+        label: t("chipCategory", { value: translateCategory(category, locale) }),
         clear: { category: null, page: 0 },
       });
     if (jobType)
       chips.push({
         key: "jobType",
-        label: `Hình thức: ${
-          JOB_TYPE_LABELS[jobType as JobType] ?? jobType
-        }`,
+        label: t("chipJobType", {
+          value: getJobTypeLabel(jobType as JobType, locale),
+        }),
         clear: { jobType: null, page: 0 },
       });
     if (minSalary)
       chips.push({
         key: "minSalary",
-        label: `Mức lương: ${
-          SALARY_OPTIONS.find((option) => option.value === minSalary)?.label ??
-          `Từ ${minSalary}`
-        }`,
+        label: t("chipSalary", {
+          value:
+            salaryOptions.find((option) => option.value === minSalary)?.label ??
+            minSalary,
+        }),
         clear: { minSalary: null, page: 0 },
       });
     if (skill)
       chips.push({
         key: "skill",
-        label: `Kỹ năng: ${skill}`,
+        label: t("chipSkill", { value: skill }),
         clear: { skill: null, page: 0 },
       });
 
     return chips;
-  }, [keyword, location, category, jobType, minSalary, skill]);
+  }, [keyword, location, category, jobType, minSalary, skill, t, locale, salaryOptions]);
 
   const sidebarFilterCount = [location, category, minSalary, jobType].filter(
     Boolean,
   ).length;
 
   const scopeText = (() => {
-    let scope = "đang tuyển";
-    if (keyword && category) scope = `cho “${keyword}” trong ngành ${category}`;
-    else if (keyword) scope = `cho “${keyword}”`;
-    else if (category) scope = `ngành ${category}`;
-    if (location)
+    const defaultScope = t("scopeDefault");
+    let scope = defaultScope;
+    const translatedCat = category ? translateCategory(category, locale) : "";
+    const translatedLoc = location ? translateLocation(location, locale) : "";
+
+    if (keyword && category) {
+      scope = t("scopeKeywordCategory", { keyword, category: translatedCat });
+    } else if (keyword) {
+      scope = t("scopeKeyword", { keyword });
+    } else if (category) {
+      scope = t("scopeCategory", { category: translatedCat });
+    }
+    if (location) {
       scope =
-        scope === "đang tuyển" ? `tại ${location}` : `${scope} tại ${location}`;
+        scope === defaultScope
+          ? t("scopeLocationOnly", { location: translatedLoc })
+          : t("scopeWithLocation", { scope, location: translatedLoc });
+    }
     return scope;
   })();
 
@@ -474,14 +509,13 @@ function JobsContent() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand">
-                Việc làm
+                {t("eyebrow")}
               </p>
               <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-[32px]">
-                Tìm việc làm phù hợp với bạn
+                {t("title")}
               </h1>
               <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted">
-                Tìm theo vị trí, công ty hoặc kỹ năng. Tất cả tin đang tuyển đều
-                hiển thị rõ mức lương, địa điểm và hình thức làm việc.
+                {t("subtitle")}
               </p>
             </div>
             <Link
@@ -489,7 +523,7 @@ function JobsContent() {
               className="hidden items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:text-brand sm:inline-flex"
             >
               <Heart className="h-4 w-4" />
-              Việc làm đã lưu
+              {t("savedJobs")}
             </Link>
           </div>
 
@@ -507,8 +541,8 @@ function JobsContent() {
                 ref={keywordRef}
                 type="search"
                 defaultValue={keyword}
-                placeholder="Vị trí, công ty hoặc kỹ năng"
-                aria-label="Từ khóa tìm việc"
+                placeholder={t("keywordPlaceholder")}
+                aria-label={t("keywordPlaceholder")}
                 className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
               />
             </label>
@@ -520,8 +554,8 @@ function JobsContent() {
                 ref={locationRef}
                 type="text"
                 defaultValue={location}
-                placeholder="Địa điểm"
-                aria-label="Địa điểm"
+                placeholder={t("locationPlaceholder")}
+                aria-label={t("locationPlaceholder")}
                 className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
               />
             </label>
@@ -530,12 +564,12 @@ function JobsContent() {
               type="submit"
               className="h-12 rounded-xl bg-brand px-6 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong"
             >
-              Tìm việc
+              {t("searchBtn")}
             </button>
           </form>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-muted">Phổ biến:</span>
+            <span className="text-xs font-medium text-muted">{t("popular")}</span>
             {POPULAR_CATEGORIES.map((item) => (
               <button
                 key={item}
@@ -547,7 +581,7 @@ function JobsContent() {
                     : "border-line bg-white text-ink-soft hover:border-brand/40 hover:text-brand"
                 }`}
               >
-                {item}
+                {translateCategory(item, locale)}
               </button>
             ))}
             <button
@@ -564,7 +598,7 @@ function JobsContent() {
                   : "border-line bg-white text-ink-soft hover:border-brand/40 hover:text-brand"
               }`}
             >
-              Làm từ xa
+              {t("remote")}
             </button>
           </div>
         </div>
@@ -578,7 +612,7 @@ function JobsContent() {
                 <div className="flex items-center justify-between border-b border-line px-4 py-3">
                   <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
                     <SlidersHorizontal className="h-4 w-4 text-brand" />
-                    Bộ lọc
+                    {t("filters")}
                     {sidebarFilterCount > 0 && (
                       <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[10px] font-bold text-white">
                         {sidebarFilterCount}
@@ -591,7 +625,7 @@ function JobsContent() {
                       onClick={resetAll}
                       className="text-[11px] font-semibold text-brand hover:underline"
                     >
-                      Xóa tất cả
+                      {t("clearAll")}
                     </button>
                   )}
                 </div>
@@ -607,17 +641,16 @@ function JobsContent() {
               <div className="rounded-2xl border border-line bg-white p-4">
                 <p className="flex items-center gap-2 text-sm font-bold text-ink">
                   <Building2 className="h-4 w-4 text-brand" />
-                  Bạn đang tuyển dụng?
+                  {t("hiringTitle")}
                 </p>
                 <p className="mt-1 text-xs leading-5 text-muted">
-                  Đăng tin miễn phí và tiếp cận ứng viên đang tìm việc trên
-                  FindWork.
+                  {t("hiringDesc")}
                 </p>
                 <Link
                   href="/recruiter/jobs/create"
                   className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
                 >
-                  Đăng tin tuyển dụng <ArrowRight className="h-3.5 w-3.5" />
+                  {t("postJobLink")} <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
 
@@ -626,7 +659,7 @@ function JobsContent() {
                 className="flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-3 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:text-brand"
               >
                 <Heart className="h-4 w-4" />
-                Việc làm đã lưu
+                {t("savedJobs")}
                 <ArrowRight className="ml-auto h-3.5 w-3.5" />
               </Link>
             </div>
@@ -637,10 +670,12 @@ function JobsContent() {
               <div className="min-w-0">
                 <h2 className="text-lg font-bold text-ink sm:text-xl">
                   {isLoading ? (
-                    "Đang tìm việc làm..."
+                    t("searching")
                   ) : (
                     <>
-                      {totalElements.toLocaleString("vi-VN")} việc làm{" "}
+                      {t("jobsCount", {
+                        count: totalElements.toLocaleString(numLocale),
+                      })}{" "}
                       <span className="font-normal text-ink-soft">
                         {scopeText}
                       </span>
@@ -648,7 +683,7 @@ function JobsContent() {
                   )}
                 </h2>
                 <p className="mt-0.5 text-xs text-muted">
-                  Cập nhật từ các tin tuyển dụng đang mở trên FindWork
+                  {t("updatedHint")}
                 </p>
               </div>
             </div>
@@ -660,7 +695,7 @@ function JobsContent() {
                 className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:text-brand lg:hidden"
               >
                 <SlidersHorizontal className="h-4 w-4" />
-                Bộ lọc
+                {t("filters")}
                 {activeFilters.length > 0 && (
                   <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[10px] font-bold text-white">
                     {activeFilters.length}
@@ -670,22 +705,22 @@ function JobsContent() {
 
               <p className="hidden text-xs text-muted lg:block">
                 {activeFilters.length > 0
-                  ? `${activeFilters.length} bộ lọc đang áp dụng`
-                  : "Chọn bộ lọc bên trái để thu hẹp kết quả"}
+                  ? t("activeFiltersCount", { count: activeFilters.length })
+                  : t("filterHint")}
               </p>
 
               <label className="ml-auto flex items-center gap-2 text-xs text-muted">
-                <span className="hidden sm:inline">Sắp xếp</span>
+                <span className="hidden sm:inline">{t("sortBy")}</span>
                 <span className="relative">
                   <select
                     value={sort}
                     onChange={(event) =>
                       navigate({ sort: event.target.value, page: 0 })
                     }
-                    aria-label="Sắp xếp việc làm"
+                    aria-label={t("sortBy")}
                     className="appearance-none rounded-lg border border-line bg-white py-2 pl-3 pr-8 text-xs font-semibold text-ink-soft outline-none focus:border-brand focus:ring-2 focus:ring-brand/10"
                   >
-                    {SORT_OPTIONS.map((option) => (
+                    {sortOptions.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
                       </option>
@@ -715,7 +750,7 @@ function JobsContent() {
                   className="inline-flex items-center gap-1 px-1 py-1 text-xs font-semibold text-ink-soft transition hover:text-danger"
                 >
                   <RotateCcw className="h-3 w-3" />
-                  Xóa tất cả
+                  {t("clearAll")}
                 </button>
               </div>
             )}
@@ -725,10 +760,7 @@ function JobsContent() {
                 <JobListSkeleton />
               ) : isError ? (
                 <ErrorState
-                  message={getApiErrorMessage(
-                    error,
-                    "Không thể tải danh sách việc làm.",
-                  )}
+                  message={getApiErrorMessage(error, t("loadError"))}
                   onRetry={() => refetch()}
                 />
               ) : data?.content && data.content.length > 0 ? (
@@ -743,7 +775,7 @@ function JobsContent() {
                     totalPages={totalPages}
                     totalElements={totalElements}
                     pageSize={PAGE_SIZE}
-                    itemLabel="việc làm"
+                    itemLabel={t("itemLabel")}
                     className="mt-5"
                     onChange={(nextPage) => navigate({ page: nextPage })}
                   />
@@ -751,11 +783,11 @@ function JobsContent() {
               ) : (
                 <EmptyState
                   icon={Briefcase}
-                  title="Chưa tìm thấy việc làm phù hợp"
+                  title={t("emptyTitle")}
                   description={
                     keyword || location || category || jobType || minSalary
-                      ? "Thử từ khóa ngắn hơn, bỏ bớt một vài bộ lọc hoặc chọn địa điểm khác để xem thêm cơ hội."
-                      : "Hiện chưa có tin tuyển dụng nào đang mở. Hãy quay lại sau hoặc đăng ký nhận thông báo việc làm mới."
+                      ? t("emptyFilteredDesc")
+                      : t("emptyDefaultDesc")
                   }
                   action={
                     <button
@@ -763,7 +795,7 @@ function JobsContent() {
                       onClick={resetAll}
                       className="cl-btn cl-btn-outline"
                     >
-                      Xem tất cả việc làm
+                      {t("viewAllJobsBtn")}
                     </button>
                   }
                 />
@@ -781,11 +813,10 @@ function JobsContent() {
                   </span>
                   <div>
                     <h2 className="text-sm font-bold text-ink">
-                      Nhận việc làm mới qua email
+                      {t("alertTitle")}
                     </h2>
                     <p className="mt-0.5 text-xs leading-5 text-muted">
-                      Đăng ký theo tiêu chí tìm kiếm hiện tại, không cần quay
-                      lại kiểm tra từng ngày.
+                      {t("alertDesc")}
                     </p>
                   </div>
                 </div>
@@ -800,13 +831,10 @@ function JobsContent() {
 
             <section className="mt-6 border-t border-line pt-5 text-xs leading-6 text-muted">
               <h2 className="text-sm font-bold text-ink">
-                Tìm việc làm nhanh và hiệu quả trên FindWork
+                {t("seoTitle")}
               </h2>
               <p className="mt-1.5">
-                FindWork tổng hợp tin tuyển dụng từ nhiều ngành nghề và khu vực,
-                hiển thị rõ doanh nghiệp, mức lương, địa điểm và thời gian cập
-                nhật để bạn so sánh trước khi ứng tuyển. Dùng bộ lọc bên trái
-                hoặc thanh tìm kiếm để thu hẹp kết quả theo nhu cầu.
+                {t("seoDesc")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {JOB_CATEGORIES.slice(0, 6).map((item) => (
@@ -815,7 +843,9 @@ function JobsContent() {
                     href={`/jobs?category=${encodeURIComponent(item)}`}
                     className="rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-ink-soft transition hover:border-brand/40 hover:text-brand"
                   >
-                    Việc làm {item}
+                    {t("jobsInCategory", {
+                      category: translateCategory(item, locale),
+                    })}
                   </Link>
                 ))}
               </div>
@@ -833,7 +863,7 @@ function JobsContent() {
         >
           <button
             type="button"
-            aria-label="Đóng bộ lọc"
+            aria-label={t("close")}
             onClick={() => setFiltersOpen(false)}
             className="absolute inset-0 bg-ink/40 backdrop-blur-[1px]"
           />
@@ -843,12 +873,12 @@ function JobsContent() {
                 id="mobile-filter-title"
                 className="text-sm font-bold text-ink"
               >
-                Bộ lọc việc làm
+                {t("mobileFilterTitle")}
               </h2>
               <button
                 type="button"
                 onClick={() => setFiltersOpen(false)}
-                aria-label="Đóng"
+                aria-label={t("close")}
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-canvas hover:text-ink"
               >
                 <X className="h-5 w-5" />
@@ -871,14 +901,14 @@ function JobsContent() {
                 onClick={() => setDraftFilters({ ...EMPTY_FILTERS })}
                 className="rounded-lg border border-line bg-white px-4 py-2.5 text-xs font-semibold text-ink-soft transition hover:bg-canvas"
               >
-                Xóa tất cả
+                {t("clearAll")}
               </button>
               <button
                 type="button"
                 onClick={applyDraftFilters}
                 className="flex-1 rounded-lg bg-brand px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-brand-strong"
               >
-                Áp dụng bộ lọc
+                {t("applyFilters")}
               </button>
             </div>
           </div>

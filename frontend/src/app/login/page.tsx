@@ -1,11 +1,12 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import api from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 import { AuthResponse } from "@/types/auth";
@@ -21,16 +22,10 @@ import {
   ArrowRight,
 } from "lucide-react";
 
-const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "Vui lòng nhập email")
-    .email("Email không hợp lệ"),
-  password: z.string().min(6, "Mật khẩu phải từ 6 ký tự trở lên"),
-});
-
-type LoginFormValues = z.infer<typeof loginSchema>;
+interface LoginFormValues {
+  email: string;
+  password: string;
+}
 
 function safeRedirect(value: string | null): string | null {
   if (!value) return null;
@@ -39,6 +34,7 @@ function safeRedirect(value: string | null): string | null {
 }
 
 function LoginContent() {
+  const t = useTranslations("auth");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
@@ -46,6 +42,19 @@ function LoginContent() {
   const { login } = useAuth();
 
   const redirectTo = safeRedirect(searchParams.get("redirect"));
+
+  const loginSchema = useMemo(
+    () =>
+      z.object({
+        email: z
+          .string()
+          .trim()
+          .min(1, t("emailRequired"))
+          .email(t("emailInvalid")),
+        password: z.string().min(6, t("passwordMin")),
+      }),
+    [t],
+  );
 
   const {
     register,
@@ -64,7 +73,7 @@ function LoginContent() {
         password: data.password,
       });
       login(res.data.accessToken, res.data.user);
-      toast.success(`Chào mừng trở lại, ${res.data.user.fullName}!`);
+      toast.success(t("welcomeBack", { name: res.data.user.fullName }));
 
       if (redirectTo) {
         router.replace(redirectTo);
@@ -76,12 +85,7 @@ function LoginContent() {
         router.replace("/jobs");
       }
     } catch (error) {
-      toast.error(
-        getApiErrorMessage(
-          error,
-          "Đăng nhập thất bại. Vui lòng kiểm tra lại email/mật khẩu.",
-        ),
-      );
+      toast.error(getApiErrorMessage(error, t("loginError")));
     } finally {
       setLoading(false);
     }
@@ -103,16 +107,16 @@ function LoginContent() {
             <Briefcase className="h-6 w-6" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">
-            Đăng nhập tài khoản
+            {t("loginTitle")}
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Chào mừng bạn quay trở lại với FindWork
+            {t("loginSubtitle")}
           </p>
         </div>
 
         {redirectTo && (
           <div className="mb-4 rounded-xl border border-line bg-sky px-3 py-2 text-xs text-brand-strong">
-            Vui lòng đăng nhập để tiếp tục tới trang bạn muốn mở.
+            {t("redirectNotice")}
           </div>
         )}
 
@@ -127,7 +131,7 @@ function LoginContent() {
               htmlFor="login-email"
               className="mb-1 block text-sm font-medium text-ink-soft"
             >
-              Email
+              {t("emailLabel")}
             </label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
@@ -155,7 +159,7 @@ function LoginContent() {
               htmlFor="login-password"
               className="mb-1 block text-sm font-medium text-ink-soft"
             >
-              Mật khẩu
+              {t("passwordLabel")}
             </label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
@@ -176,7 +180,7 @@ function LoginContent() {
                 type="button"
                 onClick={() => setShowPassword((value) => !value)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted transition hover:bg-sky hover:text-ink-soft"
-                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                aria-label={showPassword ? t("hidePassword") : t("showPassword")}
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />
@@ -198,19 +202,19 @@ function LoginContent() {
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong disabled:opacity-70"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {loading ? "Đang xác thực..." : "Đăng nhập"}
+            {loading ? t("authenticating") : t("loginBtn")}
             {!loading && <ArrowRight className="h-4 w-4" />}
           </button>
         </form>
 
         <div className="mt-6 space-y-2 text-center text-sm text-ink-soft">
           <p>
-            Chưa có tài khoản?{" "}
+            {t("noAccount")}{" "}
             <Link
               href={registerHref}
               className="font-semibold text-brand hover:underline"
             >
-              Đăng ký ngay
+              {t("registerNow")}
             </Link>
           </p>
           <p>
@@ -218,7 +222,7 @@ function LoginContent() {
               href="/jobs"
               className="text-xs text-muted hover:text-brand hover:underline"
             >
-              Tiếp tục xem việc làm không cần đăng nhập
+              {t("browseWithoutLogin")}
             </Link>
           </p>
         </div>

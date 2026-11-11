@@ -12,7 +12,9 @@ interface LanguageContextType {
   setLocale: (locale: Locale) => void;
 }
 
-const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+const LanguageContext = createContext<LanguageContextType | undefined>(
+  undefined,
+);
 
 const MESSAGES_RECORD: Record<Locale, Record<string, unknown>> = {
   vi: viMessages,
@@ -44,8 +46,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     setLocaleState(newLocale);
     try {
       localStorage.setItem(STORAGE_KEY, newLocale);
-      // Lưu thêm vào cookie để tương thích với SSR/backend sau này
       document.cookie = `NEXT_LOCALE=${newLocale}; path=/; max-age=31536000`;
+      document.documentElement.lang = newLocale;
     } catch {
       // Bỏ qua
     }
