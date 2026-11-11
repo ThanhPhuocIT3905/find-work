@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FindWork Frontend
 
-## Getting Started
+Giao diện Next.js 16 (App Router) cho ứng viên, nhà tuyển dụng và quản trị.
 
-First, run the development server:
+## Chạy local
 
 ```bash
+cd frontend
+cp .env.example .env.local
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở `http://localhost:3000` (hoặc 3001 nếu 3000 bận).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```
 
-## Learn More
+## Docker
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+docker build \
+  --build-arg NEXT_PUBLIC_API_URL=/api \
+  -t findwork-frontend .
+docker run -p 3000:3000 findwork-frontend
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+> `NEXT_PUBLIC_API_URL` được nhúng vào bundle tại **build time**. Khi đổi URL API phải build lại image.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Cấu trúc
 
-## Deploy on Vercel
+```text
+src/
+├── app/            # route App Router
+├── components/     # UI theo domain
+├── context/        # AuthContext
+├── lib/            # axios, API client, templates
+└── providers/      # React Query
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Health check
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`GET /health` trả JSON `{ status: "UP", service: "find-work-frontend" }`.
+
+## Tài liệu
+
+- [Kiến trúc](../docs/ARCHITECTURE.md)
+- [Triển khai](../docs/DEPLOYMENT.md)
+- [CI/CD](../docs/CI-CD.md)
