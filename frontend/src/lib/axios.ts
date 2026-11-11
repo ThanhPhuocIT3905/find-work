@@ -11,7 +11,7 @@ const api = axios.create({
 // Các khu vực bắt buộc đăng nhập — chỉ chuyển hướng khi đang ở trong đó
 const PROTECTED_PREFIXES = ["/candidate", "/recruiter", "/admin", "/storage"];
 
-// Interceptor: Tự động đính kèm token từ localStorage vào Header
+// Interceptor: Tự động đính kèm token và ngôn ngữ từ localStorage vào Header
 api.interceptors.request.use(
   (config) => {
     if (typeof window !== "undefined") {
@@ -19,6 +19,8 @@ api.interceptors.request.use(
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
+      const locale = localStorage.getItem("findwork_locale") || "vi";
+      config.headers["Accept-Language"] = locale;
     }
     // Các tác vụ AI có thể mất 20-60 giây (model suy luận), cần thời gian chờ dài hơn.
     const isAiPost =
