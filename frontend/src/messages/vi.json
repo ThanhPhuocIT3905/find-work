@@ -1,0 +1,20 @@
+{
+  "nav": {
+    "jobs": "Việc làm",
+    "companies": "Công ty",
+    "createCv": "Tạo CV",
+    "tools": "Công cụ AI",
+    "guide": "Cẩm nang",
+    "recruiter": "Nhà tuyển dụng",
+    "login": "Đăng nhập",
+    "register": "Đăng ký",
+    "logout": "Đăng xuất"
+  },
+  "common": {
+    "search": "Tìm kiếm",
+    "apply": "Ứng tuyển",
+    "viewDetails": "Xem chi tiết",
+    "loading": "Đang tải...",
+    "all": "Tất cả"
+  }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -76,6 +77,7 @@ function MenuLinkItem({
 }
 
 export function JobsMegaMenu({ active }: { active: boolean }) {
+  const t = useTranslations("nav");
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<number | null>(null);
   const { saved } = useSavedJobs();
@@ -157,7 +159,7 @@ export function JobsMegaMenu({ active }: { active: boolean }) {
             : "text-ink-soft hover:bg-slate-100 hover:text-ink",
         )}
       >
-        Việc làm
+        {t("jobs")}
         <ChevronDown
           className={cn(
             "h-3.5 w-3.5 transition-transform duration-200",

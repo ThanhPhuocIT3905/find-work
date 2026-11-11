@@ -10,6 +10,8 @@ import { useSavedJobs } from "@/lib/saved-jobs";
 import { useMounted } from "@/lib/use-mounted";
 import { cn } from "@/lib/utils";
 import { MobileNav } from "@/components/layout/MobileNav";
+import { useTranslations } from "next-intl";
+import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import {
   CV_MENU_ACCOUNT,
   CV_MENU_POSITIONS,
@@ -42,12 +44,12 @@ import {
 } from "lucide-react";
 
 const NAV_ITEMS = [
-  { href: "/jobs", label: "Việc làm" },
-  { href: "/companies", label: "Công ty" },
-  { href: "/cv/templates", label: "Tạo CV" },
-  { href: "/tools", label: "Công cụ AI & Nghề nghiệp" },
-  { href: "/career-guide", label: "Cẩm nang" },
-];
+  { href: "/jobs", key: "jobs" },
+  { href: "/companies", key: "companies" },
+  { href: "/cv/templates", key: "createCv" },
+  { href: "/tools", key: "tools" },
+  { href: "/career-guide", key: "guide" },
+] as const;
 
 function roleLabel(role?: string) {
   if (role === "ROLE_RECRUITER") return "Nhà tuyển dụng";
@@ -56,6 +58,7 @@ function roleLabel(role?: string) {
 }
 
 export function Navbar() {
+  const t = useTranslations("nav");
   const { user, logout, isLoading } = useAuth();
   const { saved } = useSavedJobs();
   const pathname = usePathname();
@@ -212,7 +215,7 @@ export function Navbar() {
                       : "text-ink-soft hover:bg-slate-100 hover:text-ink",
                   )}
                 >
-                  {item.label}
+                  {t(item.key)}
                 </Link>
               );
             })}
@@ -220,6 +223,8 @@ export function Navbar() {
 
           {/* Khu vực tài khoản */}
           <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:ml-2">
+            <LanguageSwitcher />
+
             <Link
               href="/contact"
               aria-label="Liên hệ"
@@ -507,7 +512,7 @@ export function Navbar() {
                               : "text-ink-soft hover:bg-slate-100",
                           )}
                         >
-                          {item.label}
+                          {t(item.key)}
                         </Link>
                         <button
                           type="button"
@@ -588,7 +593,7 @@ export function Navbar() {
                           : "text-ink-soft hover:bg-slate-100",
                       )}
                     >
-                      {item.label}
+                      {t(item.key)}
                     </Link>
                   );
                 })}
