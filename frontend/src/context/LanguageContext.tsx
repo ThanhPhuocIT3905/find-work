@@ -27,19 +27,22 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("vi");
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // Đọc ngôn ngữ đã lưu từ localStorage khi khởi động
+  // Đọc ngôn ngữ đã lưu từ localStorage sau khi React hoàn tất bước Hydration
   useEffect(() => {
-    try {
-      const savedLocale = localStorage.getItem(STORAGE_KEY) as Locale | null;
-      if (savedLocale === "vi" || savedLocale === "en") {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setLocaleState(savedLocale);
+    const timer = window.setTimeout(() => {
+      try {
+        const savedLocale = localStorage.getItem(STORAGE_KEY) as Locale | null;
+        if (savedLocale === "vi" || savedLocale === "en") {
+          React.startTransition(() => {
+            setLocaleState(savedLocale);
+          });
+          document.documentElement.lang = savedLocale;
+        }
+      } catch {
+        // Bỏ qua lỗi nếu môi trường không có localStorage
       }
-    } catch {
-      // Bỏ qua lỗi nếu môi trường không có localStorage
-    } finally {
-      setIsInitialized(true);
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const setLocale = (newLocale: Locale) => {

@@ -2,12 +2,7 @@ import type { Job, JobStatus, JobType } from "@/types/job";
 import type { ApplicationStatus } from "@/types/application";
 
 function getActiveLocale(locale?: "vi" | "en"): "vi" | "en" {
-  if (locale) return locale;
-  if (typeof window !== "undefined") {
-    const saved = window.localStorage.getItem("findwork_locale");
-    if (saved === "en" || saved === "vi") return saved;
-  }
-  return "vi";
+  return locale === "en" ? "en" : "vi";
 }
 
 export const JOB_TYPE_LABELS: Record<JobType, string> = {
