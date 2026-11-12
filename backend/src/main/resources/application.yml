@@ -65,7 +65,7 @@ jwt:
 # Cấu hình CORS cho Next.js Frontend
 app:
   cors:
-    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://find-workvn.vercel.app,https://findworkvn.viuphuthien.id.vn,http://localhost:3000,http://localhost:3001}
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://find-work-olive.vercel.app,https://find-workvn.vercel.app,https://findworkvn.viuphuthien.id.vn,http://localhost:3000,http://localhost:3001}
 
   # Cấu hình AI tạo CV. Điền key trong backend/.env (xem .env.example).
   ai:
