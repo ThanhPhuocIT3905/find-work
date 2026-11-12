@@ -11,7 +11,6 @@ import { Application } from "@/types/application";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { sanitizeFileName } from "@/lib/cv";
 import type { CvSummary } from "@/types/cv";
 import type { CoverLetterResponse } from "@/types/cover-letter";
 import {
@@ -1125,12 +1124,12 @@ function JobDetailContent() {
             </p>
             <p className="mt-1.5 leading-relaxed">
               <span className="font-semibold">{t("learnMore")}</span>{" "}
-              <a
+              <Link
                 href="/career-guide"
                 className="underline text-brand hover:text-brand-strong"
               >
                 {t("scamGuide")}
-              </a>
+              </Link>
             </p>
           </div>
         </form>
