@@ -38,6 +38,8 @@ export interface Interview {
   applicationId: string;
   jobId: string;
   jobTitle: string;
+  companyName?: string;
+  companyLogoUrl?: string;
   candidateId: string;
   candidateName: string;
   candidateEmail: string;
@@ -97,17 +99,47 @@ export const INTERVIEW_MODE_LABELS: Record<InterviewMode, string> = {
   PHONE: "Điện thoại",
 };
 
+export const INTERVIEW_MODE_LABELS_EN: Record<InterviewMode, string> = {
+  ONSITE: "On-site",
+  ONLINE: "Online",
+  PHONE: "Phone",
+};
+
+export function getInterviewModeLabel(mode: InterviewMode, locale?: "vi" | "en"): string {
+  return locale === "en" ? INTERVIEW_MODE_LABELS_EN[mode] || mode : INTERVIEW_MODE_LABELS[mode] || mode;
+}
+
 export const INTERVIEW_STATUS_LABELS: Record<InterviewStatus, string> = {
   SCHEDULED: "Đã lên lịch",
   COMPLETED: "Đã phỏng vấn",
   CANCELLED: "Đã hủy",
 };
 
+export const INTERVIEW_STATUS_LABELS_EN: Record<InterviewStatus, string> = {
+  SCHEDULED: "Scheduled",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+};
+
+export function getInterviewStatusLabel(status: InterviewStatus, locale?: "vi" | "en"): string {
+  return locale === "en" ? INTERVIEW_STATUS_LABELS_EN[status] || status : INTERVIEW_STATUS_LABELS[status] || status;
+}
+
 export const INTERVIEW_RESULT_LABELS: Record<InterviewResult, string> = {
   PENDING: "Chờ kết quả",
   PASS: "Đạt",
   FAIL: "Không đạt",
 };
+
+export const INTERVIEW_RESULT_LABELS_EN: Record<InterviewResult, string> = {
+  PENDING: "Pending",
+  PASS: "Passed",
+  FAIL: "Failed",
+};
+
+export function getInterviewResultLabel(result: InterviewResult, locale?: "vi" | "en"): string {
+  return locale === "en" ? INTERVIEW_RESULT_LABELS_EN[result] || result : INTERVIEW_RESULT_LABELS[result] || result;
+}
 
 export const INTERVIEW_STATUS_STYLES: Record<InterviewStatus, string> = {
   SCHEDULED: "bg-blue-50 text-blue-700 border-blue-200",

@@ -67,7 +67,7 @@ export const DEFAULT_STYLE_OPTIONS: CoverLetterStyleOptions = {
 };
 
 /* -------------------------------------------------------------------------- */
-/*  10 mẫu cover letter theo bố cục TopCV                                     */
+/*  10 mẫu cover letter chuẩn hệ thống FindWork                               */
 /* -------------------------------------------------------------------------- */
 
 export const COVER_LETTER_TEMPLATES: CoverLetterTemplate[] = [
@@ -174,7 +174,7 @@ export const COVER_LETTER_TEMPLATES: CoverLetterTemplate[] = [
 ];
 
 /* -------------------------------------------------------------------------- */
-/*  Nội dung chuẩn (theo mẫu TopCV)                                           */
+/*  Nội dung chuẩn (theo mẫu FindWork)                                        */
 /* -------------------------------------------------------------------------- */
 
 const STANDARD_BODY_VI = `Kính gửi: Ông/Bà [Tên],

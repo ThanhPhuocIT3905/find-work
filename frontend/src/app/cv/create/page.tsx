@@ -8,7 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { LoadingState } from "@/components/ui/loading-state";
 import { CvEditor } from "@/components/cv/CvEditor";
-import { emptyDraft } from "@/lib/cv";
+import { emptyDraft, syncDraftWithCandidateProfile } from "@/lib/cv";
 import { getCvTemplate, isCvTemplateCode } from "@/lib/cv-templates";
 import type { SeekerProfile } from "@/types/candidate";
 import type { CvDraft } from "@/types/cv";
@@ -36,19 +36,7 @@ function CreateCvContent() {
     draft.templateCode = template.code;
     draft.accentColor = template.accentColor;
     draft.fontFamily = template.serif ? "Georgia" : "Nunito Sans";
-    const profile = profileQuery.data;
-    draft.personalInfo.fullName = profile?.fullName || user?.fullName || "";
-    draft.personalInfo.email = user?.email || "";
-    draft.personalInfo.phone = profile?.phone || user?.phone || "";
-    draft.personalInfo.desiredPosition = profile?.title || "";
-    draft.personalInfo.summary = profile?.bio || "";
-    draft.targetPosition = profile?.title || "";
-    draft.skills = (profile?.skills ?? []).map((name) => ({
-      name,
-      level: "",
-      category: "technical" as const,
-    }));
-    return draft;
+    return syncDraftWithCandidateProfile(draft, profileQuery.data, user);
   }, [profileQuery.data, user, template]);
 
   if (profileQuery.isLoading) {

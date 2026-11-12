@@ -287,6 +287,70 @@ bash scripts/restore-db.sh backups/findwork_20260101_020000.dump
 
 Nhập `YES` để xác nhận. Script dùng `pg_restore --clean --if-exists`.
 
+### 8.3. Restore từ file `.sql` (bản dump của Supabase)
+
+Repo có sẵn `findwork_supabase_backup.sql`. File này chứa hai cột kiểu `text[]`
+(`jobs.skills`, `seeker_profiles.skills`) và phải dùng cú pháp mảng của PostgreSQL
+`{"Java","Spring Boot"}`, không phải cú pháp JSON `["Java","Spring Boot"]`.
+Bản dump cũ ghi theo JSON nên `psql` báo lỗi
+`malformed array literal` và **toàn bộ bảng jobs bị mất** (giao diện hiện 0 tin).
+
+File hiện tại đã được sửa sẵn, restore trực tiếp được:
+
+```bash
+docker exec -i findwork_test_db psql -U postgres -d findwork_db -q -f /tmp/backup.sql
+```
+
+Nếu gặp lại lỗi này với một bản dump khác, cần chuyển các giá trị dạng
+`'["Java","Spring Boot"]'` thành `'{"Java","Spring Boot"}'` **trước khi** restore
+(chỉ áp dụng cho cột kiểu `text[]`), rồi kiểm tra lại số dòng:
+
+```bash
+docker exec -i <container> psql -U <user> -d <db> -c \
+  "SELECT count(*) AS jobs FROM jobs; SELECT count(*) AS profiles FROM seeker_profiles;"
+```
+
+### 8.4. Migration: công ty chưa có chủ sở hữu
+
+Tính năng nhập tin từ URL cho phép admin tạo nhanh công ty khi công ty đó chưa
+có trong hệ thống. Công ty này chưa gắn tài khoản nhà tuyển dụng nên cột
+`companies.user_id` phải cho phép `NULL`.
+
+Chạy một lần trên database thật (Supabase hoặc PostgreSQL trên VPS):
+
+```bash
+psql "$DATABASE_URL" -f docs/migrations/2026-11-12_companies_user_nullable.sql
+```
+
+Câu lệnh an toàn khi chạy lặp lại:
+
+```sql
+ALTER TABLE public.companies ALTER COLUMN user_id DROP NOT NULL;
+```
+
+Sau đó kiểm tra:
+
+```sql
+SELECT count(*) FROM companies WHERE user_id IS NULL;
+```
+
+Tính năng gán chủ sở hữu và nhận công ty (claim) **không cần migration mới**:
+
+- Admin gán chủ sở hữu → cập nhật `companies.user_id`, `is_verified = true`.
+- Recruiter nhận công ty chưa có chủ → nếu email khớp tên miền website thì gán
+  ngay; nếu không, yêu cầu được lưu tạm trong cột `companies.verification_note`
+  (đã có sẵn, kiểu `TEXT`) với tiền tố `[CLAIM_REQUEST]`.
+- Admin duyệt claim → gán `user_id`, `is_verified = true`, xoá ghi chú claim.
+- Admin từ chối claim → xoá ghi chú claim, giữ nguyên `user_id = NULL`.
+
+Kiểm tra nhanh các yêu cầu đang chờ:
+
+```sql
+SELECT id, name, verification_note
+FROM companies
+WHERE verification_note LIKE '[CLAIM_REQUEST]%';
+```
+
 ---
 
 ## 9. Monitoring

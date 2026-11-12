@@ -34,4 +34,15 @@ public interface InterviewRepository extends JpaRepository<Interview, UUID> {
 
     List<Interview> findTop5ByApplicationJobCompanyIdAndStatusAndScheduledAtAfterOrderByScheduledAtAsc(
             UUID companyId, InterviewStatus status, Instant after);
+
+    @Query("""
+            SELECT i FROM Interview i
+            JOIN FETCH i.application a
+            JOIN FETCH a.job j
+            JOIN FETCH j.company c
+            JOIN FETCH a.user u
+            WHERE u.id = :userId
+            ORDER BY i.scheduledAt DESC
+            """)
+    List<Interview> findByApplicationUserIdOrderByScheduledAtAsc(@Param("userId") UUID userId);
 }

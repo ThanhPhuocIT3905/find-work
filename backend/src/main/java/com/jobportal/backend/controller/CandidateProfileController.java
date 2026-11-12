@@ -5,8 +5,10 @@ import com.jobportal.backend.dto.response.SeekerProfileResponse;
 import com.jobportal.backend.service.SeekerProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.security.Principal;
 
@@ -30,5 +32,20 @@ public class CandidateProfileController {
             Principal principal
     ) {
         return ResponseEntity.ok(profileService.createOrUpdateProfile(request, principal));
+    }
+
+    // Tải CV lên và dùng AI tự động điền + hoàn thiện hồ sơ ứng viên
+    @PostMapping(value = "/autofill-cv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<SeekerProfileResponse> autofillFromCv(
+            @RequestParam("file") MultipartFile file,
+            Principal principal
+    ) {
+        return ResponseEntity.ok(profileService.autofillFromCv(file, principal));
+    }
+
+    // Xóa file CV PDF đính kèm khỏi hồ sơ cá nhân
+    @DeleteMapping("/resume")
+    public ResponseEntity<SeekerProfileResponse> clearResume(Principal principal) {
+        return ResponseEntity.ok(profileService.clearResume(principal));
     }
 }

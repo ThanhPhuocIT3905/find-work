@@ -11,6 +11,8 @@ import com.jobportal.backend.repository.JobRepository;
 import com.jobportal.backend.repository.SeekerProfileRepository;
 import com.jobportal.backend.repository.UserRepository;
 import com.jobportal.backend.service.ApplicationService;
+import com.jobportal.backend.service.CvService;
+import com.jobportal.backend.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -39,6 +41,8 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final UserRepository userRepository;
     private final CompanyRepository companyRepository;
     private final SeekerProfileRepository seekerProfileRepository;
+    private final CvService cvService;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -59,6 +63,15 @@ public class ApplicationServiceImpl implements ApplicationService {
             throw new IllegalArgumentException("Tin tuyển dụng này hiện không còn nhận hồ sơ ứng tuyển");
         }
 
+        // Công ty do Admin nhập tin nhưng chưa có tài khoản HR sẽ không có ai
+        // nhận hồ sơ trong hệ thống. Chuyển ứng viên sang trang gốc thay vì
+        // lưu một đơn ứng tuyển không có người xử lý.
+        if (job.getCompany() == null || job.getCompany().getUser() == null) {
+            throw new IllegalArgumentException(
+                    "Tin tuyển dụng này được tổng hợp từ nguồn bên ngoài. "
+                            + "Vui lòng ứng tuyển trên trang gốc của tin tuyển dụng.");
+        }
+
         if (job.getDeadline() != null && job.getDeadline().isBefore(Instant.now())) {
             throw new IllegalArgumentException("Tin tuyển dụng đã hết hạn nộp hồ sơ");
         }
@@ -67,7 +80,7 @@ public class ApplicationServiceImpl implements ApplicationService {
             throw new IllegalArgumentException("Bạn đã nộp hồ sơ ứng tuyển cho vị trí này rồi!");
         }
 
-        String resumeUrl = resolveResumeUrl(request.resumeUrl(), candidate);
+        String resumeUrl = resolveResumeUrl(request.cvId(), request.resumeUrl(), candidate);
         String coverLetter = StringUtils.hasText(request.coverLetter())
                 ? request.coverLetter().trim()
                 : null;
@@ -85,6 +98,16 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .build();
 
         Application saved = applicationRepository.save(application);
+        if (job.getCompany() != null && job.getCompany().getUser() != null) {
+            notificationService.notifyUser(
+                    job.getCompany().getUser(),
+                    NotificationType.APPLICATION_RECEIVED,
+                    "Hồ sơ ứng tuyển mới: " + job.getTitle(),
+                    "Ứng viên " + candidate.getFullName() + " vừa nộp hồ sơ ứng tuyển vào vị trí \"" + job.getTitle() + "\".",
+                    "/recruiter/applications?jobId=" + job.getId(),
+                    true
+            );
+        }
         return ApplicationResponse.fromEntity(saved);
     }
 
@@ -203,10 +226,39 @@ public class ApplicationServiceImpl implements ApplicationService {
 
         application.setStatus(newStatus);
         Application updated = applicationRepository.save(application);
+
+        String statusLabel = switch (newStatus) {
+            case APPLIED -> "Đã nộp";
+            case REVIEWING -> "Nhà tuyển dụng đang xem xét hồ sơ";
+            case SHORTLISTED -> "Hồ sơ phù hợp / Mời phỏng vấn";
+            case ACCEPTED -> "Chúc mừng! Bạn đã trúng tuyển";
+            case REJECTED -> "Chưa phù hợp trong đợt tuyển này";
+        };
+        notificationService.notifyUser(
+                updated.getUser(),
+                NotificationType.APPLICATION_STATUS_CHANGED,
+                "Cập nhật hồ sơ: " + updated.getJob().getTitle(),
+                recruiterCompany.getName() + " đã cập nhật trạng thái hồ sơ vị trí \""
+                        + updated.getJob().getTitle() + "\" của bạn sang: " + statusLabel + ".",
+                "/candidate/applications",
+                true
+        );
+
         return ApplicationResponse.fromEntity(updated);
     }
 
-    private String resolveResumeUrl(String requestedResumeUrl, User candidate) {
+    private String resolveResumeUrl(UUID cvId, String requestedResumeUrl, User candidate) {
+        if (cvId != null) {
+            String exportedUrl = cvService.exportPdfToStorage(cvId, candidate).fileUrl();
+            seekerProfileRepository.findByUserId(candidate.getId()).ifPresent(profile -> {
+                if (!StringUtils.hasText(profile.getResumeUrl())
+                        || profile.getResumeUrl().contains("supabase.co")) {
+                    profile.setResumeUrl(exportedUrl);
+                    seekerProfileRepository.save(profile);
+                }
+            });
+            return exportedUrl;
+        }
         if (StringUtils.hasText(requestedResumeUrl)) {
             return requestedResumeUrl.trim();
         }
@@ -215,7 +267,7 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .filter(StringUtils::hasText)
                 .map(String::trim)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Vui lòng tải lên CV hoặc cập nhật CV trong hồ sơ trước khi ứng tuyển"));
+                        "Vui lòng chọn CV từ mẫu, tải lên CV hoặc cập nhật CV trong hồ sơ trước khi ứng tuyển"));
     }
 
     private User getUser(Principal principal) {

@@ -22,13 +22,13 @@ public class CvSkill {
     @JoinColumn(name = "cv_id", nullable = false)
     private Cv cv;
 
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false, length = 255)
     private String name;
 
-    @Column(length = 50)
+    @Column(length = 255)
     private String level;
 
-    /** technical | soft */
+    /** technical | soft | certificate | award | activity | interest | reference */
     @Column(nullable = false, length = 20)
     @Builder.Default
     private String category = "technical";

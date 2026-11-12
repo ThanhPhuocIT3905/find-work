@@ -16,7 +16,6 @@ public final class AiToolRequests {
     }
 
     public record StartInterview(
-            @NotBlank(message = "Vui lòng nhập vị trí ứng tuyển")
             @Size(max = 200, message = "Vị trí tối đa 200 ký tự")
             String position,
             @Size(max = 100) String industry,
@@ -25,6 +24,8 @@ public final class AiToolRequests {
             @Size(max = 50) String difficulty,
             @Size(max = 10) String language,
             UUID jobId,
+            @Size(max = 1000, message = "Đường dẫn tin tuyển dụng tối đa 1000 ký tự")
+            String jobUrl,
             @Min(value = 3, message = "Cần ít nhất 3 câu hỏi")
             @Max(value = 15, message = "Tối đa 15 câu hỏi")
             Integer questionCount
@@ -59,13 +60,14 @@ public final class AiToolRequests {
     }
 
     public record SkillGap(
-            @NotBlank(message = "Vui lòng nhập vị trí mục tiêu")
             @Size(max = 200, message = "Vị trí tối đa 200 ký tự")
             String targetPosition,
             UUID cvId,
             UUID jobId,
-            @Size(max = 8000, message = "Mô tả công việc tối đa 8000 ký tự")
+            @Size(max = 30000, message = "Mô tả công việc tối đa 30000 ký tự")
             String jobDescription,
+            @Size(max = 1000, message = "Đường dẫn tin tuyển dụng tối đa 1000 ký tự")
+            String jobUrl,
             List<String> skills,
             @Size(max = 10) String language
     ) {
@@ -140,6 +142,8 @@ public final class AiToolRequests {
             UUID jobId,
             @Size(max = 200) String position,
             @Size(max = 50) String level,
+            @Size(max = 1000, message = "Đường dẫn tin tuyển dụng tối đa 1000 ký tự")
+            String jobUrl,
             @Min(value = 5, message = "Cần ít nhất 5 câu hỏi")
             @Max(value = 30, message = "Tối đa 30 câu hỏi")
             Integer questionCount,

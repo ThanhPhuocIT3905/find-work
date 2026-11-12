@@ -25,10 +25,10 @@ public record CompanyRequest(
         )
         String taxCode,
 
-        @Size(max = 20, message = "Số điện thoại tối đa 20 ký tự")
+        @Size(max = 100, message = "Mục [Số điện thoại]: Tối đa 100 ký tự")
         String phone,
 
-        @Size(max = 150, message = "Email tối đa 150 ký tự")
+        @Size(max = 255, message = "Mục [Email doanh nghiệp]: Tối đa 255 ký tự")
         String email,
 
         @Size(max = 50, message = "Quy mô nhân sự tối đa 50 ký tự")

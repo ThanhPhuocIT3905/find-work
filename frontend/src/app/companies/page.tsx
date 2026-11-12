@@ -16,7 +16,14 @@ import { companyPath } from "@/lib/urls";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { CardSkeletonGrid } from "@/components/ui/loading-state";
-import { Briefcase, Building2, MapPin, Search } from "lucide-react";
+import {
+  Briefcase,
+  Building2,
+  MapPin,
+  Search,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 
 const PAGE_SIZE = 12;
 
@@ -204,16 +211,18 @@ function CompaniesContent() {
 function CompanyCard({ company }: { company: Company }) {
   const t = useTranslations("companies");
   const { locale } = useLanguage();
+  const coverImage = company.bannerUrl || company.coverUrl;
+
   return (
     <Link
       href={companyPath(company)}
       className="cl-card cl-card-hover group flex h-full flex-col overflow-hidden"
     >
       <div className="relative flex h-24 shrink-0 items-center justify-center overflow-hidden bg-sky">
-        {company.coverUrl ? (
+        {coverImage ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={company.coverUrl}
+            src={coverImage}
             alt={company.name}
             className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
             loading="lazy"
@@ -221,6 +230,12 @@ function CompanyCard({ company }: { company: Company }) {
         ) : (
           <span className="select-none text-3xl font-bold text-brand/20">
             {initials(company.name)}
+          </span>
+        )}
+        {company.verified && (
+          <span className="absolute right-3 top-2.5 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/95 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 shadow-sm">
+            <ShieldCheck className="h-3 w-3" />
+            {t("verified")}
           </span>
         )}
       </div>
@@ -257,7 +272,24 @@ function CompanyCard({ company }: { company: Company }) {
           </div>
         </div>
 
-        <p className="mt-3 line-clamp-3 min-h-[60px] text-xs leading-5 text-muted">
+        {(company.industry || company.companySize) && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            {company.industry && (
+              <span className="inline-flex max-w-full items-center gap-1 truncate rounded-md bg-sky px-2 py-0.5 text-[11px] font-medium text-brand-strong">
+                <Building2 className="h-3 w-3 shrink-0" />
+                <span className="truncate">{company.industry}</span>
+              </span>
+            )}
+            {company.companySize && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-line bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+                <Users className="h-3 w-3 shrink-0 text-muted" />
+                {company.companySize}
+              </span>
+            )}
+          </div>
+        )}
+
+        <p className="mt-2.5 line-clamp-3 min-h-[60px] flex-1 text-xs leading-5 text-muted">
           {company.topJobTitles && company.topJobTitles.length > 0 ? (
             <>
               <span className="font-semibold text-ink-soft">{t("hiringLabel")} </span>

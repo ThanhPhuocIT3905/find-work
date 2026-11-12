@@ -27,4 +27,6 @@ public interface InterviewService {
     void deleteInterview(UUID id, Principal principal);
 
     List<InterviewResponse> getUpcomingInterviews(Principal principal, int limit);
+
+    List<InterviewResponse> getMyCandidateInterviews(Principal principal);
 }

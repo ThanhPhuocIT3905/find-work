@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   ClipboardList,
   ChevronDown,
+  Link2,
   Loader2,
   Sparkles,
 } from "lucide-react";
@@ -38,6 +39,7 @@ const QUESTION_TYPES = [
 
 function InterviewGeneratorContent() {
   const [jobId, setJobId] = useState("");
+  const [jobUrl, setJobUrl] = useState("");
   const [position, setPosition] = useState("");
   const [level, setLevel] = useState(LEVELS[1]);
   const [questionCount, setQuestionCount] = useState(10);
@@ -82,6 +84,7 @@ function InterviewGeneratorContent() {
         "/recruiter/tools/interview-questions",
         {
           jobId: jobId || undefined,
+          jobUrl: jobUrl.trim() || undefined,
           position: position.trim() || undefined,
           level,
           questionCount,
@@ -130,6 +133,27 @@ function InterviewGeneratorContent() {
               jobs={jobs}
               emptyOptionLabel="Không chọn — tự nhập vị trí"
             />
+          </div>
+
+          <div>
+            <label htmlFor="iq-job-url" className="cl-label">
+              Hoặc dán link tin tuyển dụng
+            </label>
+            <div className="relative">
+              <Link2 className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted" />
+              <input
+                id="iq-job-url"
+                type="url"
+                value={jobUrl}
+                onChange={(event) => setJobUrl(event.target.value)}
+                placeholder="https://topcv.vn/tin-tuyen-dung/..."
+                maxLength={1000}
+                className="cl-input pl-9"
+              />
+            </div>
+            <p className="mt-1 text-[11px] text-muted">
+              Hệ thống tự đọc nội dung JD từ link để bộ câu hỏi sát vị trí hơn.
+            </p>
           </div>
 
           <div>
@@ -245,7 +269,7 @@ function InterviewGeneratorContent() {
             type="button"
             onClick={() => mutation.mutate()}
             disabled={
-              (!position.trim() && !jobId) ||
+              (!position.trim() && !jobId && !jobUrl.trim()) ||
               types.length === 0 ||
               mutation.isPending
             }

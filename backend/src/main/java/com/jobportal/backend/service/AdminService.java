@@ -2,6 +2,7 @@ package com.jobportal.backend.service;
 
 import com.jobportal.backend.dto.response.*;
 import com.jobportal.backend.entity.JobStatus;
+import com.jobportal.backend.entity.JobType;
 import com.jobportal.backend.entity.Role;
 import com.jobportal.backend.entity.UserStatus;
 import org.springframework.data.domain.Page;
@@ -16,9 +17,11 @@ public interface AdminService {
 
     UserResponse updateUserStatus(UUID userId, UserStatus status);
 
-    Page<CompanyResponse> getAllCompanies(String keyword, Pageable pageable);
+    Page<CompanyResponse> getAllCompanies(String keyword, Boolean verified, Boolean hasOwner, Pageable pageable);
 
-    Page<JobResponse> getAllJobs(String keyword, JobStatus status, Pageable pageable);
+    Page<JobResponse> getAllJobs(String keyword, JobStatus status, JobType jobType, Pageable pageable);
 
     JobResponse updateJobStatus(UUID jobId, JobStatus status);
+
+    JobResponse updateJobSourceUrl(UUID jobId, String sourceUrl);
 }

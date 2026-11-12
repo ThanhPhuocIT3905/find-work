@@ -435,7 +435,7 @@ interface CoverLetterSamplesProps {
 }
 
 /**
- * 10 mẫu cover letter chuẩn theo thiết kế TopCV, kèm modal xem trước và
+ * 10 mẫu cover letter chuẩn độc quyền của hệ thống FindWork, kèm modal xem trước và
  * tùy chỉnh. Đặt tại anchor #mau-cover-letter để menu CV có thể cuộn tới.
  */
 export function CoverLetterSamples({
@@ -470,10 +470,10 @@ export function CoverLetterSamples({
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
         <div>
           <h2 className="cl-section-title">
-            10 mẫu cover letter chuẩn TopCV
+            10 mẫu Cover Letter chuẩn FindWork
           </h2>
           <p className="mt-1 text-[11px] leading-relaxed text-muted">
-            Thiết kế trực quan theo đúng bố cục TopCV. Nhấn vào mẫu để xem trước,
+            Thiết kế trực quan độc quyền của hệ thống FindWork. Nhấn vào mẫu để xem trước,
             tùy chỉnh ngôn ngữ/font/màu sắc/cỡ chữ rồi áp dụng vào trình soạn
             thảo.
           </p>

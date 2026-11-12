@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,15 +21,18 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     boolean existsByEmail(String email);
 
+    List<User> findByRole(Role role);
+
     long countByRole(Role role);
 
     long countByStatus(UserStatus status);
 
     @Query("""
             SELECT u FROM User u
-            WHERE (:keyword IS NULL
+            WHERE (:keyword IS NULL OR :keyword = ''
                    OR LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                   OR LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')))
+                   OR LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(COALESCE(u.phone, '')) LIKE LOWER(CONCAT('%', :keyword, '%')))
               AND (:role IS NULL OR u.role = :role)
               AND (:status IS NULL OR u.status = :status)
             """)

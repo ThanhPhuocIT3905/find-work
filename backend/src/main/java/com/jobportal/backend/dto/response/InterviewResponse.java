@@ -13,6 +13,8 @@ public record InterviewResponse(
         UUID applicationId,
         UUID jobId,
         String jobTitle,
+        String companyName,
+        String companyLogoUrl,
         UUID candidateId,
         String candidateName,
         String candidateEmail,
@@ -33,11 +35,14 @@ public record InterviewResponse(
         var application = interview.getApplication();
         var candidate = application.getUser();
         var job = application.getJob();
+        var company = job.getCompany();
         return new InterviewResponse(
                 interview.getId(),
                 application.getId(),
                 job.getId(),
                 job.getTitle(),
+                company != null ? company.getName() : null,
+                company != null ? company.getLogoUrl() : null,
                 candidate.getId(),
                 candidate.getFullName(),
                 candidate.getEmail(),

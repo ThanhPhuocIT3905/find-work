@@ -84,6 +84,10 @@ public class Job {
     @Builder.Default
     private JobStatus status = JobStatus.ACTIVE;
 
+    /** Trang gốc của tin tuyển dụng khi Admin nhập từ URL bên ngoài. */
+    @Column(name = "source_url", length = 1000)
+    private String sourceUrl;
+
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(name = "skills", columnDefinition = "text[]")
     private List<String> skills;

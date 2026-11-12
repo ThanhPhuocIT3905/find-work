@@ -12,8 +12,11 @@ public record AiAnalyzeRequest(
 
         UUID jobId,
 
-        @Size(max = 8000, message = "Mô tả công việc tối đa 8000 ký tự")
+        @Size(max = 30000, message = "Mô tả công việc tối đa 30000 ký tự")
         String jobDescription,
+
+        @Size(max = 1000, message = "Đường dẫn tin tuyển dụng tối đa 1000 ký tự")
+        String jobUrl,
 
         @Size(max = 60000, message = "Nội dung CV quá dài, vui lòng rút gọn")
         String cvText,

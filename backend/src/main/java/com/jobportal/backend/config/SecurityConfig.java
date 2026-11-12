@@ -71,6 +71,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/cv/templates", "/api/cv/ai/status").permitAll()
                         // Role-based routes
                         .requestMatchers("/api/candidate/**").hasRole("CANDIDATE")
+                        // /api/scrape-job chỉ mở cho ứng viên; endpoint format-text
+                        // dùng chung cho ứng viên, nhà tuyển dụng và admin khi soạn thảo tin.
+                        .requestMatchers("/api/tools/ai/format-text").hasAnyRole("CANDIDATE", "RECRUITER", "ADMIN")
                         .requestMatchers("/api/tools/**").hasRole("CANDIDATE")
                         .requestMatchers("/api/recruiter/**").hasRole("RECRUITER")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

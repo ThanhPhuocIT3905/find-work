@@ -222,7 +222,7 @@ public class CvPdfServiceImpl implements CvPdfService {
     }
 
     private List<String> railSections(String design) {
-        return switch (design) {
+        List<String> base = switch (design) {
             case "basic1" -> List.of("summary", "skills");
             case "basic3" -> List.of("summary", "skills");
             case "clarity" -> List.of("education", "skills");
@@ -241,10 +241,17 @@ public class CvPdfServiceImpl implements CvPdfService {
             case "sapphire", "graphite", "coral", "plum", "forest", "orchid" -> List.of("skills", "projects");
             default -> List.of();
         };
+        if (base.isEmpty()) {
+            return base;
+        }
+        List<String> full = new ArrayList<>(base);
+        full.add("certifications");
+        full.add("interests");
+        return full;
     }
 
     private List<String> mainSections(String design) {
-        return switch (design) {
+        List<String> base = switch (design) {
             case "basic1" -> List.of("education", "experience", "projects");
             case "basic3" -> List.of("education", "experience", "projects");
             case "clarity" -> List.of("summary", "experience", "projects");
@@ -266,6 +273,14 @@ public class CvPdfServiceImpl implements CvPdfService {
                     -> List.of("summary", "experience", "education", "projects", "skills");
             default -> List.of("summary", "education", "experience", "projects", "skills");
         };
+        List<String> rail = railSections(design);
+        List<String> full = new ArrayList<>(base);
+        for (String extra : List.of("certifications", "awards", "activities", "interests", "references")) {
+            if (!rail.contains(extra) && !full.contains(extra)) {
+                full.add(extra);
+            }
+        }
+        return full;
     }
 
     private void appendRailPage(StringBuilder sb, Cv cv, CvPersonalInfo info, Spec s) {
@@ -550,7 +565,7 @@ public class CvPdfServiceImpl implements CvPdfService {
             /* ---------- 25 mẫu bổ sung: header ---------- */
             case "aurora", "ocean", "plum", "denim" -> { // split: avatar trái, tên giữa, liên hệ phải
                 sb.append("<div class=\"hdr-split\" style=\"background:")
-                        .append(s.secondary()).append(";\"><div class=\"hdr-table\"><tr><td class=\"hdr-avatar\">");
+                        .append(s.secondary()).append(";\"><table class=\"hdr-table\"><tr><td class=\"hdr-avatar\">");
                 appendAvatar(sb, info, "avatar-lg", accent);
                 sb.append("</td><td style=\"text-align:center;\"><h1 class=\"name\">").append(name)
                         .append("</h1><p class=\"position\">").append(position).append("</p></td><td class=\"hdr-avatar\"></td></tr></table>");
@@ -576,7 +591,7 @@ public class CvPdfServiceImpl implements CvPdfService {
             }
             case "sunset", "sand", "olive", "orchid" -> { // right: tên trái, avatar phải
                 sb.append("<div class=\"hdr-right\" style=\"background:")
-                        .append(s.secondary()).append(";\"><table class=\"hdr-table\"><tr><td><h1 class=\"name\" style=\"color:\"")
+                        .append(s.secondary()).append(";\"><table class=\"hdr-table\"><tr><td><h1 class=\"name\" style=\"color:")
                         .append(accent).append(";\">").append(name).append("</h1><p class=\"position\">")
                         .append(position).append("</p></td><td class=\"hdr-avatar\">");
                 appendAvatar(sb, info, "avatar-lg", accent);
@@ -593,7 +608,7 @@ public class CvPdfServiceImpl implements CvPdfService {
                 sb.append("<div class=\"hdr-band\" style=\"background:")
                         .append(s.secondary()).append(";\"><table class=\"hdr-table\"><tr><td class=\"hdr-avatar\">");
                 appendAvatar(sb, info, "avatar-lg", accent);
-                sb.append("</td><td style=\"text-align:center;\"><h1 class=\"name\" style=\"color:\"")
+                sb.append("</td><td style=\"text-align:center;\"><h1 class=\"name\" style=\"color:")
                         .append(accent).append(";\">").append(name).append("</h1><p class=\"position\">")
                         .append(position).append("</p></td><td class=\"hdr-avatar\"></td></tr></table></div>");
             }
@@ -682,15 +697,90 @@ public class CvPdfServiceImpl implements CvPdfService {
                 sectionEnd(sb);
             }
             case "skills" -> {
-                if (cv.getSkills() == null || cv.getSkills().isEmpty()) {
+                List<CvSkill> coreSkills = filterSkillsByCategory(cv.getSkills(), List.of("technical", "soft", ""));
+                if (coreSkills.isEmpty()) {
                     return;
                 }
                 sectionStart(sb, label(en, "Kỹ năng", "Skills"), headingKind, s, dark, index);
-                appendSkills(sb, cv.getSkills(), s, dark);
+                appendSkills(sb, coreSkills, s, dark);
+                sectionEnd(sb);
+            }
+            case "certifications" -> {
+                List<CvSkill> certs = filterSkillsByCategory(cv.getSkills(), List.of("certificate", "language"));
+                if (certs.isEmpty()) {
+                    return;
+                }
+                sectionStart(sb, label(en, "Chứng chỉ & Ngoại ngữ", "Certifications & Languages"), headingKind, s, dark, index);
+                appendCustomItems(sb, certs, dark);
+                sectionEnd(sb);
+            }
+            case "awards" -> {
+                List<CvSkill> awards = filterSkillsByCategory(cv.getSkills(), List.of("award"));
+                if (awards.isEmpty()) {
+                    return;
+                }
+                sectionStart(sb, label(en, "Giải thưởng & Danh hiệu", "Awards & Honors"), headingKind, s, dark, index);
+                appendCustomItems(sb, awards, dark);
+                sectionEnd(sb);
+            }
+            case "activities" -> {
+                List<CvSkill> activities = filterSkillsByCategory(cv.getSkills(), List.of("activity"));
+                if (activities.isEmpty()) {
+                    return;
+                }
+                sectionStart(sb, label(en, "Hoạt động & Tình nguyện", "Activities & Volunteering"), headingKind, s, dark, index);
+                appendCustomItems(sb, activities, dark);
+                sectionEnd(sb);
+            }
+            case "interests" -> {
+                List<CvSkill> interests = filterSkillsByCategory(cv.getSkills(), List.of("interest"));
+                if (interests.isEmpty()) {
+                    return;
+                }
+                sectionStart(sb, label(en, "Sở thích cá nhân", "Interests"), headingKind, s, dark, index);
+                appendSkills(sb, interests, s, dark);
+                sectionEnd(sb);
+            }
+            case "references" -> {
+                List<CvSkill> refs = filterSkillsByCategory(cv.getSkills(), List.of("reference"));
+                if (refs.isEmpty()) {
+                    return;
+                }
+                sectionStart(sb, label(en, "Người tham chiếu", "References"), headingKind, s, dark, index);
+                appendCustomItems(sb, refs, dark);
                 sectionEnd(sb);
             }
             default -> {
             }
+        }
+    }
+
+    private List<CvSkill> filterSkillsByCategory(List<CvSkill> all, List<String> allowedCategories) {
+        if (all == null || all.isEmpty()) {
+            return List.of();
+        }
+        return all.stream()
+                .filter(item -> StringUtils.hasText(item.getName()))
+                .filter(item -> {
+                    String cat = item.getCategory() == null ? "" : item.getCategory().trim().toLowerCase();
+                    if (cat.isEmpty()) {
+                        return allowedCategories.contains("") || allowedCategories.contains("technical");
+                    }
+                    return allowedCategories.contains(cat);
+                })
+                .toList();
+    }
+
+    private void appendCustomItems(StringBuilder sb, List<CvSkill> items, boolean dark) {
+        for (CvSkill item : items) {
+            sb.append("<div class=\"item\"><table class=\"head\"><tr><td class=\"item-title\"><strong>")
+                    .append(text(item.getName())).append("</strong></td>");
+            if (StringUtils.hasText(item.getLevel())) {
+                sb.append("<td class=\"item-date\"")
+                        .append(dark ? " style=\"color:#e2e2e2;\"" : "")
+                        .append(">").append(text(item.getLevel())).append("</td>");
+            }
+            sb.append("</tr></table></div>");
         }
     }
 
@@ -704,30 +794,31 @@ public class CvPdfServiceImpl implements CvPdfService {
     }
 
     private void appendHeading(StringBuilder sb, String title, String kind, Spec s, boolean dark, int index) {
+        String safeTitle = text(title);
         String accent = s.accent();
         String color = dark ? "#ffffff" : accent;
         switch (kind) {
-            case "bar" -> sb.append("<h2 class=\"h-bar\">").append(title).append("</h2>");
-            case "band" -> sb.append("<h2 class=\"h-band\">").append(title).append("</h2>");
+            case "bar" -> sb.append("<h2 class=\"h-bar\">").append(safeTitle).append("</h2>");
+            case "band" -> sb.append("<h2 class=\"h-band\">").append(safeTitle).append("</h2>");
             case "darkBar" -> sb.append("<h2 class=\"h-bar\" style=\"background:").append(accent).append(";\">")
-                    .append(title).append("</h2>");
+                    .append(safeTitle).append("</h2>");
             case "pill" -> sb.append("<h2 class=\"h-pill\" style=\"border-color:").append(color)
-                    .append(";color:").append(color).append(";\">").append(title).append("</h2>");
+                    .append(";color:").append(color).append(";\">").append(safeTitle).append("</h2>");
             case "number" -> sb.append("<h2 class=\"h-number\"><span class=\"num\" style=\"background:")
-                    .append(accent).append(";\">").append(index).append("</span>").append(title).append("</h2>");
+                    .append(accent).append(";\">").append(index).append("</span>").append(safeTitle).append("</h2>");
             case "leftBorder" -> sb.append("<h2 class=\"h-left\" style=\"border-color:").append(color)
-                    .append(";color:").append(color).append(";\">").append(title).append("</h2>");
+                    .append(";color:").append(color).append(";\">").append(safeTitle).append("</h2>");
             case "card" -> sb.append("<h2 class=\"h-card\" style=\"background:").append(s.secondary())
-                    .append(";color:").append(accent).append(";\">").append(title).append("</h2>");
-            case "railBox" -> sb.append("<h2 class=\"h-rail-box\">").append(title).append("</h2>");
-            case "rail" -> sb.append("<h2 class=\"h-rail\">").append(title).append("</h2>");
+                    .append(";color:").append(accent).append(";\">").append(safeTitle).append("</h2>");
+            case "railBox" -> sb.append("<h2 class=\"h-rail-box\">").append(safeTitle).append("</h2>");
+            case "rail" -> sb.append("<h2 class=\"h-rail\">").append(safeTitle).append("</h2>");
             case "railLight" -> sb.append("<h2 class=\"h-rail-light\" style=\"color:").append(accent)
-                    .append(";border-color:").append(accent).append(";\">").append(title).append("</h2>");
-            case "rule" -> sb.append("<h2 class=\"h-rule\">").append(title).append("</h2>");
+                    .append(";border-color:").append(accent).append(";\">").append(safeTitle).append("</h2>");
+            case "rule" -> sb.append("<h2 class=\"h-rule\">").append(safeTitle).append("</h2>");
             case "plain" -> sb.append("<h2 class=\"h-plain\" style=\"color:")
-                    .append(dark ? "#ffffff" : "#111827").append(";\">").append(title).append("</h2>");
+                    .append(dark ? "#ffffff" : "#111827").append(";\">").append(safeTitle).append("</h2>");
             default -> sb.append("<h2 class=\"h-accent\" style=\"color:").append(color)
-                    .append(";border-color:").append(color).append(";\">").append(title).append("</h2>");
+                    .append(";border-color:").append(color).append(";\">").append(safeTitle).append("</h2>");
         }
     }
 
@@ -986,19 +1077,21 @@ public class CvPdfServiceImpl implements CvPdfService {
     }
 
     private String initials(CvPersonalInfo info) {
-        String name = name(info);
-        String[] parts = name.trim().split("\\s+");
+        String rawName = info != null && StringUtils.hasText(info.getFullName())
+                ? info.getFullName().trim()
+                : "CV";
+        String[] parts = rawName.split("\\s+");
         if (parts.length == 0) {
             return "CV";
         }
         StringBuilder sb = new StringBuilder();
         int start = Math.max(0, parts.length - 2);
         for (int i = start; i < parts.length; i++) {
-            if (!parts[i].isEmpty()) {
+            if (!parts[i].isEmpty() && Character.isLetterOrDigit(parts[i].charAt(0))) {
                 sb.append(Character.toUpperCase(parts[i].charAt(0)));
             }
         }
-        return sb.length() == 0 ? "CV" : sb.toString();
+        return sb.length() == 0 ? "CV" : text(sb.toString());
     }
 
     private String name(CvPersonalInfo info) {

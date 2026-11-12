@@ -33,7 +33,9 @@ public record JobResponse(
         Instant createdAt,
         Instant updatedAt,
         Long applicationCount,
-        Boolean isExpired
+        Boolean isExpired,
+        String sourceUrl,
+        Boolean canApplyInternally
 ) {
     public static JobResponse fromEntity(Job job) {
         return fromEntity(job, null);
@@ -41,6 +43,9 @@ public record JobResponse(
 
     public static JobResponse fromEntity(Job job, Long applicationCount) {
         boolean expired = job.getDeadline() != null && job.getDeadline().isBefore(Instant.now());
+        // Tin nhập từ nguồn ngoài vào công ty chưa có tài khoản HR chỉ có thể
+        // ứng tuyển tại trang gốc; không nhận hồ sơ nội bộ để tránh đơn bị treo.
+        boolean canApplyInternally = job.getCompany() != null && job.getCompany().getUser() != null;
         return new JobResponse(
                 job.getId(),
                 CompanyResponse.fromEntity(job.getCompany()),
@@ -66,7 +71,9 @@ public record JobResponse(
                 job.getCreatedAt(),
                 job.getUpdatedAt(),
                 applicationCount,
-                expired
+                expired,
+                job.getSourceUrl(),
+                canApplyInternally
         );
     }
 }

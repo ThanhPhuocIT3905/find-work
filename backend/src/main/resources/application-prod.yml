@@ -6,7 +6,7 @@ spring:
 
 app:
   cors:
-    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://findworkvn.viuphuthien.id.vn,https://find-workvn.vercel.app}
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://findworkvn.viuphuthien.id.vn,https://find-work-olive.vercel.app,https://find-workvn.vercel.app}
 
 logging:
   level:

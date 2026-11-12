@@ -2,6 +2,7 @@ package com.jobportal.backend.repository;
 
 import com.jobportal.backend.entity.Job;
 import com.jobportal.backend.entity.JobStatus;
+import com.jobportal.backend.entity.JobType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface JobRepository extends JpaRepository<Job, UUID>, JpaSpecificationExecutor<Job> {
@@ -33,6 +35,18 @@ public interface JobRepository extends JpaRepository<Job, UUID>, JpaSpecificatio
     long countByStatus(JobStatus status);
 
     long countByCompanyIdAndStatus(UUID companyId, JobStatus status);
+
+    /**
+     * Tìm tin vừa được tạo trùng nội dung (cùng công ty, tiêu đề, mô tả) trong một
+     * khoảng thời gian ngắn. Dùng để chặn trường hợp admin bấm "Lưu" hai lần hoặc
+     * trình duyệt tự gửi lại request.
+     */
+    Optional<Job> findFirstByCompanyIdAndTitleIgnoreCaseAndDescriptionAndCreatedAtAfter(
+            UUID companyId,
+            String title,
+            String description,
+            Instant createdAfter
+    );
 
     long countByStatusAndDeadlineBefore(JobStatus status, Instant deadline);
 
@@ -63,14 +77,33 @@ public interface JobRepository extends JpaRepository<Job, UUID>, JpaSpecificatio
 
     @Query("""
             SELECT j FROM Job j
-            WHERE (:keyword IS NULL
+            WHERE (:keyword IS NULL OR :keyword = ''
                    OR LOWER(j.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                   OR LOWER(j.company.name) LIKE LOWER(CONCAT('%', :keyword, '%')))
+                   OR LOWER(j.company.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(COALESCE(j.location, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(COALESCE(j.category, '')) LIKE LOWER(CONCAT('%', :keyword, '%')))
               AND (:status IS NULL OR j.status = :status)
             """)
     Page<Job> searchAdminJobs(
             @Param("keyword") String keyword,
             @Param("status") JobStatus status,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT j FROM Job j
+            WHERE (:keyword IS NULL OR :keyword = ''
+                   OR LOWER(j.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(j.company.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(COALESCE(j.location, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(COALESCE(j.category, '')) LIKE LOWER(CONCAT('%', :keyword, '%')))
+              AND (:status IS NULL OR j.status = :status)
+              AND (:jobType IS NULL OR j.jobType = :jobType)
+            """)
+    Page<Job> searchAdminJobs(
+            @Param("keyword") String keyword,
+            @Param("status") JobStatus status,
+            @Param("jobType") JobType jobType,
             Pageable pageable
     );
 

@@ -8,11 +8,13 @@ import api from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { ChangePasswordCard } from "@/components/auth/ChangePasswordCard";
-import { CompanyResponse, CompanyRequest } from "@/types/company";
+import { CompanyResponse, CompanyRequest, ClaimableCompany, CompanyClaim, CompanyClaimResult } from "@/types/company";
 import { FileUploadResponse } from "@/types/candidate";
+import type { CompanyProfile } from "@/types/web-scrape";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { CompanyCombobox } from "@/components/ui/company-combobox";
 import { toast } from "sonner";
 import {
   Building2,
@@ -36,6 +38,9 @@ import {
   ShieldAlert,
   Sparkles,
   Landmark,
+  Clock,
+  UserPlus,
+  BadgeCheck,
 } from "lucide-react";
 
 type FieldErrors = Partial<
@@ -57,6 +62,58 @@ type FieldErrors = Partial<
 >;
 
 const URL_PATTERN = /^https?:\/\/.+/i;
+
+/** Cho phép nhập "congty.vn" thay vì bắt buộc gõ https://. */
+function normalizeWebsiteInput(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  return URL_PATTERN.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+/** Cắt dữ liệu AI trả về theo đúng giới hạn cột database. */
+function limitText(value: string | null | undefined, max: number): string {
+  if (!value) return "";
+  const trimmed = value.trim();
+  return trimmed.length > max ? trimmed.slice(0, max).trimEnd() : trimmed;
+}
+
+const SINGLE_EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+function splitEmailTokens(raw: string): string[] {
+  if (!raw.trim()) return [];
+  return Array.from(
+    new Set(
+      raw
+        .trim()
+        .split(/\s*(?:[,;|/]|\s+-\s+)\s*|\s+/)
+        .map((item) => item.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  );
+}
+
+function validateAndNormalizeEmails(raw: string): {
+  normalized: string;
+  validEmails: string[];
+  invalidToken?: string;
+} {
+  const tokens = splitEmailTokens(raw);
+  if (tokens.length === 0) {
+    return { normalized: "", validEmails: [] };
+  }
+  const invalid = tokens.find((token) => !SINGLE_EMAIL_REGEX.test(token));
+  if (invalid) {
+    return {
+      normalized: raw.trim(),
+      validEmails: tokens.filter((t) => SINGLE_EMAIL_REGEX.test(t)),
+      invalidToken: invalid,
+    };
+  }
+  return {
+    normalized: tokens.join(", "),
+    validEmails: tokens,
+  };
+}
 
 const COMPANY_SIZE_OPTIONS = [
   "1-10 nhân viên",
@@ -191,6 +248,59 @@ function RecruiterCompanyForm({
     },
   });
 
+  const autofillMutation = useMutation({
+    mutationFn: async (url: string) => {
+      const res = await api.post<CompanyProfile>(
+        "/recruiter/company/autofill",
+        { url },
+      );
+      return res.data;
+    },
+    onSuccess: (data) => {
+      if (data.name) setName(limitText(data.name, 150));
+      if (data.website) setWebsite(limitText(data.website, 255));
+      if (data.logoUrl) setLogoUrl(data.logoUrl);
+      if (data.location) setLocation(limitText(data.location, 150));
+      if (data.industry) setIndustry(limitText(data.industry, 150));
+      if (data.companySize) setCompanySize(limitText(data.companySize, 50));
+      if (data.foundedYear) setFoundedYear(String(data.foundedYear));
+      if (data.description) setDescription(data.description);
+      if (data.culture) setCulture(data.culture);
+      if (data.benefits) setBenefits(data.benefits);
+      if (data.phone) setPhone(limitText(data.phone, 100));
+      if (data.email) {
+        const normalizedEmail =
+          validateAndNormalizeEmails(data.email).normalized || data.email;
+        setEmail(limitText(normalizedEmail, 255));
+      }
+      toast.success(
+        "Đã điền thông tin từ website. Vui lòng kiểm tra lại trước khi lưu.",
+      );
+    },
+    onError: (error) => {
+      toast.error(
+        getApiErrorMessage(
+          error,
+          "Không đọc được website này. Vui lòng nhập thông tin thủ công.",
+        ),
+      );
+    },
+  });
+
+  const handleAutofill = () => {
+    const url = normalizeWebsiteInput(website);
+    if (!url) {
+      setErrors((current) => ({
+        ...current,
+        website: "Nhập website công ty trước khi tự động điền.",
+      }));
+      return;
+    }
+    setWebsite(url);
+    setErrors((current) => ({ ...current, website: undefined }));
+    autofillMutation.mutate(url);
+  };
+
   const validate = (payload: CompanyRequest): FieldErrors => {
     const next: FieldErrors = {};
     if (!payload.name.trim()) next.name = "Tên công ty không được để trống.";
@@ -212,14 +322,25 @@ function RecruiterCompanyForm({
     if (payload.taxCode && !/^[0-9][0-9\s-]{8,19}$/.test(payload.taxCode.trim())) {
       next.taxCode = "Mã số thuế chỉ gồm chữ số, dấu gạch ngang (10-20 ký tự).";
     }
-    if (payload.phone && !/^[0-9+().\-\s]{8,20}$/.test(payload.phone.trim())) {
-      next.phone = "Số điện thoại không hợp lệ (8-20 ký tự).";
+    if (payload.phone) {
+      const phoneParts = payload.phone
+        .trim()
+        .split(/\s*(?:[,;|/]|\s+-\s+)\s*/)
+        .filter(Boolean);
+      const invalidPhone = phoneParts.find(
+        (p) => !/^[0-9+().\-\s]{7,30}$/.test(p) || p.replace(/[^0-9]/g, "").length < 7,
+      );
+      if (invalidPhone) {
+        next.phone = `Số điện thoại "${invalidPhone}" không hợp lệ (cần 8-15 chữ số).`;
+      }
     }
-    if (
-      payload.email &&
-      !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(payload.email.trim())
-    ) {
-      next.email = "Email công ty không hợp lệ.";
+    if (payload.email) {
+      const emailCheck = validateAndNormalizeEmails(payload.email);
+      if (emailCheck.invalidToken) {
+        next.email = `Địa chỉ "${emailCheck.invalidToken}" không đúng định dạng email.`;
+      } else if (emailCheck.normalized.length > 255) {
+        next.email = "Danh sách email tối đa 255 ký tự.";
+      }
     }
     if ((payload.companySize?.length ?? 0) > 50) {
       next.companySize = "Quy mô nhân sự tối đa 50 ký tự.";
@@ -247,16 +368,19 @@ function RecruiterCompanyForm({
     const parsedYear = foundedYear.trim()
       ? Number(foundedYear.trim())
       : undefined;
+    const normalizedEmail = email.trim()
+      ? validateAndNormalizeEmails(email).normalized || email.trim()
+      : undefined;
     const payload: CompanyRequest = {
       name: name.trim(),
       logoUrl: logoUrl.trim() || undefined,
       bannerUrl: bannerUrl.trim() || undefined,
-      website: website.trim() || undefined,
+      website: normalizeWebsiteInput(website) || undefined,
       location: location.trim() || undefined,
       industry: industry.trim() || undefined,
       taxCode: taxCode.trim() || undefined,
       phone: phone.trim() || undefined,
-      email: email.trim() || undefined,
+      email: normalizedEmail,
       companySize: companySize.trim() || undefined,
       foundedYear: Number.isFinite(parsedYear) ? parsedYear : undefined,
       description: description.trim() || undefined,
@@ -309,6 +433,8 @@ function RecruiterCompanyForm({
           </span>
         </div>
       )}
+
+      {!isEditing && <ClaimCompanyCard />}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <form onSubmit={handleSubmit} className="space-y-6 lg:col-span-2">
@@ -492,6 +618,19 @@ function RecruiterCompanyForm({
                     {errors.website}
                   </p>
                 )}
+                <button
+                  type="button"
+                  onClick={handleAutofill}
+                  disabled={!website.trim() || autofillMutation.isPending}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-brand/30 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand-strong transition hover:bg-sky disabled:opacity-60"
+                >
+                  {autofillMutation.isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  Tự động điền từ website
+                </button>
               </div>
 
               <div>
@@ -616,13 +755,13 @@ function RecruiterCompanyForm({
                     id="company-phone"
                     type="tel"
                     value={phone}
-                    maxLength={20}
+                    maxLength={100}
                     onChange={(event) => {
                       setPhone(event.target.value);
                       if (errors.phone)
                         setErrors((c) => ({ ...c, phone: undefined }));
                     }}
-                    placeholder="024 1234 5678"
+                    placeholder="024 1234 5678 - 0985 448 048"
                     aria-invalid={!!errors.phone}
                     className={`w-full rounded-lg border py-2.5 pl-10 pr-4 text-sm focus:ring-2 focus:ring-brand/20 focus:outline-none ${
                       errors.phone
@@ -641,23 +780,34 @@ function RecruiterCompanyForm({
               <div>
                 <label
                   htmlFor="company-email"
-                  className="mb-1 block text-sm font-medium text-ink-soft"
+                  className="mb-1 flex items-center justify-between gap-2 text-sm font-medium text-ink-soft"
                 >
-                  Email tuyển dụng
+                  <span>Email tuyển dụng</span>
+                  {splitEmailTokens(email).length > 1 && (
+                    <span className="rounded-full bg-sky px-2 py-0.5 text-[10px] font-bold text-brand">
+                      {splitEmailTokens(email).length} email
+                    </span>
+                  )}
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-3.5 h-4 w-4 text-muted" />
                   <input
                     id="company-email"
-                    type="email"
+                    type="text"
                     value={email}
-                    maxLength={150}
+                    maxLength={255}
                     onChange={(event) => {
                       setEmail(event.target.value);
                       if (errors.email)
                         setErrors((c) => ({ ...c, email: undefined }));
                     }}
-                    placeholder="tuyendung@abc-tech.vn"
+                    onBlur={() => {
+                      const check = validateAndNormalizeEmails(email);
+                      if (!check.invalidToken && check.normalized) {
+                        setEmail(check.normalized);
+                      }
+                    }}
+                    placeholder="tuyendung@abc-tech.vn, hr@abc-tech.vn"
                     aria-invalid={!!errors.email}
                     className={`w-full rounded-lg border py-2.5 pl-10 pr-4 text-sm focus:ring-2 focus:ring-brand/20 focus:outline-none ${
                       errors.email
@@ -666,9 +816,13 @@ function RecruiterCompanyForm({
                     }`}
                   />
                 </div>
-                {errors.email && (
+                {errors.email ? (
                   <p className="mt-1 text-xs font-medium text-rose-600">
                     {errors.email}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-muted">
+                    Hỗ trợ nhập 1 hoặc nhiều email (ngăn cách bằng dấu phẩy hoặc gạch ngang).
                   </p>
                 )}
               </div>
@@ -1053,6 +1207,208 @@ function RecruiterCompanyForm({
         </aside>
       </div>
     </div>
+  );
+}
+
+function ClaimCompanyCard() {
+  const queryClient = useQueryClient();
+  const [selectedId, setSelectedId] = useState("");
+  const [website, setWebsite] = useState("");
+
+  const claimableQuery = useQuery<ClaimableCompany[]>({
+    queryKey: ["claimable-companies"],
+    queryFn: async () => {
+      const res = await api.get<ClaimableCompany[]>(
+        "/recruiter/company/claimable?limit=50",
+      );
+      return res.data;
+    },
+    retry: false,
+  });
+
+  const myClaimQuery = useQuery<CompanyClaim | null>({
+    queryKey: ["my-company-claim"],
+    queryFn: async () => {
+      const res = await api.get<CompanyClaim | null>(
+        "/recruiter/company/claim",
+      );
+      return res.data;
+    },
+    retry: false,
+  });
+
+  const claimMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedId) {
+        throw new Error("Vui lòng chọn công ty cần nhận.");
+      }
+      const res = await api.post<CompanyClaimResult>(
+        "/recruiter/company/claim",
+        {
+          companyId: selectedId,
+          website: website.trim() || null,
+        },
+      );
+      return res.data;
+    },
+    onSuccess: (result) => {
+      if (result.status === "CLAIMED") {
+        toast.success(
+          result.message || "Đã nhận quyền sở hữu công ty thành công.",
+        );
+      } else {
+        toast.success(
+          result.message || "Đã gửi yêu cầu nhận công ty để admin duyệt.",
+        );
+      }
+      queryClient.invalidateQueries({ queryKey: ["recruiter-company"] });
+      queryClient.invalidateQueries({ queryKey: ["my-company-claim"] });
+      queryClient.invalidateQueries({ queryKey: ["claimable-companies"] });
+      setSelectedId("");
+      setWebsite("");
+    },
+    onError: (error) => {
+      toast.error(
+        getApiErrorMessage(error, "Không gửi được yêu cầu nhận công ty."),
+      );
+    },
+  });
+
+  const claimableCompanies = claimableQuery.data ?? [];
+  const selectedCompany = claimableCompanies.find(
+    (company) => company.id === selectedId,
+  );
+  const myClaim = myClaimQuery.data;
+
+  return (
+    <section className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-sm">
+          <Building2 className="h-4 w-4" />
+        </span>
+        <div>
+          <p className="text-sm font-bold text-ink">
+            Công ty của bạn đã có trên FindWork?
+          </p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">
+            Chọn công ty chưa có chủ sở hữu để nhận quản lý. Nếu email của bạn
+            dùng tên miền trùng website công ty, hệ thống sẽ xác minh và duyệt
+            ngay; ngược lại yêu cầu sẽ chờ admin duyệt.
+          </p>
+        </div>
+      </div>
+
+      {myClaim && (
+        <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
+          <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            Yêu cầu nhận công ty <strong>{myClaim.companyName}</strong> đã được
+            gửi và đang chờ admin duyệt.
+          </span>
+        </div>
+      )}
+
+      <div className="mt-3">
+        <label className="mb-1 block text-xs font-semibold text-ink-soft">
+          Chọn công ty chưa có chủ sở hữu
+        </label>
+        <CompanyCombobox
+          companies={claimableCompanies}
+          value={selectedId}
+          onChange={(id) => {
+            setSelectedId(id);
+            const company = claimableCompanies.find((item) => item.id === id);
+            setWebsite(company?.website ?? "");
+          }}
+          placeholder={
+            claimableQuery.isLoading
+              ? "Đang tải danh sách công ty..."
+              : "— Chọn công ty —"
+          }
+          searchPlaceholder="Tìm theo tên, website, địa điểm..."
+          emptyText="Không có công ty chưa có chủ phù hợp."
+          disabled={claimableQuery.isLoading}
+        />
+        {claimableQuery.isError && (
+          <p className="mt-1 text-[11px] text-rose-600">
+            {getApiErrorMessage(
+              claimableQuery.error,
+              "Không tải được danh sách công ty.",
+            )}
+          </p>
+        )}
+      </div>
+
+      {selectedCompany && (
+        <div className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-white p-3">
+          {selectedCompany.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={selectedCompany.logoUrl}
+              alt={selectedCompany.name}
+              className="h-10 w-10 shrink-0 rounded-lg border border-line object-cover"
+            />
+          ) : (
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky text-xs font-bold text-brand">
+              {selectedCompany.name.slice(0, 2).toUpperCase()}
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-ink">
+              {selectedCompany.name}
+            </p>
+            <p className="truncate text-xs text-muted">
+              {[selectedCompany.industry, selectedCompany.location]
+                .filter(Boolean)
+                .join(" · ") || "Chưa cập nhật thông tin"}
+            </p>
+            {selectedCompany.website && (
+              <a
+                href={selectedCompany.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-0.5 inline-flex max-w-full items-center gap-1 truncate text-[11px] font-medium text-brand hover:underline"
+              >
+                <Globe className="h-3 w-3 shrink-0" />
+                <span className="truncate">{selectedCompany.website}</span>
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-3">
+        <label className="mb-1 block text-xs font-semibold text-ink-soft">
+          Website công ty (dùng để đối chiếu tên miền email)
+        </label>
+        <input
+          value={website}
+          onChange={(event) => setWebsite(event.target.value)}
+          placeholder="https://congty.vn"
+          className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/10"
+        />
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => claimMutation.mutate()}
+          disabled={!selectedId || claimMutation.isPending}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong disabled:opacity-60"
+        >
+          {claimMutation.isPending ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <UserPlus className="h-3.5 w-3.5" />
+          )}
+          Nhận công ty
+        </button>
+        <span className="inline-flex items-center gap-1 text-[11px] text-muted">
+          <BadgeCheck className="h-3.5 w-3.5 text-emerald-600" />
+          Duyệt ngay nếu email khớp tên miền website
+        </span>
+      </div>
+    </section>
   );
 }
 

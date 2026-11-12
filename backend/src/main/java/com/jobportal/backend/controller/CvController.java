@@ -5,6 +5,7 @@ import com.jobportal.backend.dto.response.CvResponse;
 import com.jobportal.backend.dto.response.CvSummaryResponse;
 import com.jobportal.backend.dto.response.CvTemplateResponse;
 import com.jobportal.backend.dto.response.CvVersionResponse;
+import com.jobportal.backend.dto.response.FileUploadResponse;
 import com.jobportal.backend.service.CvService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -77,5 +78,10 @@ public class CvController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdf);
+    }
+
+    @PostMapping("/{id}/sync-profile")
+    public ResponseEntity<FileUploadResponse> syncToProfile(@PathVariable UUID id, Principal principal) {
+        return ResponseEntity.ok(cvService.syncToProfile(id, principal));
     }
 }

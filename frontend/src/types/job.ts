@@ -10,16 +10,25 @@ export interface Company {
   id: string;
   name: string;
   logoUrl?: string;
+  bannerUrl?: string;
   coverUrl?: string;
   website?: string;
   description?: string;
   location?: string;
   industry?: string;
   taxCode?: string;
+  phone?: string;
+  email?: string;
+  companySize?: string;
+  foundedYear?: number;
+  culture?: string;
+  benefits?: string;
   createdAt?: string;
+  updatedAt?: string;
   activeJobCount?: number;
   topJobTitles?: string[];
   verified?: boolean;
+  ownerEmail?: string;
 }
 
 export interface Job {
@@ -47,6 +56,10 @@ export interface Job {
   updatedAt?: string;
   applicationCount?: number;
   isExpired?: boolean;
+  /** Trang gốc khi tin được Admin nhập từ URL bên ngoài. */
+  sourceUrl?: string;
+  /** false khi công ty chưa có tài khoản HR nhận hồ sơ trong hệ thống. */
+  canApplyInternally?: boolean;
   company: Company;
 }
 

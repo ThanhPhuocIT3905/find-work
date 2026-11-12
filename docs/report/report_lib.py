@@ -180,7 +180,7 @@ class Report:
         run = fp.add_run("Trang ")
         run.font.name = FONT
         run.font.size = Pt(10)
-        _add_field(fp, " PAGE ", "1")
+        _add_field(fp, " PAGE ", "")
 
     # ---------- text ----------
     def h1(self, text: str, page_break: bool = True):

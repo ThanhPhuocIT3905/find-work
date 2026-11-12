@@ -9,6 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { CompanyResponse } from "@/types/company";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import {
   BarChart3,
   Bell,
@@ -404,13 +405,7 @@ export function EmployerShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <Link
-            href="/recruiter/applications?status=APPLIED"
-            className="relative rounded-xl border border-line bg-white p-2 text-ink-soft transition hover:bg-sky hover:text-brand"
-            aria-label="Thông báo hồ sơ mới"
-          >
-            <Bell className="h-[18px] w-[18px]" />
-          </Link>
+          <NotificationBell />
 
           <Link
             href="/recruiter/jobs/create"

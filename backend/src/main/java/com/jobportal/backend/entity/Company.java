@@ -21,8 +21,13 @@ public class Company {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    /**
+     * Tài khoản nhà tuyển dụng sở hữu hồ sơ.
+     * Có thể null với công ty do admin tạo từ luồng nhập tin (công ty "chưa có chủ"),
+     * sau đó nhà tuyển dụng có thể nhận quyền sở hữu.
+     */
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    @JoinColumn(name = "user_id", unique = true)
     private User user;
 
     @Column(nullable = false, length = 150)
@@ -46,10 +51,10 @@ public class Company {
     @Column(name = "tax_code", length = 50)
     private String taxCode;
 
-    @Column(length = 20)
+    @Column(length = 100)
     private String phone;
 
-    @Column(length = 150)
+    @Column(length = 255)
     private String email;
 
     @Column(name = "company_size", length = 50)

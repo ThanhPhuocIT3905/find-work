@@ -10,6 +10,7 @@ import { useSavedJobs } from "@/lib/saved-jobs";
 import { useMounted } from "@/lib/use-mounted";
 import { cn } from "@/lib/utils";
 import { MobileNav } from "@/components/layout/MobileNav";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import {
@@ -120,7 +121,7 @@ export function Navbar() {
     <>
       <header className="sticky top-0 z-[1040] h-[58px] w-full border-b border-line bg-white/90 backdrop-blur-md">
         <nav
-          aria-label="Điều hướng chính"
+          aria-label={t("mainNavAria")}
           className="cl-wide flex h-full items-center gap-3"
         >
           {/* Hamburger mobile */}
@@ -128,7 +129,7 @@ export function Navbar() {
             type="button"
             onClick={() => setMobileOpen(true)}
             className="-ml-2 shrink-0 rounded-lg p-2 text-brand xl:hidden"
-            aria-label="Mở menu"
+            aria-label={t("openMenuAria")}
           >
             <Menu className="h-6 w-6" />
           </button>
@@ -244,6 +245,7 @@ export function Navbar() {
               <div className="h-9 w-24 animate-pulse rounded-full bg-sky" />
             ) : user ? (
               <>
+                <NotificationBell />
                 {user.role === "ROLE_RECRUITER" && (
                   <Link
                     href="/recruiter/jobs/create"
