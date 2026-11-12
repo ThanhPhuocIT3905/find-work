@@ -10,6 +10,7 @@ import { useSavedJobs } from "@/lib/saved-jobs";
 import { useMounted } from "@/lib/use-mounted";
 import { cn } from "@/lib/utils";
 import { MobileNav } from "@/components/layout/MobileNav";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import {
@@ -244,6 +245,7 @@ export function Navbar() {
               <div className="h-9 w-24 animate-pulse rounded-full bg-sky" />
             ) : user ? (
               <>
+                <NotificationBell />
                 {user.role === "ROLE_RECRUITER" && (
                   <Link
                     href="/recruiter/jobs/create"
@@ -324,7 +326,7 @@ export function Navbar() {
                             <MenuLink
                               href="/candidate/applications"
                               icon={FileText}
-                              label="Việc đã nộp"
+                              label="Việc đã nộp & Lịch phỏng vấn"
                             />
                           </>
                         )}

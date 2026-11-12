@@ -222,7 +222,7 @@ public class CvPdfServiceImpl implements CvPdfService {
     }
 
     private List<String> railSections(String design) {
-        return switch (design) {
+        List<String> base = switch (design) {
             case "basic1" -> List.of("summary", "skills");
             case "basic3" -> List.of("summary", "skills");
             case "clarity" -> List.of("education", "skills");
@@ -241,10 +241,17 @@ public class CvPdfServiceImpl implements CvPdfService {
             case "sapphire", "graphite", "coral", "plum", "forest", "orchid" -> List.of("skills", "projects");
             default -> List.of();
         };
+        if (base.isEmpty()) {
+            return base;
+        }
+        List<String> full = new ArrayList<>(base);
+        full.add("certifications");
+        full.add("interests");
+        return full;
     }
 
     private List<String> mainSections(String design) {
-        return switch (design) {
+        List<String> base = switch (design) {
             case "basic1" -> List.of("education", "experience", "projects");
             case "basic3" -> List.of("education", "experience", "projects");
             case "clarity" -> List.of("summary", "experience", "projects");
@@ -266,6 +273,14 @@ public class CvPdfServiceImpl implements CvPdfService {
                     -> List.of("summary", "experience", "education", "projects", "skills");
             default -> List.of("summary", "education", "experience", "projects", "skills");
         };
+        List<String> rail = railSections(design);
+        List<String> full = new ArrayList<>(base);
+        for (String extra : List.of("certifications", "awards", "activities", "interests", "references")) {
+            if (!rail.contains(extra) && !full.contains(extra)) {
+                full.add(extra);
+            }
+        }
+        return full;
     }
 
     private void appendRailPage(StringBuilder sb, Cv cv, CvPersonalInfo info, Spec s) {
@@ -682,15 +697,90 @@ public class CvPdfServiceImpl implements CvPdfService {
                 sectionEnd(sb);
             }
             case "skills" -> {
-                if (cv.getSkills() == null || cv.getSkills().isEmpty()) {
+                List<CvSkill> coreSkills = filterSkillsByCategory(cv.getSkills(), List.of("technical", "soft", ""));
+                if (coreSkills.isEmpty()) {
                     return;
                 }
                 sectionStart(sb, label(en, "Kỹ năng", "Skills"), headingKind, s, dark, index);
-                appendSkills(sb, cv.getSkills(), s, dark);
+                appendSkills(sb, coreSkills, s, dark);
+                sectionEnd(sb);
+            }
+            case "certifications" -> {
+                List<CvSkill> certs = filterSkillsByCategory(cv.getSkills(), List.of("certificate", "language"));
+                if (certs.isEmpty()) {
+                    return;
+                }
+                sectionStart(sb, label(en, "Chứng chỉ & Ngoại ngữ", "Certifications & Languages"), headingKind, s, dark, index);
+                appendCustomItems(sb, certs, dark);
+                sectionEnd(sb);
+            }
+            case "awards" -> {
+                List<CvSkill> awards = filterSkillsByCategory(cv.getSkills(), List.of("award"));
+                if (awards.isEmpty()) {
+                    return;
+                }
+                sectionStart(sb, label(en, "Giải thưởng & Danh hiệu", "Awards & Honors"), headingKind, s, dark, index);
+                appendCustomItems(sb, awards, dark);
+                sectionEnd(sb);
+            }
+            case "activities" -> {
+                List<CvSkill> activities = filterSkillsByCategory(cv.getSkills(), List.of("activity"));
+                if (activities.isEmpty()) {
+                    return;
+                }
+                sectionStart(sb, label(en, "Hoạt động & Tình nguyện", "Activities & Volunteering"), headingKind, s, dark, index);
+                appendCustomItems(sb, activities, dark);
+                sectionEnd(sb);
+            }
+            case "interests" -> {
+                List<CvSkill> interests = filterSkillsByCategory(cv.getSkills(), List.of("interest"));
+                if (interests.isEmpty()) {
+                    return;
+                }
+                sectionStart(sb, label(en, "Sở thích cá nhân", "Interests"), headingKind, s, dark, index);
+                appendSkills(sb, interests, s, dark);
+                sectionEnd(sb);
+            }
+            case "references" -> {
+                List<CvSkill> refs = filterSkillsByCategory(cv.getSkills(), List.of("reference"));
+                if (refs.isEmpty()) {
+                    return;
+                }
+                sectionStart(sb, label(en, "Người tham chiếu", "References"), headingKind, s, dark, index);
+                appendCustomItems(sb, refs, dark);
                 sectionEnd(sb);
             }
             default -> {
             }
+        }
+    }
+
+    private List<CvSkill> filterSkillsByCategory(List<CvSkill> all, List<String> allowedCategories) {
+        if (all == null || all.isEmpty()) {
+            return List.of();
+        }
+        return all.stream()
+                .filter(item -> StringUtils.hasText(item.getName()))
+                .filter(item -> {
+                    String cat = item.getCategory() == null ? "" : item.getCategory().trim().toLowerCase();
+                    if (cat.isEmpty()) {
+                        return allowedCategories.contains("") || allowedCategories.contains("technical");
+                    }
+                    return allowedCategories.contains(cat);
+                })
+                .toList();
+    }
+
+    private void appendCustomItems(StringBuilder sb, List<CvSkill> items, boolean dark) {
+        for (CvSkill item : items) {
+            sb.append("<div class=\"item\"><table class=\"head\"><tr><td class=\"item-title\"><strong>")
+                    .append(text(item.getName())).append("</strong></td>");
+            if (StringUtils.hasText(item.getLevel())) {
+                sb.append("<td class=\"item-date\"")
+                        .append(dark ? " style=\"color:#e2e2e2;\"" : "")
+                        .append(">").append(text(item.getLevel())).append("</td>");
+            }
+            sb.append("</tr></table></div>");
         }
     }
 

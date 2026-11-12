@@ -418,7 +418,7 @@ public class AssistantToolServiceImpl implements AssistantToolService {
         if (normalized.contains("het han") || normalized.contains("sap het")
                 || normalized.contains("deadline")) {
             try {
-                Page<JobResponse> page = adminService.getAllJobs(null, JobStatus.ACTIVE,
+                Page<JobResponse> page = adminService.getAllJobs(null, JobStatus.ACTIVE, null,
                         PageRequest.of(0, 8, Sort.by(Sort.Direction.ASC, "deadline")));
                 facts.append("\n## Tin đang tuyển gần hạn\n");
                 if (page.getContent().isEmpty()) {

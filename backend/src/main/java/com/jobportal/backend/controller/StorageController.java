@@ -16,7 +16,7 @@ public class StorageController {
 
     private final StorageService storageService;
 
-    // API Upload file dùng chung cho Candidate (CV) và Recruiter (Logo)
+    // API Upload file lên Cloudflare R2 dùng chung cho Candidate (CV, Avatar), Recruiter (Logo, Banner, Avatar) và Admin
     @PostMapping(value = "/upload", consumes = "multipart/form-data")
     public ResponseEntity<FileUploadResponse> uploadFile(
             @RequestParam("file") MultipartFile file,
@@ -34,13 +34,14 @@ public class StorageController {
 
         boolean isCandidate = hasRole(authentication, "ROLE_CANDIDATE");
         boolean isRecruiter = hasRole(authentication, "ROLE_RECRUITER");
+        boolean isAdmin = hasRole(authentication, "ROLE_ADMIN");
         String normalized = folder == null ? "general" : folder.trim().toLowerCase();
 
-        if ("resumes".equals(normalized) && !isCandidate) {
+        if ("resumes".equals(normalized) && !isCandidate && !isAdmin) {
             throw new ForbiddenOperationException("Chỉ tài khoản Ứng viên mới được tải CV lên");
         }
-        if ("logos".equals(normalized) && !isRecruiter) {
-            throw new ForbiddenOperationException("Chỉ tài khoản Nhà tuyển dụng mới được tải logo công ty");
+        if (("logos".equals(normalized) || "banners".equals(normalized)) && !isRecruiter && !isAdmin) {
+            throw new ForbiddenOperationException("Chỉ Nhà tuyển dụng hoặc Quản trị viên mới được tải logo/banner công ty");
         }
     }
 

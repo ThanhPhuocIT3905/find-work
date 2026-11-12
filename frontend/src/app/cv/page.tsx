@@ -8,12 +8,13 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { downloadCvPdf, formatCvDateTime } from "@/lib/cv";
+import { downloadCvPdf, formatCvDateTime, toCvRequest, toDraft } from "@/lib/cv";
 import { getCvTemplate } from "@/lib/cv-templates";
-import type { AiStatus, CvSummary } from "@/types/cv";
+import type { AiStatus, Cv, CvSummary } from "@/types/cv";
 import { toast } from "sonner";
 import {
   ArrowRight,
+  Copy,
   Download,
   ExternalLink,
   FileSearch,
@@ -52,6 +53,7 @@ function fileNameFromUrl(url: string): string {
 function CvListContent() {
   const queryClient = useQueryClient();
   const [exportingId, setExportingId] = useState<string | null>(null);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
 
   const cvsQuery = useQuery<CvSummary[]>({
     queryKey: ["cvs"],
@@ -122,6 +124,27 @@ function CvListContent() {
       );
     } finally {
       setExportingId(null);
+    }
+  };
+
+  const handleDuplicate = async (cv: CvSummary) => {
+    setDuplicatingId(cv.id);
+    try {
+      const detail = await api.get<Cv>(`/cv/${cv.id}`);
+      const draft = toDraft(detail.data);
+      const clonePayload = toCvRequest({
+        ...draft,
+        name: `${draft.name} (Bản sao)`,
+      });
+      await api.post<Cv>("/cv", clonePayload);
+      await queryClient.invalidateQueries({ queryKey: ["cvs"] });
+      toast.success(`Đã nhân bản CV "${cv.name}".`);
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(error, "Không thể nhân bản CV. Vui lòng thử lại."),
+      );
+    } finally {
+      setDuplicatingId(null);
     }
   };
 
@@ -366,8 +389,23 @@ function CvListContent() {
                   </Link>
                   <button
                     type="button"
+                    onClick={() => void handleDuplicate(cv)}
+                    disabled={duplicatingId === cv.id}
+                    title="Nhân bản CV"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-60"
+                    aria-label="Nhân bản CV"
+                  >
+                    {duplicatingId === cv.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => handleExport(cv)}
                     disabled={exportingId === cv.id}
+                    title="Xuất PDF"
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-60"
                     aria-label="Xuất PDF"
                   >

@@ -27,6 +27,12 @@ import {
   Hash,
   ArrowRight,
   Sparkles,
+  ShieldCheck,
+  Phone,
+  Mail,
+  HeartHandshake,
+  Gift,
+  Info,
 } from "lucide-react";
 
 const PAGE_SIZE = 6;
@@ -79,10 +85,10 @@ export default function CompanyDetailClient() {
         />
         <div className="mt-4 text-center">
           <Link
-            href="/jobs"
+            href="/companies"
             className="text-sm font-semibold text-brand hover:underline"
           >
-            ← Quay lại danh sách việc làm
+            ← Quay lại danh sách công ty
           </Link>
         </div>
       </div>
@@ -94,11 +100,34 @@ export default function CompanyDetailClient() {
   const totalElements = jobsQuery.data?.totalElements ?? 0;
   const totalPages = jobsQuery.data?.totalPages ?? 0;
 
+  const emailList = company.email
+    ? company.email
+        .split(/\s*(?:[,;|/]|\s+-\s+)\s*/)
+        .map((e) => e.trim())
+        .filter(Boolean)
+    : [];
+  const phoneList = company.phone
+    ? company.phone
+        .split(/\s*(?:[,;|/]|\s+-\s+)\s*/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+    : [];
+
   const infoRows = [
     {
       label: "Ngành nghề",
       value: company.industry,
       icon: Building2,
+    },
+    {
+      label: "Quy mô nhân sự",
+      value: company.companySize,
+      icon: Users,
+    },
+    {
+      label: "Năm thành lập",
+      value: company.foundedYear ? String(company.foundedYear) : undefined,
+      icon: Calendar,
     },
     {
       label: "Địa điểm",
@@ -118,130 +147,163 @@ export default function CompanyDetailClient() {
   ].filter((row) => !!row.value);
 
   return (
-    <div className="bg-canvas min-h-screen">
-      <nav className="flex flex-wrap items-center gap-1 text-xs text-muted mb-1">
-        <Link href="/" className="hover:text-brand">
-          Trang chủ
-        </Link>
-        <ChevronRight className="h-3 w-3" />
-        <Link href="/companies" className="hover:text-brand">
-          Công ty
-        </Link>
-        <ChevronRight className="h-3 w-3" />
-        <span className="line-clamp-1 max-w-[260px] font-medium text-ink-soft">
-          {company.name}
-        </span>
-      </nav>
-
-      {/* Hero doanh nghiệp */}
-      <section className="relative overflow-hidden">
-        <div className="relative h-48 overflow-hidden bg-gradient-to-b from-white via-brand-soft to-canvas sm:h-56 lg:h-64 md:overflow-visible">
-          <span
-            aria-hidden
-            className="pointer-events-none hidden md:block absolute -right-24 -top-32 h-72 w-72 rounded-full bg-brand/20 blur-[60px]"
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none hidden md:block absolute -bottom-24 left-20 h-56 w-56 rounded-full bg-white/60 blur-[48px]"
-          />
-          <span className="absolute left-5 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/90 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-brand shadow-sm backdrop-blur-sm sm:left-8 sm:top-5">
-            <Building2 className="h-3.5 w-3.5" />
-            Hồ sơ doanh nghiệp
+    <div className="bg-canvas min-h-screen py-6">
+      <div className="cl-container space-y-6">
+        {/* Breadcrumb */}
+        <nav className="flex flex-wrap items-center gap-1 text-xs text-muted">
+          <Link href="/" className="hover:text-brand">
+            Trang chủ
+          </Link>
+          <ChevronRight className="h-3 w-3" />
+          <Link href="/companies" className="hover:text-brand">
+            Công ty
+          </Link>
+          <ChevronRight className="h-3 w-3" />
+          <span className="line-clamp-1 max-w-[320px] font-medium text-ink-soft">
+            {company.name}
           </span>
-        </div>
+        </nav>
 
-        <div className="-mt-16 flex flex-col lg:flex-row lg:items-end lg:gap-8 px-4 sm:px-6 lg:px-8">
-          {/* Avatar */}
-          <div className="flex shrink-0">
-            <div className="relative inline-block">
-              <div className="relative h-28 w-28 shrink-0 rounded-2xl overflow-hidden border-4 border-white bg-white shadow-[0_8px_24px_rgba(15,23,42,0.14)] sm:h-36 sm:w-36">
-                {company.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={company.logoUrl}
-                    alt={company.name}
-                    className="h-full w-full object-contain p-2"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center rounded-full bg-sky text-brand text-xl font-bold sm:text-2xl">
-                    {initials(company.name)}
-                  </div>
-                )}
-              </div>
-              {company.website && (
-                <a
-                  href={company.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="absolute -right-2 -bottom-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-brand shadow-[0_2px_8px_rgba(15,23,42,0.12)] hover:bg-brand hover:text-white transition-colors"
-                  title="Website công ty"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-              )}
-            </div>
-          </div>
+        {/* Hero doanh nghiệp */}
+        <section className="cl-card overflow-hidden">
+          {/* Banner */}
+          <div className="relative h-32 w-full overflow-hidden bg-gradient-to-r from-brand/15 via-sky to-brand-soft sm:h-40">
+            {company.bannerUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={company.bannerUrl}
+                alt={company.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <>
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-brand/15 blur-3xl"
+                />
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute -bottom-16 left-24 h-44 w-44 rounded-full bg-white/70 blur-2xl"
+                />
+              </>
+            )}
 
-          <div className="mt-4 flex-1 lg:mt-0 lg:flex lg:flex-col lg:justify-end min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5 mb-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
-                <Briefcase className="h-3.5 w-3.5" />
-                {totalElements} việc làm đang tuyển
+            <div className="absolute left-4 top-3.5 flex flex-wrap items-center gap-2 sm:left-6 sm:top-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/95 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand shadow-sm backdrop-blur-sm">
+                <Building2 className="h-3.5 w-3.5" />
+                Hồ sơ doanh nghiệp
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2.5 py-1 text-[10px] font-medium text-muted">
-                {company.location || "Toàn quốc"}
-              </span>
-            </div>
-
-            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl lg:text-[34px] leading-tight">
-              {company.name}
-            </h1>
-
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-soft">
-              {company.industry && (
-                <span className="flex items-center gap-1">
-                  <Building2 className="h-4 w-4 text-brand" />
-                  {company.industry}
+              {company.verified && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/95 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 shadow-sm">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Đã xác minh
                 </span>
               )}
-              <span className="flex items-center gap-1 text-muted">
-                <Calendar className="h-3.5 w-3.5" />
-                Tham gia {formatDate(company.createdAt)}
-              </span>
             </div>
           </div>
-        </div>
 
-        {/* Quick actions bar */}
-        <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-3 border-t border-line bg-white px-4 sm:px-6 lg:px-8 py-4">
-          <a
-            href="#jobs"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong"
-          >
-            Xem việc làm đang tuyển
-            <ArrowRight className="h-4 w-4" />
-          </a>
-          {company.website && (
-            <a
-              href={company.website}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-5 py-2.5 text-sm font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand"
-            >
-              <Globe className="h-4 w-4" />
-              Website công ty
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          )}
-        </div>
-      </section>
+          {/* Nội dung chính của Hero */}
+          <div className="px-5 pb-6 sm:px-7">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+                {/* Logo */}
+                <div className="relative -mt-12 flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-white p-2 shadow-[0_6px_20px_rgba(15,23,42,0.12)] sm:-mt-14 sm:h-28 sm:w-28">
+                  {company.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={company.logoUrl}
+                      alt={company.name}
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center rounded-xl bg-sky text-xl font-bold text-brand sm:text-2xl">
+                      {initials(company.name)}
+                    </div>
+                  )}
+                </div>
 
-      <div className="mx-auto max-w-[1180px] px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Nội dung chính */}
-          <main className="lg:col-span-8 space-y-8">
-            <section className="rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
-              <div className="border-b border-line bg-brand-soft/40 p-5 sm:p-6">
+                {/* Tên & huy hiệu */}
+                <div className="min-w-0 pt-1">
+                  <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                      <Briefcase className="h-3.5 w-3.5" />
+                      {totalElements} việc làm đang tuyển
+                    </span>
+                    {company.companySize && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink-soft">
+                        <Users className="h-3 w-3 text-muted" />
+                        {company.companySize}
+                      </span>
+                    )}
+                    {company.foundedYear && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink-soft">
+                        Thành lập {company.foundedYear}
+                      </span>
+                    )}
+                  </div>
+
+                  <h1 className="text-xl font-bold leading-snug tracking-tight text-ink sm:text-2xl lg:text-[26px]">
+                    {company.name}
+                  </h1>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-soft sm:text-sm">
+                    {company.industry && (
+                      <span className="inline-flex items-center gap-1.5 font-medium text-brand">
+                        <Building2 className="h-4 w-4 shrink-0" />
+                        {company.industry}
+                      </span>
+                    )}
+                    {company.location && (
+                      <span className="inline-flex items-center gap-1 text-muted">
+                        <MapPin className="h-3.5 w-3.5 shrink-0" />
+                        <span className="line-clamp-1 max-w-md">
+                          {company.location}
+                        </span>
+                      </span>
+                    )}
+                    {company.createdAt && (
+                      <span className="inline-flex items-center gap-1 text-muted">
+                        <Calendar className="h-3.5 w-3.5 shrink-0" />
+                        Tham gia {formatDate(company.createdAt)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Action buttons */}
+              <div className="flex shrink-0 flex-wrap items-center gap-2.5 pt-2 sm:pt-0">
+                <a
+                  href="#jobs"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong sm:text-sm"
+                >
+                  Xem việc làm đang tuyển
+                  <ArrowRight className="h-4 w-4" />
+                </a>
+                {company.website && (
+                  <a
+                    href={company.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand sm:text-sm"
+                  >
+                    <Globe className="h-4 w-4" />
+                    Website
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Nội dung 2 cột */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Cột chính */}
+          <main className="space-y-6 lg:col-span-8">
+            {/* Giới thiệu công ty */}
+            <section className="cl-card overflow-hidden">
+              <div className="border-b border-line bg-brand-soft/40 px-5 py-4 sm:px-6">
                 <h2 className="flex items-center gap-2 text-base font-bold text-ink">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-white">
                     <Building2 className="h-3.5 w-3.5" />
@@ -249,15 +311,15 @@ export default function CompanyDetailClient() {
                   Giới thiệu công ty
                 </h2>
               </div>
-              <div className="p-6 sm:p-8">
+              <div className="p-5 sm:p-6">
                 {company.description ? (
                   <JobContent text={company.description} />
                 ) : (
-                  <div className="flex flex-col items-center justify-center py-12 text-center">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-line/50 text-line">
+                  <div className="flex flex-col items-center justify-center py-10 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-sky text-brand">
                       <Building2 className="h-5 w-5" />
                     </div>
-                    <p className="mt-4 text-sm text-muted">
+                    <p className="mt-3 text-sm text-muted">
                       Công ty chưa cập nhật mô tả chi tiết.
                     </p>
                   </div>
@@ -265,17 +327,56 @@ export default function CompanyDetailClient() {
               </div>
             </section>
 
-            <section id="jobs" className="scroll-mt-24 space-y-6">
+            {/* Văn hóa & Phúc lợi (nếu có) */}
+            {(company.culture || company.benefits) && (
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                {company.culture && (
+                  <section className="cl-card overflow-hidden">
+                    <div className="border-b border-line bg-brand-soft/30 px-5 py-3.5">
+                      <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-sky text-brand">
+                          <HeartHandshake className="h-3.5 w-3.5" />
+                        </span>
+                        Văn hóa doanh nghiệp
+                      </h2>
+                    </div>
+                    <div className="p-5">
+                      <JobContent text={company.culture} />
+                    </div>
+                  </section>
+                )}
+
+                {company.benefits && (
+                  <section className="cl-card overflow-hidden">
+                    <div className="border-b border-line bg-brand-soft/30 px-5 py-3.5">
+                      <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                          <Gift className="h-3.5 w-3.5" />
+                        </span>
+                        Chế độ phúc lợi
+                      </h2>
+                    </div>
+                    <div className="p-5">
+                      <JobContent text={company.benefits} />
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
+
+            {/* Danh sách việc làm */}
+            <section id="jobs" className="scroll-mt-24 space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-white">
                       <Briefcase className="h-3.5 w-3.5" />
                     </span>
-                    Việc làm tại {company.name}
+                    Việc làm đang tuyển ({totalElements})
                   </h2>
                   <p className="mt-1 text-xs text-muted">
-                    Các vị trí đang mở tuyển và nhận hồ sơ ứng tuyển.
+                    Các vị trí đang mở tuyển và nhận hồ sơ ứng tuyển tại doanh
+                    nghiệp.
                   </p>
                 </div>
                 <Link
@@ -336,66 +437,117 @@ export default function CompanyDetailClient() {
           </main>
 
           {/* Sidebar */}
-          <aside className="lg:col-span-4 space-y-6 self-start lg:sticky lg:top-24">
-            <div className="rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
-              <div className="border-b border-line p-4 sm:p-5">
+          <aside className="space-y-5 self-start lg:col-span-4 lg:sticky lg:top-24">
+            <div className="cl-card overflow-hidden">
+              <div className="border-b border-line px-5 py-4">
                 <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
                   <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand-soft text-brand">
-                    <Info className="h-3 w-3" />
+                    <Info className="h-3.5 w-3.5" />
                   </span>
                   Thông tin công ty
                 </h3>
               </div>
-              <div className="p-4 sm:p-5 space-y-4">
+
+              <dl className="space-y-3.5 p-5">
                 {infoRows.map((row) => (
-                  <div
-                    key={row.label}
-                    className="flex items-start gap-3"
-                  >
-                    <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                  <div key={row.label} className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
                       <row.icon className="h-3.5 w-3.5" />
                     </span>
-                    <div className="min-w-0">
-                      <dt className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                    <div className="min-w-0 flex-1">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                         {row.label}
                       </dt>
-                      <dd className="text-sm font-medium text-ink-soft line-clamp-2">
+                      <dd className="mt-0.5 break-words text-sm font-medium text-ink-soft">
                         {row.value}
                       </dd>
                     </div>
                   </div>
                 ))}
+
+                {phoneList.length > 0 && (
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                      <Phone className="h-3.5 w-3.5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                        Điện thoại ({phoneList.length})
+                      </dt>
+                      <dd className="mt-1 flex flex-wrap gap-1.5">
+                        {phoneList.map((phone) => (
+                          <a
+                            key={phone}
+                            href={`tel:${phone.replace(/[^0-9+]/g, "")}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-line bg-canvas px-2 py-0.5 text-xs font-medium text-ink-soft transition hover:border-brand/40 hover:text-brand"
+                          >
+                            {phone}
+                          </a>
+                        ))}
+                      </dd>
+                    </div>
+                  </div>
+                )}
+
+                {emailList.length > 0 && (
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                      <Mail className="h-3.5 w-3.5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                        Email liên hệ ({emailList.length})
+                      </dt>
+                      <dd className="mt-1 flex flex-col gap-1">
+                        {emailList.map((addr) => (
+                          <a
+                            key={addr}
+                            href={`mailto:${addr}`}
+                            className="truncate text-xs font-medium text-brand hover:underline"
+                          >
+                            {addr}
+                          </a>
+                        ))}
+                      </dd>
+                    </div>
+                  </div>
+                )}
+
                 {company.website && (
-                  <div className="flex items-start gap-3 pt-2 border-t border-line/50">
-                    <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                  <div className="flex items-start gap-3 border-t border-line/60 pt-3">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
                       <Globe className="h-3.5 w-3.5" />
                     </span>
-                    <div className="min-w-0">
-                      <dt className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                    <div className="min-w-0 flex-1">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                         Website
                       </dt>
-                      <dd className="min-w-0">
+                      <dd className="mt-0.5 min-w-0">
                         <a
                           href={company.website}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="line-clamp-1 text-sm font-medium text-brand hover:underline"
+                          className="inline-flex max-w-full items-center gap-1 truncate text-sm font-medium text-brand hover:underline"
                         >
-                          {company.website.replace(/^https?:\/\//, "")}
+                          <span className="truncate">
+                            {company.website.replace(/^https?:\/\//, "")}
+                          </span>
+                          <ExternalLink className="h-3 w-3 shrink-0" />
                         </a>
                       </dd>
                     </div>
                   </div>
                 )}
-              </div>
-              <div className="border-t border-line/50 p-4 sm:p-5">
-                <Link
+              </dl>
+
+              <div className="border-t border-line/60 p-4 sm:p-5">
+                <a
                   href="#jobs"
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.20)] transition hover:bg-brand-strong"
                 >
                   Xem việc làm đang tuyển
                   <ArrowRight className="h-4 w-4" />
-                </Link>
+                </a>
               </div>
             </div>
 
@@ -404,17 +556,19 @@ export default function CompanyDetailClient() {
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-brand shadow-sm">
                   <Sparkles className="h-4 w-4" />
                 </span>
-                <h3 className="text-sm font-bold text-ink">Chuẩn bị hồ sơ thật tốt</h3>
+                <h3 className="text-sm font-bold text-ink">
+                  Chuẩn bị hồ sơ thật tốt
+                </h3>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-                Tạo CV chuyên nghiệp bằng AI hoặc tải CV có sẵn để phân tích mức độ
-                phù hợp với vị trí bạn muốn ứng tuyển.
+                Tạo CV chuyên nghiệp bằng AI hoặc tải CV có sẵn để phân tích mức
+                độ phù hợp với vị trí bạn muốn ứng tuyển.
               </p>
               <Link
-                href="/cv/create"
+                href="/tools/ats-check"
                 className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
               >
-                Tạo CV với AI
+                Chấm điểm CV theo JD bằng AI
                 <ArrowRight className="h-3 w-3" />
               </Link>
             </div>
@@ -422,26 +576,5 @@ export default function CompanyDetailClient() {
         </div>
       </div>
     </div>
-  );
-}
-
-function Info({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <circle cx="12" cy="12" r="10" />
-      <line x1="12" y1="16" x2="12" y2="12" />
-      <line x1="12" y1="8" x2="12.01" y2="8" />
-    </svg>
   );
 }

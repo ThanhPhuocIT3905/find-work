@@ -11,10 +11,12 @@ import com.jobportal.backend.repository.JobRepository;
 import com.jobportal.backend.repository.UserRepository;
 import com.jobportal.backend.service.AiClient;
 import com.jobportal.backend.service.CvAiService;
+import com.jobportal.backend.service.WebScraperService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 import java.security.Principal;
@@ -45,6 +47,8 @@ public class CvAiServiceImpl implements CvAiService {
     private final CvRepository cvRepository;
     private final JobRepository jobRepository;
     private final UserRepository userRepository;
+    private final WebScraperService webScraperService;
+    private final TransactionTemplate transactionTemplate;
     private final ObjectMapper objectMapper;
 
     @Override
@@ -83,10 +87,10 @@ public class CvAiServiceImpl implements CvAiService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public CvAiAnalysisResponse analyze(AiAnalyzeRequest request, Principal principal) {
-        CvText cv = resolveCv(request.cvId(), request.cvText(), request.targetPosition(), principal);
-        String jobDescription = resolveJobDescription(request.jobDescription(), request.jobId());
+        CvText cv = transactionTemplate.execute(
+                status -> resolveCv(request.cvId(), request.cvText(), request.targetPosition(), principal));
+        String jobDescription = resolveJobDescription(request.jobDescription(), request.jobId(), request.jobUrl());
 
         String prompt = """
                 Phân tích CV dưới đây theo chuẩn ATS và mức độ phù hợp với vị trí ứng tuyển.
@@ -193,15 +197,15 @@ public class CvAiServiceImpl implements CvAiService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public AiTextResponse coverLetter(AiCoverLetterRequest request, Principal principal) {
-        CvText cv = resolveCv(request.cvId(), request.cvText(), request.targetPosition(), principal);
-        String jobDescription = resolveJobDescription(request.jobDescription(), request.jobId());
+        CvText cv = transactionTemplate.execute(
+                status -> resolveCv(request.cvId(), request.cvText(), request.targetPosition(), principal));
+        String jobDescription = resolveJobDescription(request.jobDescription(), request.jobId(), request.jobUrl());
         String companyName = request.companyName();
         if (!StringUtils.hasText(companyName) && request.jobId() != null) {
-            companyName = jobRepository.findById(request.jobId())
+            companyName = transactionTemplate.execute(status -> jobRepository.findById(request.jobId())
                     .map(job -> job.getCompany() != null ? job.getCompany().getName() : null)
-                    .orElse(null);
+                    .orElse(null));
         }
 
         String cvSection = StringUtils.hasText(cv.text())
@@ -253,6 +257,15 @@ public class CvAiServiceImpl implements CvAiService {
             case "skills", "skill_suggestions" -> prompt.append(
                     "Đề xuất 8-12 kỹ năng (cả chuyên môn và mềm) phù hợp với vị trí ứng tuyển, ")
                     .append("mỗi kỹ năng cách nhau bằng dấu phẩy, không đánh số.");
+            case "certifications", "certificate" -> prompt.append(
+                    "Gợi ý 3-5 chứng chỉ chuyên môn và ngoại ngữ uy tín, thực tế, phù hợp với vị trí ứng tuyển tại Việt Nam, ")
+                    .append("mỗi mục trên 1 dòng theo định dạng: Tên chứng chỉ | Tổ chức cấp & Năm.");
+            case "awards", "award" -> prompt.append(
+                    "Viết 2-3 gợi ý giải thưởng hoặc thành tích cá nhân chuyên nghiệp phù hợp với vị trí ứng tuyển, ")
+                    .append("mỗi mục trên 1 dòng theo định dạng: Tên giải thưởng / danh hiệu | Đơn vị trao & Năm.");
+            case "activities", "activity" -> prompt.append(
+                    "Viết 2-3 hoạt động ngoại khóa / cộng đồng giúp làm nổi bật kỹ năng lãnh đạo và làm việc nhóm, ")
+                    .append("mỗi mục trên 1 dòng theo định dạng: Tên hoạt động - Vai trò | Thời gian & Kết quả.");
             case "cover_letter" -> prompt.append(
                     "Viết một thư xin việc ngắn gọn 200-250 từ dựa trên thông tin được cung cấp.");
             default -> prompt.append("Viết nội dung chuyên nghiệp cho CV dựa trên thông tin được cung cấp.");
@@ -271,14 +284,18 @@ public class CvAiServiceImpl implements CvAiService {
         return prompt.toString();
     }
 
-    private String resolveJobDescription(String provided, UUID jobId) {
+    private String resolveJobDescription(String provided, UUID jobId, String jobUrl) {
         if (StringUtils.hasText(provided)) {
             return provided;
+        }
+        if (StringUtils.hasText(jobUrl)) {
+            // Ứng viên dán link JD từ bên ngoài: đọc nội dung sạch bằng WaterCrawl.
+            return webScraperService.scrape(jobUrl).toPromptText();
         }
         if (jobId == null) {
             return null;
         }
-        return jobRepository.findById(jobId)
+        return transactionTemplate.execute(status -> jobRepository.findById(jobId)
                 .map(job -> {
                     StringBuilder sb = new StringBuilder();
                     if (StringUtils.hasText(job.getTitle())) {
@@ -298,7 +315,7 @@ public class CvAiServiceImpl implements CvAiService {
                     }
                     return sb.toString();
                 })
-                .orElse(null);
+                .orElse(null));
     }
 
     /**
@@ -396,12 +413,37 @@ public class CvAiServiceImpl implements CvAiService {
         }
 
         if (!cv.getSkills().isEmpty()) {
-            sb.append("\nKỸ NĂNG:\n");
-            List<String> names = new ArrayList<>();
+            List<String> skillNames = new ArrayList<>();
+            List<String> certs = new ArrayList<>();
+            List<String> awards = new ArrayList<>();
+            List<String> activities = new ArrayList<>();
             for (CvSkill skill : cv.getSkills()) {
-                names.add(skill.getName());
+                String cat = skill.getCategory() == null ? "technical" : skill.getCategory().trim().toLowerCase();
+                String itemText = StringUtils.hasText(skill.getLevel())
+                        ? skill.getName() + " (" + skill.getLevel() + ")"
+                        : skill.getName();
+                switch (cat) {
+                    case "certificate", "language" -> certs.add(itemText);
+                    case "award" -> awards.add(itemText);
+                    case "activity" -> activities.add(itemText);
+                    case "interest", "reference" -> {
+                        // Bỏ qua khi chấm điểm ATS chuyên môn
+                    }
+                    default -> skillNames.add(skill.getName());
+                }
             }
-            sb.append(String.join(", ", names)).append("\n");
+            if (!skillNames.isEmpty()) {
+                sb.append("\nKỸ NĂNG:\n").append(String.join(", ", skillNames)).append("\n");
+            }
+            if (!certs.isEmpty()) {
+                sb.append("\nCHỨNG CHỈ & NGOẠI NGỮ:\n- ").append(String.join("\n- ", certs)).append("\n");
+            }
+            if (!awards.isEmpty()) {
+                sb.append("\nGIẢI THƯỞNG & DANH HIỆU:\n- ").append(String.join("\n- ", awards)).append("\n");
+            }
+            if (!activities.isEmpty()) {
+                sb.append("\nHOẠT ĐỘNG NGOẠI KHÓA:\n- ").append(String.join("\n- ", activities)).append("\n");
+            }
         }
 
         return sb.toString();

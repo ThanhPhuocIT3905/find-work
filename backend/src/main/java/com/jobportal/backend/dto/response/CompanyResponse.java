@@ -22,10 +22,29 @@ public record CompanyResponse(
         String bannerUrl,
         Boolean verified,
         String verificationNote,
+        String ownerEmail,
+        Long activeJobCount,
         Instant createdAt,
         Instant updatedAt
 ) {
     public static CompanyResponse fromEntity(Company company) {
+        return fromEntity(company, null, 0L);
+    }
+
+    /**
+     * Dùng cho màn hình admin/quản lý: kèm email tài khoản đang sở hữu công ty.
+     * Phải gọi trong transaction vì quan hệ {@code user} là lazy.
+     */
+    public static CompanyResponse fromEntityWithOwner(Company company) {
+        return fromEntityWithOwner(company, 0L);
+    }
+
+    public static CompanyResponse fromEntityWithOwner(Company company, long activeJobCount) {
+        String ownerEmail = company.getUser() != null ? company.getUser().getEmail() : null;
+        return fromEntity(company, ownerEmail, activeJobCount);
+    }
+
+    private static CompanyResponse fromEntity(Company company, String ownerEmail, long activeJobCount) {
         return new CompanyResponse(
                 company.getId(),
                 company.getName(),
@@ -44,6 +63,8 @@ public record CompanyResponse(
                 company.getBannerUrl(),
                 Boolean.TRUE.equals(company.getVerified()),
                 company.getVerificationNote(),
+                ownerEmail,
+                activeJobCount,
                 company.getCreatedAt(),
                 company.getUpdatedAt()
         );

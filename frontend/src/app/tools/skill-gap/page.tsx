@@ -11,6 +11,7 @@ import { JobPicker } from "@/components/jobs/JobPicker";
 import type { CvSummary } from "@/types/cv";
 import type { Job, PageResponse } from "@/types/job";
 import type { SkillGapResult, SkillItem } from "@/types/ai-tools";
+import type { ScrapedContent } from "@/types/web-scrape";
 import { toast } from "sonner";
 import {
   AlertTriangle,
@@ -18,6 +19,7 @@ import {
   CheckCircle2,
   Gauge,
   Lightbulb,
+  Link2,
   Loader2,
   Sparkles,
   Target,
@@ -99,6 +101,7 @@ function SkillGapContent() {
   const [cvId, setCvId] = useState("");
   const [jobId, setJobId] = useState("");
   const [jobDescription, setJobDescription] = useState("");
+  const [jobUrl, setJobUrl] = useState("");
   const [skillsInput, setSkillsInput] = useState("");
   const [language, setLanguage] = useState<"vi" | "en">("vi");
   const [result, setResult] = useState<SkillGapResult | null>(null);
@@ -135,6 +138,7 @@ function SkillGapContent() {
         cvId: cvId || undefined,
         jobId: jobId || undefined,
         jobDescription: jobDescription.trim() || undefined,
+        jobUrl: jobUrl.trim() || undefined,
         skills: skills.length ? skills : undefined,
         language,
       });
@@ -147,6 +151,32 @@ function SkillGapContent() {
     onError: (error) => {
       toast.error(
         getApiErrorMessage(error, "Không thể phân tích kỹ năng lúc này."),
+      );
+    },
+  });
+
+  const scrapeMutation = useMutation({
+    mutationFn: async () => {
+      const res = await api.post<ScrapedContent>("/tools/scrape-job", {
+        url: jobUrl.trim(),
+      });
+      return res.data;
+    },
+    onSuccess: (data) => {
+      setJobDescription(data.content);
+      if (!targetPosition.trim() && data.title) {
+        setTargetPosition(data.title.slice(0, 200));
+      }
+      toast.success(
+        `Đã đọc ${data.contentLength.toLocaleString("vi-VN")} ký tự từ link tin tuyển dụng.`,
+      );
+    },
+    onError: (error) => {
+      toast.error(
+        getApiErrorMessage(
+          error,
+          "Không đọc được nội dung từ link này. Vui lòng dán JD thủ công.",
+        ),
       );
     },
   });
@@ -218,6 +248,42 @@ function SkillGapContent() {
           </div>
 
           <div>
+            <label htmlFor="sg-job-url" className="cl-label">
+              Hoặc dán link tin tuyển dụng
+            </label>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Link2 className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted" />
+                <input
+                  id="sg-job-url"
+                  type="url"
+                  value={jobUrl}
+                  onChange={(event) => setJobUrl(event.target.value)}
+                  placeholder="https://topcv.vn/tin-tuyen-dung/..."
+                  maxLength={1000}
+                  className="cl-input pl-9"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => scrapeMutation.mutate()}
+                disabled={!jobUrl.trim() || scrapeMutation.isPending}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand-soft px-3 py-2 text-xs font-semibold text-brand-strong transition hover:bg-sky disabled:opacity-60"
+              >
+                {scrapeMutation.isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" />
+                )}
+                Đọc nội dung
+              </button>
+            </div>
+            <p className="mt-1 text-[11px] text-muted">
+              Hệ thống đọc nội dung sạch từ link và điền vào ô mô tả công việc.
+            </p>
+          </div>
+
+          <div>
             <label htmlFor="sg-jd" className="cl-label">
               Mô tả công việc / yêu cầu
             </label>
@@ -269,7 +335,13 @@ function SkillGapContent() {
           <button
             type="button"
             onClick={() => mutation.mutate()}
-            disabled={!targetPosition.trim() || mutation.isPending}
+            disabled={
+              (!targetPosition.trim() &&
+                !jobId &&
+                !jobUrl.trim() &&
+                !jobDescription.trim()) ||
+              mutation.isPending
+            }
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-strong disabled:opacity-60"
           >
             {mutation.isPending ? (

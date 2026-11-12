@@ -1,201 +1,127 @@
-"""Nội dung báo cáo - phần 1: Lời mở đầu và Chương 1 (Cơ sở lý thuyết)."""
+"""Nội dung báo cáo - Phần 1: Lời mở đầu và Chương 1 (Cơ sở lý thuyết).
+Chuẩn hóa theo cấu trúc mẫu báo cáo của giảng viên.
+"""
 
 from __future__ import annotations
 
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Cm, Pt
-
-from report_lib import BLUE, GREY
-
 
 def build(r):
-    # ------------------------------------------------------------------
+    # ==================================================================
     # LỜI MỞ ĐẦU
-    # ------------------------------------------------------------------
+    # ==================================================================
     r.h1("LỜI MỞ ĐẦU")
 
     r.p(
-        "Trong những năm gần đây, cách các đội ngũ phát triển phần mềm xây dựng và vận hành "
-        "hệ thống đã thay đổi rất nhiều. Nếu trước đây việc phát triển (Development) và vận hành "
-        "(Operations) là hai khâu tách rời, mỗi bên làm việc với công cụ và môi trường riêng, thì "
-        "ngày nay hai khâu này được gắn kết thành một quy trình liên tục nhờ văn hóa và công cụ "
-        "DevOps. Kết quả là phần mềm được phát hành nhanh hơn, ít lỗi hơn và có thể quay lại phiên "
-        "bản cũ trong vài phút khi có sự cố."
+        "Trong quy trình phát triển phần mềm hiện đại, khoảng cách giữa đội ngũ phát triển "
+        "(Development) và đội ngũ vận hành hệ thống (Operations) từ lâu đã là rào cản lớn dẫn đến "
+        "sự chậm trễ trong việc bàn giao sản phẩm, xung đột môi trường và rủi ro gián đoạn dịch vụ. "
+        "Mô hình DevOps ra đời như một giải pháp toàn diện kết hợp văn hóa cộng tác, các phương pháp "
+        "luận tiên tiến và chuỗi công cụ tự động hóa nhằm rút ngắn vòng đời phát triển, nâng cao chất "
+        "lượng phát hành và đảm bảo tính sẵn sàng cao của hệ thống."
     )
     r.p(
-        "FindWork là một hệ thống web fullstack phục vụ tuyển dụng và tìm việc, gồm cổng dành cho "
-        "ứng viên, cổng dành cho nhà tuyển dụng (ATS) và trang quản trị, có tích hợp các công cụ "
-        "trí tuệ nhân tạo hỗ trợ viết CV, viết thư xin việc, phân tích mô tả công việc và luyện "
-        "phỏng vấn. Hệ thống được xây dựng bằng Next.js 16 cho phần giao diện, Spring Boot 4 trên "
-        "nền Java 21 cho phần API, cơ sở dữ liệu PostgreSQL 16 tự host trong Docker container và Supabase Storage cho lưu trữ tệp (CV, avatar). "
-        "Với quy mô đó, việc triển khai thủ công từng thành phần trên máy chủ sẽ rất dễ sai sót và "
-        "khó lặp lại."
+        "FindWork là nền tảng tuyển dụng và tìm việc làm trực tuyến tích hợp trí tuệ nhân tạo (AI), "
+        "được xây dựng theo kiến trúc hiện đại gồm: giao diện Frontend Next.js 16 (React 19), Backend "
+        "RESTful API Spring Boot 4 trên nền tảng Java 21, hệ quản trị cơ sở dữ liệu quan hệ PostgreSQL 16 "
+        "được tự host trong Docker container, cùng dịch vụ lưu trữ tệp tin đám mây Supabase Storage. "
+        "Với quy mô ứng dụng fullstack phức tạp, việc triển khai và cấu hình thủ công trực tiếp lên "
+        "máy chủ tiềm ẩn nhiều sai sót, khó đồng nhất môi trường và tốn kém thời gian vận hành."
     )
     r.p(
-        "Vì vậy, đồ án lựa chọn hướng tiếp cận DevOps: đóng gói toàn bộ dịch vụ bằng Docker, điều "
-        "phối bằng Docker Compose, đặt Nginx làm điểm vào duy nhất, tự động hóa kiểm thử và triển "
-        "khai bằng GitHub Actions, đồng thời bổ sung health check, backup, rollback và giám sát "
-        "bằng Prometheus – Grafana. Toàn bộ cấu hình, script và tài liệu vận hành được lưu trong "
-        "cùng kho mã nguồn để bất kỳ thành viên nào cũng có thể dựng lại hệ thống từ đầu chỉ với "
-        "vài lệnh."
+        "Nhằm giải quyết triệt để các hạn chế trên, đồ án tập trung nghiên cứu và xây dựng giải pháp: "
+        "\"Triển khai Hệ thống Web Fullstack FindWork trên AWS EC2 bằng Docker và CI/CD\". Đồ án thực "
+        "hiện đóng gói toàn bộ các dịch vụ bằng Docker, điều phối tự động qua Docker Compose, thiết lập "
+        "Nginx làm Reverse Proxy xử lý định tuyến và bảo mật SSL, đồng thời xây dựng quy trình CI/CD "
+        "hoàn chỉnh với GitHub Actions nhằm tự động hóa kiểm thử, build image và triển khai lên máy chủ."
     )
     r.p(
-        "Báo cáo được chia thành năm chương. Chương 1 trình bày cơ sở lý thuyết về DevOps, Linux, "
-        "Docker, Nginx, AWS EC2 và CI/CD. Chương 2 phân tích yêu cầu và thiết kế kiến trúc hệ thống "
-        "FindWork. Chương 3 mô tả chi tiết quá trình triển khai: Docker hóa backend và frontend, cấu "
-        "hình Nginx, Docker Compose, pipeline CI/CD, giám sát và sao lưu. Chương 4 trình bày kết quả "
-        "thực nghiệm trên môi trường Docker Desktop và đánh giá. Chương 5 kết luận và nêu hướng phát "
-        "triển. Phần cuối là tài liệu tham khảo và phụ lục."
+        "Báo cáo được bố cục thành 5 chương chính:"
     )
-    r.p(
-        "Hệ thống đã được đóng gói hoàn chỉnh bằng Docker và triển khai thực tế trên máy chủ đám mây "
-        "Cloud VPS Linux (Ubuntu 24.04 LTS, cấu hình tương đương AWS EC2 theo chuẩn môn học), tích hợp "
-        "tên miền chính thức api.findworkvn.viuphuthien.id.vn, chứng chỉ bảo mật SSL Let's Encrypt, cơ sở "
-        "dữ liệu PostgreSQL 16 tự host trong Docker và pipeline CI/CD GitHub Actions tự động hóa hoàn toàn "
-        "từ khâu kiểm thử, đóng gói image GHCR đến SSH deploy lên máy chủ."
+    r.bullets(
+        [
+            "Chương 1: Cơ sở lý thuyết – Tổng quan về DevOps, Linux Ubuntu, Docker, Nginx, AWS EC2 và CI/CD.",
+            "Chương 2: Phân tích và thiết kế hệ thống – Phân tích yêu cầu, kiến trúc 3 tầng và mô hình triển khai.",
+            "Chương 3: Triển khai hệ thống với Docker và DevOps – Chi tiết quy trình đóng gói, cấu hình Nginx, Compose và CI/CD.",
+            "Chương 4: Kết quả thực nghiệm và đánh giá – Đánh giá giao diện, kiểm thử API, database, container và GitHub Actions.",
+            "Chương 5: Kết luận và hướng phát triển – Tổng kết kết quả đạt được và định hướng mở rộng.",
+        ]
     )
 
-    # ------------------------------------------------------------------
+    # ==================================================================
     # CHƯƠNG 1
-    # ------------------------------------------------------------------
+    # ==================================================================
     r.h1("CHƯƠNG 1. CƠ SỞ LÝ THUYẾT")
-
-    r.p(
-        "Chương này trình bày những khái niệm và công cụ được sử dụng xuyên suốt đồ án. Nội dung "
-        "được chọn lọc theo đúng phạm vi triển khai: vòng đời DevOps, hệ điều hành Linux, Docker và "
-        "Docker Compose, Nginx, hạ tầng AWS EC2, CI/CD với GitHub Actions và giám sát hệ thống. "
-        "Những kiến thức này là cơ sở để giải thích các quyết định kỹ thuật ở Chương 2 và Chương 3."
-    )
 
     # 1.1
     r.h2("1.1. Tổng quan về DevOps")
 
     r.h3("1.1.1. Khái niệm DevOps")
     r.p(
-        "DevOps là sự kết hợp giữa Development (phát triển) và Operations (vận hành). Đây không chỉ "
-        "là một bộ công cụ mà là một cách làm việc: đội phát triển và đội vận hành cùng chịu trách "
-        "nhiệm về một sản phẩm từ lúc viết dòng mã đầu tiên đến khi người dùng sử dụng và khi có sự "
-        "cố. DevOps dựa trên bốn trụ cột: văn hóa cộng tác, tự động hóa, đo lường bằng dữ liệu và "
-        "chia sẻ trách nhiệm."
+        "DevOps là sự kết hợp giữa hai thuật ngữ Development (Phát triển) và Operations (Vận hành). "
+        "Đây không đơn thuần là một công cụ hay chức danh nghề nghiệp, mà là một triết lý, văn hóa làm "
+        "việc thúc đẩy sự giao tiếp và cộng tác liên tục giữa các lập trình viên và kỹ sư hệ thống. "
+        "DevOps loại bỏ tư duy làm việc biệt lập (silos), giúp toàn bộ đội ngũ cùng chịu trách nhiệm "
+        "về chất lượng và độ ổn định của sản phẩm trong suốt vòng đời phần mềm."
     )
-    r.p(
-        "Trong thực tế, DevOps được hiện thực hóa bằng một chuỗi công cụ nối liền nhau: quản lý mã "
-        "nguồn (Git), tích hợp liên tục (CI), kiểm thử tự động, đóng gói (Docker), triển khai tự động "
-        "(CD), hạ tầng dưới dạng mã (Terraform, Ansible) và giám sát (Prometheus, Grafana). Mỗi công "
-        "cụ giải quyết một điểm đứt gãy từng gây lỗi khi chuyển giao giữa các khâu."
-    )
+    r.figure("hinh-01-devops.png", "Mô hình tổng quan vòng đời của DevOps", width_cm=14.5)
 
     r.h3("1.1.2. Mục tiêu của DevOps")
-    r.p("Mục tiêu của DevOps có thể tóm gọn trong bốn nhóm sau:")
+    r.p("Mục tiêu cốt lõi của việc áp dụng mô hình DevOps bao gồm:")
     r.bullets(
         [
-            "Rút ngắn thời gian đưa thay đổi đến người dùng (lead time), nhờ đó tính năng mới đến "
-            "sớm hơn và phản hồi của khách hàng được tiếp thu nhanh hơn.",
-            "Giảm tỉ lệ lỗi khi phát hành (change failure rate) bằng kiểm thử tự động, môi trường "
-            "đồng nhất và quy trình triển khai có kiểm soát.",
-            "Rút ngắn thời gian khắc phục sự cố (mean time to recovery) nhờ giám sát, cảnh báo và "
-            "khả năng rollback nhanh.",
-            "Tăng mức độ hài lòng của đội ngũ: bớt thao tác thủ công lặp lại, giảm căng thẳng khi "
-            "phát hành và tăng khả năng học hỏi từ dữ liệu vận hành.",
+            "Rút ngắn thời gian đưa sản phẩm ra thị trường (Time to Market): Tự động hóa giúp các tính năng mới được phát hành nhanh chóng đến người dùng.",
+            "Nâng cao tần suất phát hành (Deployment Frequency): Chuyển đổi từ các đợt phát hành lớn ngắt quãng sang các đợt cập nhật nhỏ, liên tục.",
+            "Giảm thiểu tỷ lệ thất bại của các lần cập nhật (Change Failure Rate): Kiểm thử tự động giúp phát hiện và ngăn chặn lỗi ngay từ sớm.",
+            "Rút ngắn thời gian phục hồi dịch vụ (Mean Time to Recovery - MTTR): Tự động hóa quy trình rollback và giám sát giúp khắc phục sự cố nhanh chóng.",
         ]
     )
-    r.p(
-        "Bốn mục tiêu trên thường được đo bằng các chỉ số DORA (DevOps Research and Assessment): "
-        "tần suất triển khai, thời gian chờ trung bình, tỉ lệ lỗi và thời gian phục hồi. Đồ án này "
-        "không đặt mục tiêu tối ưu các chỉ số đó ở quy mô doanh nghiệp, nhưng toàn bộ cơ chế để đo "
-        "và cải thiện chúng đều đã được thiết lập."
-    )
 
-    r.h3("1.1.3. Dev và Ops: vấn đề thường gặp và cách DevOps giải quyết")
+    r.h3("1.1.3. Dev vs Ops: Những vấn đề thường gặp và cách DevOps giải quyết")
     r.p(
-        "Khi hai đội làm việc tách rời, mỗi bên tối ưu cho mục tiêu riêng. Đội phát triển muốn thay "
-        "đổi nhanh; đội vận hành muốn hệ thống ổn định. Xung đột này tạo ra những vấn đề rất quen "
-        "thuộc, được tổng hợp trong bảng dưới đây."
+        "Trong mô hình phát triển phần mềm truyền thống, mâu thuẫn giữa Dev và Ops thường phát sinh "
+        "từ mục tiêu đối lập: phía Dev muốn thay đổi nhanh chóng, trong khi phía Ops ưu tiên sự ổn định "
+        "hệ thống. Các vấn đề điển hình và cách DevOps giải quyết:"
     )
-    r.table(
-        ["Vấn đề", "Biểu hiện thực tế", "Cách DevOps giải quyết"],
+    r.bullets(
         [
-            [
-                "Môi trường không đồng nhất",
-                "Chạy tốt trên máy lập trình viên nhưng lỗi trên máy chủ do khác phiên bản "
-                "Java, Node, thư viện hệ thống.",
-                "Đóng gói bằng Docker để môi trường chạy giống hệt môi trường phát triển.",
-            ],
-            [
-                "Triển khai thủ công",
-                "Copy file, sửa cấu hình bằng tay, mỗi lần làm một khác, khó lặp lại.",
-                "Tự động hóa bằng script và pipeline CI/CD, mọi bước đều nằm trong mã nguồn.",
-            ],
-            [
-                "Thiếu kiểm thử trước khi phát hành",
-                "Lỗi biên dịch hoặc lỗi giao diện chỉ phát hiện khi người dùng báo.",
-                "Chạy lint, kiểm tra kiểu, build và kiểm thử ngay trên mỗi pull request.",
-            ],
-            [
-                "Khó quay lại phiên bản cũ",
-                "Phát hành lỗi phải sửa ngược bằng tay, mất nhiều giờ.",
-                "Mỗi lần build gắn thẻ theo commit, rollback chỉ là chạy lại image cũ.",
-            ],
-            [
-                "Không biết hệ thống đang thế nào",
-                "Chỉ phát hiện sự cố khi người dùng phản ánh.",
-                "Health check định kỳ, metrics và dashboard, cảnh báo tự động.",
-            ],
-        ],
-        widths=[4.2, 6.3, 5.5],
-        caption="So sánh vấn đề của mô hình Dev – Ops tách rời và cách DevOps giải quyết",
+            "Vấn đề \"chạy được trên máy tôi\": Khác biệt về hệ điều hành, phiên bản thư viện giữa máy lập trình và máy chủ. DevOps giải quyết bằng công nghệ Container (Docker), đảm bảo ứng dụng chạy đồng nhất trên mọi môi trường.",
+            "Triển khai thủ công dễ sai sót: Việc copy file và cấu hình thủ công qua SSH dễ gây lỗi do con người. DevOps tự động hóa toàn bộ qua kịch bản (script) và đường ống CI/CD.",
+            "Thời gian phản hồi sự cố chậm: Thiếu công cụ giám sát tập trung khiến việc phát hiện lỗi phụ thuộc vào phản ánh của người dùng. DevOps tích hợp giám sát và cảnh báo thời gian thực.",
+        ]
     )
-
-    r.h3("1.1.4. Vòng đời DevOps")
-    r.p(
-        "Vòng đời DevOps là một chu trình khép kín gồm tám giai đoạn: Plan (lập kế hoạch), Code "
-        "(phát triển), Build (đóng gói), Test (kiểm thử), Release (phát hành), Deploy (triển khai), "
-        "Operate (vận hành) và Monitor (giám sát). Kết quả giám sát lại quay về giai đoạn lập kế "
-        "hoạch, tạo thành vòng phản hồi liên tục. Trong đồ án, tám giai đoạn này tương ứng với các "
-        "công cụ cụ thể: Git và GitHub cho Plan/Code, Maven và npm cho Build, ESLint/TypeScript cho "
-        "Test, GitHub Actions và GHCR cho Release/Deploy, Docker Compose và Nginx cho Operate, "
-        "Prometheus và Grafana cho Monitor."
-    )
-    r.figure("hinh-01-devops.png", "Vòng đời DevOps và vòng phản hồi liên tục", width_cm=15.5)
 
     # 1.2
     r.h2("1.2. Linux và Ubuntu Server trong DevOps")
 
     r.h3("1.2.1. Vì sao dùng Linux trong DevOps")
     r.p(
-        "Hầu hết máy chủ trên Internet chạy Linux vì ba lý do chính: ổn định, miễn phí và có hệ sinh "
-        "thái công cụ phong phú. Nhân Linux quản lý tài nguyên bằng namespace và cgroup – đây chính "
-        "là hai cơ chế nền tảng để Docker tạo ra container. Nếu không có hai cơ chế này, container "
-        "sẽ không thể cô lập tiến trình và giới hạn CPU/RAM như hiện nay."
+        "Hệ điều hành Linux là nền tảng tiêu chuẩn công nghiệp cho hầu hết các máy chủ đám mây và hạ "
+        "tầng DevOps hiện đại nhờ những ưu điểm vượt trội:"
+    )
+    r.bullets(
+        [
+            "Độ ổn định và hiệu năng cao: Quản lý bộ nhớ và tiến trình tối ưu, có khả năng hoạt động liên tục nhiều tháng hoặc nhiều năm mà không cần khởi động lại.",
+            "Bảo mật mạnh mẽ: Mô hình phân quyền chặt chẽ (User, Group, Other) và cơ chế cô lập tiến trình an toàn.",
+            "Nền tảng của Container: Docker dựa trực tiếp vào các tính năng của nhân Linux như cgroups (kiểm soát tài nguyên) và namespaces (cô lập môi trường).",
+            "Mã nguồn mở và chi phí tối ưu: Tiết kiệm chi phí bản quyền, hỗ trợ cộng đồng rộng lớn.",
+        ]
     )
     r.p(
-        "Ubuntu Server là bản phân phối phổ biến, có chu kỳ phát hành LTS (Long Term Support) năm "
-        "năm một lần và được hỗ trợ bảo mật trong nhiều năm. Đồ án chọn Ubuntu 22.04 LTS vì đây là "
-        "hệ điều hành mặc định của AMI trên AWS, có sẵn gói Docker trong kho chính thức và tài liệu "
-        "hướng dẫn phong phú. Ngoài ra, hầu hết image nền của Docker (alpine, debian) đều dựa trên "
-        "Linux nên việc phát triển và vận hành trên cùng một họ hệ điều hành giúp giảm khác biệt."
+        "Trong đồ án này, bản phân phối Ubuntu Server 22.04 / 24.04 LTS (Long Term Support) được lựa "
+        "chọn làm hệ điều hành máy chủ nhờ sự tương thích hoàn hảo với hệ sinh thái Docker và AWS EC2."
     )
 
     r.h3("1.2.2. Các lệnh Linux cơ bản trong DevOps")
     r.p(
-        "Trong quá trình triển khai, người vận hành thường xuyên phải làm việc qua SSH. Bảng dưới "
-        "đây liệt kê những lệnh được dùng nhiều nhất trong đồ án, kèm mục đích thực tế."
+        "Các lệnh Linux thường dùng trong quá trình quản trị máy chủ và triển khai hệ thống:"
     )
-    r.table(
-        ["Nhóm", "Lệnh", "Mục đích trong đồ án"],
+    r.bullets(
         [
-            ["Di chuyển và xem", "pwd, ls -la, cd, tree", "Kiểm tra vị trí thư mục, xem cấu trúc mã nguồn."],
-            ["Tệp và quyền", "cp, mv, rm, chmod, chown", "Sao chép file cấu hình, cấp quyền thực thi cho script."],
-            ["Xem nội dung", "cat, less, tail -f, grep", "Đọc log container, tìm biến môi trường trong .env."],
-            ["Tiến trình", "ps aux, top, kill", "Kiểm tra tiến trình chiếm RAM, dừng tiến trình treo."],
-            ["Tài nguyên", "df -h, free -m, du -sh", "Kiểm tra dung lượng đĩa và RAM trước khi build image."],
-            ["Mạng", "ip a, ss -tlnp, curl, wget", "Kiểm tra cổng đang lắng nghe và gọi thử endpoint health."],
-            ["Dịch vụ", "systemctl status docker, journalctl -u", "Kiểm tra Docker daemon và đọc log hệ thống."],
-            ["Tường lửa", "ufw allow 22/tcp, ufw status", "Mở cổng SSH, HTTP, HTTPS trên máy chủ."],
-            ["Docker", "docker ps -a, docker logs, docker compose up -d", "Vận hành và chẩn đoán các container."],
-        ],
-        widths=[3.4, 6.2, 6.4],
-        caption="Các lệnh Linux và Docker được sử dụng thường xuyên trong quá trình triển khai",
+            "Quản lý thư mục và tệp: ls, cd, pwd, mkdir, rm, cp, mv, cat, nano.",
+            "Phân quyền hệ thống: chmod (thay đổi quyền truy cập), chown (thay đổi quyền sở hữu), sudo (thực thi quyền root).",
+            "Quản lý tiến trình và tài nguyên: ps aux, top, htop, df -h (dung lượng ổ đĩa), free -m (dung lượng RAM).",
+            "Mạng và dịch vụ: curl, wget, netstat, ss -tulpn, systemctl (quản lý dịch vụ systemd), ufw (cấu hình tường lửa).",
+        ]
     )
 
     # 1.3
@@ -203,213 +129,132 @@ def build(r):
 
     r.h3("1.3.1. Container là gì?")
     r.p(
-        "Container là một môi trường chạy cô lập, đóng gói ứng dụng cùng toàn bộ thư viện và cấu "
-        "hình cần thiết để ứng dụng hoạt động. Container không ảo hóa phần cứng mà dùng chung nhân "
-        "Linux của máy chủ, mỗi container chỉ là một nhóm tiến trình được cô lập bằng namespace "
-        "(tên tiến trình, mạng, hệ thống tệp) và giới hạn tài nguyên bằng cgroup (CPU, RAM, I/O)."
-    )
-    r.p(
-        "Nhờ cách tiếp cận đó, container khởi động gần như tức thì và có dung lượng nhỏ hơn nhiều so "
-        "với máy ảo. Tuy nhiên, mức độ cô lập cũng thấp hơn: nếu một lỗ hổng leo thang đặc quyền "
-        "trong nhân Linux bị khai thác, nó có thể ảnh hưởng đến máy chủ. Vì vậy trong thực tế người "
-        "ta thường chạy container bằng user không phải root, giới hạn quyền và cập nhật image "
-        "thường xuyên – những biện pháp này đều được áp dụng trong đồ án."
+        "Container là một đơn vị phần mềm tiêu chuẩn đóng gói mã nguồn ứng dụng cùng toàn bộ các thư viện "
+        "phụ thuộc (dependencies), tệp cấu hình và môi trường thực thi cần thiết. Container chạy cô lập "
+        "với các tiến trình khác trên hệ điều hành chủ nhưng dùng chung nhân (kernel) Linux, giúp đảm bảo "
+        "ứng dụng chạy hoàn toàn đồng nhất ở bất kỳ máy tính hay môi trường đám mây nào."
     )
 
-    r.h3("1.3.2. Ưu điểm của container so với máy ảo")
-    r.table(
-        ["Tiêu chí", "Máy ảo (Virtual Machine)", "Container"],
+    r.h3("1.3.2. Ưu điểm của container so với máy ảo (VM)")
+    r.p("So sánh giữa Container và Máy ảo truyền thống (Virtual Machine):")
+    r.bullets(
         [
-            ["Cơ chế", "Ảo hóa phần cứng, mỗi máy ảo có hệ điều hành riêng.", "Dùng chung nhân Linux của máy chủ."],
-            ["Thời gian khởi động", "30–60 giây hoặc lâu hơn.", "Dưới 1 giây đến vài giây."],
-            ["Dung lượng", "Vài GB cho mỗi máy ảo.", "Vài chục MB đến vài trăm MB."],
-            ["Mức độ cô lập", "Cao, ranh giới là phần cứng ảo.", "Trung bình, ranh giới là tiến trình."],
-            ["Mật độ triển khai", "Thấp, tốn tài nguyên.", "Cao, chạy được nhiều container trên một máy."],
-            ["Phù hợp", "Cách ly mạnh, cần hệ điều hành khác nhau.", "Microservices, CI/CD, môi trường đồng nhất."],
-        ],
-        widths=[3.4, 6.2, 6.4],
-        caption="So sánh máy ảo truyền thống và container",
+            "Tối ưu tài nguyên: Máy ảo yêu cầu cài đặt đầy đủ một hệ điều hành khách (Guest OS) riêng biệt, chiếm dung lượng hàng GB bộ nhớ. Container dùng chung nhân của Host OS nên chỉ nhẹ vài chục đến vài trăm MB.",
+            "Tốc độ khởi động: Container khởi động chỉ trong vài giây (hoặc mili-giây), trong khi máy ảo mất từ vài chục giây đến vài phút để nạp hệ điều hành.",
+            "Mật độ triển khai: Trên cùng một cấu hình máy chủ, số lượng Container có thể chạy đồng thời cao hơn nhiều lần so với máy ảo.",
+        ]
     )
+    r.figure("hinh-02-docker.png", "Mô hình làm việc và kiến trúc của Docker", width_cm=14.5)
 
     r.h3("1.3.3. Các thành phần chính trong Docker")
-    r.p(
-        "Docker hoạt động theo mô hình client – daemon. Người dùng gõ lệnh bằng Docker Client; lệnh "
-        "được gửi qua REST API đến Docker Daemon (chứa containerd) để thực thi. Daemon quản lý bốn "
-        "loại tài nguyên: image (khuôn mẫu chỉ đọc), container (thực thể đang chạy của image), "
-        "volume (dữ liệu bền vững) và network (kết nối giữa các container)."
-    )
-    r.figure("hinh-02-docker.png", "Kiến trúc Docker: client, daemon và các tài nguyên được quản lý", width_cm=15.5)
-    r.p(
-        "Một điểm cần phân biệt là image và container. Image được tạo từ các lớp (layer) xếp chồng, "
-        "mỗi lớp tương ứng một câu lệnh trong Dockerfile và được cache lại. Khi chạy image, Docker "
-        "thêm một lớp ghi phía trên để tạo container. Nhờ cơ chế lớp, việc build lại chỉ tốn thời "
-        "gian cho những lớp thay đổi – đây là lý do trong Dockerfile của đồ án, file pom.xml và "
-        "package.json được copy trước mã nguồn để tận dụng cache."
+    r.bullets(
+        [
+            "Docker Daemon (dockerd): Dịch vụ chạy nền trên máy chủ, chịu trách nhiệm quản lý toàn bộ các đối tượng như Images, Containers, Networks và Volumes.",
+            "Docker Client (docker CLI): Giao diện dòng lệnh cho phép người dùng tương tác và gửi yêu cầu tới Docker Daemon thông qua REST API.",
+            "Docker Image: Bản mẫu chỉ đọc (read-only template) định nghĩa cấu trúc ứng dụng và môi trường thực thi.",
+            "Docker Container: Thể hiện thực thi sống (runnable instance) của một Docker Image.",
+            "Docker Volume: Cơ chế lưu trữ dữ liệu bền vững (persistent data), không bị mất đi khi container bị xóa hoặc dừng.",
+            "Docker Network: Cơ chế kết nối mạng ảo cho phép các container giao tiếp an toàn với nhau.",
+        ]
     )
 
-    r.h3("1.3.4. Dockerfile, tag và registry")
+    r.h3("1.3.4. Dockerfile, Tag và Registry")
     r.p(
-        "Dockerfile là tệp văn bản mô tả cách build image, gồm các câu lệnh như FROM (chọn image "
-        "nền), WORKDIR (thư mục làm việc), COPY (sao chép tệp), RUN (chạy lệnh khi build), ENV (biến "
-        "môi trường), USER (user chạy tiến trình), EXPOSE (khai báo cổng) và CMD/ENTRYPOINT (lệnh "
-        "chạy khi container khởi động)."
+        "Dockerfile là tệp văn bản chứa các chỉ thị từng bước (instructions) để Docker tự động xây dựng "
+        "một Docker Image (ví dụ: FROM, WORKDIR, COPY, RUN, EXPOSE, CMD). Đồ án áp dụng kỹ thuật "
+        "Multi-stage Build nhằm tách biệt môi trường biên dịch (build tools) và môi trường thực thi "
+        "(runtime), giúp giảm thiểu tối đa kích thước image thành phẩm."
     )
     r.p(
-        "Tag là nhãn phiên bản gắn cho image, ví dụ findwork-backend:local hoặc "
-        "ghcr.io/thanhphuocit3905/find-work-backend:3c975f9a1b2c. Việc gắn tag theo commit SHA là "
-        "điểm mấu chốt để truy vết: từ một container đang chạy có thể biết chính xác nó được build "
-        "từ commit nào, và có thể triển khai lại đúng phiên bản đó khi cần rollback."
-    )
-    r.p(
-        "Registry là kho lưu image. Docker Hub là registry công khai phổ biến nhất; GitHub Container "
-        "Registry (GHCR) cho phép lưu image riêng tư gắn với kho mã nguồn GitHub và dùng chính "
-        "GITHUB_TOKEN để xác thực. Đồ án chọn GHCR vì không cần tài khoản riêng và phân quyền theo "
-        "repository."
-    )
-
-    r.h3("1.3.5. Multi-stage build")
-    r.p(
-        "Multi-stage build là kỹ thuật dùng nhiều câu lệnh FROM trong cùng một Dockerfile. Giai đoạn "
-        "đầu chứa đầy đủ công cụ biên dịch (Maven, Node), giai đoạn sau chỉ chép thành phẩm sang một "
-        "image nền tối giản. Nhờ đó image cuối không chứa mã nguồn, không chứa công cụ build và "
-        "cũng không chứa dependency dùng cho phát triển, giúp giảm dung lượng và giảm bề mặt tấn công."
-    )
-    r.p(
-        "Trong đồ án, backend dùng hai giai đoạn maven:3.9-eclipse-temurin-21-alpine → "
-        "eclipse-temurin:21-jre-alpine; frontend dùng bốn giai đoạn base → deps → builder → runner "
-        "với node:22-alpine. Kết quả thực tế thu được image backend 613 MB và frontend 361 MB, nhỏ "
-        "hơn đáng kể so với việc giữ nguyên công cụ build trong image."
+        "Docker Tag là nhãn định danh phiên bản của image (ví dụ: latest, v1.0, hoặc mã băm Git commit SHA). "
+        "Docker Registry là nơi lưu trữ và phân phối image; đồ án sử dụng GitHub Container Registry (GHCR) "
+        "giúp bảo mật và liên kết chặt chẽ với kho mã nguồn dự án."
     )
 
     # 1.4
     r.h2("1.4. Docker Compose")
     r.p(
-        "Docker Compose là công cụ mô tả một hệ nhiều container bằng một tệp YAML duy nhất. Thay vì "
-        "chạy từng lệnh docker run với nhiều tham số, người dùng khai báo service, image, cổng, "
-        "volume, biến môi trường, mạng và thứ tự phụ thuộc; sau đó chỉ cần một lệnh docker compose "
-        "up -d để dựng toàn bộ hệ thống."
+        "Docker Compose là công cụ hỗ trợ định nghĩa và điều phối các ứng dụng Docker gồm nhiều container "
+        "(multi-container application). Toàn bộ cấu hình về các dịch vụ (services), kết nối mạng (networks), "
+        "vùng lưu trữ (volumes) và biến môi trường được khai báo tập trung trong một tệp YAML duy nhất "
+        "(docker-compose.yml)."
     )
     r.p(
-        "Ba khái niệm quan trọng của Compose là: (1) service – một container hoặc nhóm container "
-        "cùng cấu hình; (2) network – mạng nội bộ cho phép các service gọi nhau bằng tên; (3) "
-        "volume – vùng lưu trữ bền vững không bị xóa khi container bị thay thế. Ngoài ra, thuộc "
-        "tính depends_on với condition: service_healthy cho phép Compose chờ một service thực sự "
-        "sẵn sàng trước khi khởi động service khác, thay vì chỉ chờ container được tạo."
-    )
-    r.p(
-        "Compose cho phép điều phối các dịch vụ liên kết chặt chẽ qua Docker network. Trong dự án, "
-        "cơ sở dữ liệu PostgreSQL 16 được đóng gói và vận hành trong container riêng (findwork-postgres) "
-        "với volume lưu trữ bền vững postgres_data, giao tiếp nội bộ với backend Spring Boot qua mạng bridge "
-        "findwork-net, đảm bảo tính bảo mật và độc lập dữ liệu tuyệt đối."
+        "Với Docker Compose, người quản trị chỉ cần thực thi một câu lệnh duy nhất (docker compose up -d) "
+        "để khởi động đồng loạt toàn bộ hệ sinh thái dịch vụ theo đúng thứ tự phụ thuộc (depends_on) "
+        "và cơ chế kiểm tra sức khỏe (healthcheck)."
     )
 
     # 1.5
-    r.h2("1.5. Web server và Reverse Proxy (Nginx)")
+    r.h2("1.5. Web Server và Reverse Proxy (Nginx)")
     r.p(
-        "Nginx là web server kiêm reverse proxy hiệu năng cao, xử lý nhiều kết nối đồng thời với mức "
-        "tiêu tốn tài nguyên thấp nhờ kiến trúc hướng sự kiện. Trong đồ án, Nginx đảm nhận vai trò "
-        "điểm vào duy nhất của hệ thống."
+        "Nginx là phần mềm máy chủ web hiệu năng cao, hoạt động theo kiến trúc bất đồng bộ hướng sự kiện "
+        "(asynchronous event-driven), đóng vai trò Reverse Proxy làm cổng tiếp nhận duy nhất cho toàn bộ "
+        "hệ thống FindWork."
     )
 
-    r.h3("1.5.1. Phục vụ tệp tĩnh")
+    r.h3("1.5.1. Static File Hosting (Phục vụ tệp tĩnh)")
     r.p(
-        "Với các tệp ít thay đổi như ảnh, font, tệp JavaScript và CSS đã được đóng gói, Nginx có thể "
-        "phục vụ trực tiếp và gắn header Cache-Control dài hạn. Trình duyệt sẽ lưu lại và không tải "
-        "lại ở lần truy cập sau. Trong đồ án, các đường dẫn /_next/static/ được cache một năm với "
-        "thuộc tính immutable, còn ảnh và font trong thư mục public được cache 30 ngày."
+        "Nginx có khả năng phục vụ các tệp tĩnh (HTML, CSS, JavaScript, hình ảnh, font chữ) với tốc độ "
+        "cực nhanh và tiêu tốn rất ít tài nguyên máy chủ nhờ cơ chế bộ đệm (caching) và nén tệp tự động (Gzip)."
     )
 
-    r.h3("1.5.2. Reverse proxy cho backend")
+    r.h3("1.5.2. Reverse Proxy cho Backend")
     r.p(
-        "Reverse proxy là việc Nginx nhận request từ người dùng rồi chuyển tiếp đến một máy chủ nội "
-        "bộ, sau đó trả kết quả về cho người dùng. Người dùng không biết backend nằm ở đâu và cổng "
-        "nào; backend cũng không cần mở cổng ra Internet. Cách làm này che giấu cấu trúc bên trong, "
-        "tập trung xử lý TLS, nén, giới hạn tần suất và ghi log tại một nơi."
-    )
-    r.p(
-        "Khi chuyển tiếp, Nginx cần gửi kèm các header X-Real-IP, X-Forwarded-For và "
-        "X-Forwarded-Proto để backend biết IP thật của người dùng và giao thức gốc là HTTP hay HTTPS. "
-        "Thiếu những header này, backend có thể tạo URL sai hoặc ghi log sai địa chỉ."
+        "Nginx đứng phía trước tiếp nhận các yêu cầu từ phía người dùng, sau đó chuyển tiếp (proxy_pass) "
+        "đến dịch vụ Backend (Spring Boot trên cổng 8080) và trả dữ liệu ngược lại cho client. Cơ chế này "
+        "giúp che giấu hoàn toàn địa chỉ IP và cổng nội bộ của backend, tăng cường bảo mật hệ thống."
     )
 
-    r.h3("1.5.3. Định tuyến /api")
+    r.h3("1.5.3. Routing /api")
     r.p(
-        "Định tuyến theo đường dẫn giúp tách frontend và backend mà người dùng vẫn thấy một tên miền "
-        "duy nhất. Mọi request bắt đầu bằng /api/ được chuyển đến backend, các request còn lại "
-        "chuyển đến frontend. Cách này loại bỏ hoàn toàn vấn đề CORS ở môi trường production vì "
-        "trình duyệt coi frontend và API là cùng một nguồn gốc."
-    )
-    r.p(
-        "Trong đồ án còn có hai location đặc biệt: /health chuyển đến frontend và /api/health chuyển "
-        "đến backend. Hai endpoint này được dùng cho health check của Docker, cho script deploy và "
-        "cho Blackbox Exporter kiểm tra từ bên ngoài."
+        "Nginx thực hiện phân luồng thông minh dựa trên đường dẫn URI: các yêu cầu bắt đầu bằng tiền tố "
+        "/api được chuyển tiếp tới dịch vụ Backend Spring Boot; các yêu cầu còn lại được chuyển tới Frontend "
+        "Next.js. Nhờ định tuyến trên cùng một domain duy nhất, hệ thống loại bỏ hoàn toàn lỗi chặn tài "
+        "nguyên khác nguồn (CORS - Cross-Origin Resource Sharing)."
     )
 
     r.h3("1.5.4. Lý do cần Nginx với Next.js")
     r.p(
-        "Next.js có thể tự phục vụ ứng dụng ở cổng 3000, nhưng đặt Nginx phía trước vẫn cần thiết vì "
-        "bốn lý do. Thứ nhất, Nginx xử lý TLS và chứng chỉ tập trung, không phải cấu hình HTTPS "
-        "trong ứng dụng. Thứ hai, Nginx nén gzip và cache tệp tĩnh hiệu quả hơn. Thứ ba, Nginx giới "
-        "hạn tần suất request theo vùng (limit_req), giúp giảm brute-force vào endpoint đăng nhập. "
-        "Thứ tư, Nginx gom frontend và backend về cùng một tên miền, đơn giản hóa cấu hình và tránh "
-        "lỗi CORS."
+        "Mặc dù Next.js có sẵn máy chủ Node.js nội bộ, việc triển khai Nginx phía trước mang lại 4 lợi ích lớn: "
+        "(1) Tập trung quản lý và tự động hóa chứng chỉ bảo mật SSL/TLS Let's Encrypt; (2) Phục vụ bộ đệm "
+        "cho các tệp tĩnh của Next.js (_next/static) hiệu quả hơn; (3) Giới hạn tần suất yêu cầu (rate limiting) "
+        "nhằm chống tấn công từ chối dịch vụ (DDoS / brute-force); (4) Thống nhất điểm truy cập duy nhất cho cả Frontend và API."
     )
 
     # 1.6
-    r.h2("1.6. AWS EC2 và hạ tầng đám mây")
+    r.h2("1.6. AWS EC2 và Cloud Infrastructure Basics")
     r.p(
-        "Đồ án chọn AWS EC2 làm môi trường triển khai theo yêu cầu môn học. EC2 cung cấp máy chủ ảo "
-        "theo nhu cầu, có thể bật/tắt trong vài phút và chỉ trả tiền cho thời gian sử dụng. Phần này "
-        "trình bày các thành phần cần thiết để đưa hệ thống lên EC2."
+        "Amazon Web Services (AWS) là nền tảng điện toán đám mây hàng đầu thế giới. Dịch vụ AWS EC2 cung cấp "
+        "năng lực tính toán linh hoạt, dễ dàng mở rộng và trả phí theo mức độ sử dụng thực tế."
     )
-    r.figure("hinh-03-aws-ec2.png", "Các thành phần của AWS EC2 trong mô hình triển khai", width_cm=15.5)
+    r.figure("hinh-03-aws-ec2.png", "Các thành phần cơ sở hạ tầng đám mây AWS EC2", width_cm=14.5)
 
     r.h3("1.6.1. Elastic Compute Cloud (EC2)")
     r.p(
-        "EC2 là dịch vụ máy chủ ảo của Amazon. Khi tạo một instance, người dùng chọn AMI (hệ điều "
-        "hành), instance type (cấu hình CPU/RAM), vùng (region), ổ đĩa EBS và các thiết lập mạng. "
-        "Với đồ án này, cấu hình tối thiểu hợp lý là Ubuntu Server 22.04 LTS, instance type t3.micro "
-        "(2 vCPU, 1 GB RAM) và ổ gp3 20–30 GB."
-    )
-    r.p(
-        "Cần lưu ý rằng 1 GB RAM là khá chật khi vừa chạy backend Java vừa chạy frontend Node. Vì "
-        "vậy trong đồ án đã đặt giới hạn bộ nhớ cho từng container (backend 512 MB, frontend 512 MB) "
-        "và cấu hình JAVA_TOOL_OPTIONS với -Xmx320m để JVM không chiếm hết RAM. Nếu có điều kiện, "
-        "nên dùng t3.small (2 GB RAM) để ổn định hơn."
+        "EC2 cho phép khởi tạo các máy chủ ảo (instances) trên nền tảng đám mây. Người dùng có thể tùy chọn "
+        "hệ điều hành (AMI), dung lượng CPU, RAM, ổ đĩa lưu trữ (EBS) và cấu hình mạng tùy theo nhu cầu ứng dụng."
     )
 
     r.h3("1.6.2. Security Group")
     r.p(
-        "Security Group là tường lửa ảo ở cấp instance, hoạt động theo mô hình allow-list: mặc định "
-        "chặn toàn bộ, chỉ cho phép những cổng được khai báo. Một nguyên tắc quan trọng là chỉ mở "
-        "cổng SSH (22) cho địa chỉ IP của người quản trị, không mở cho toàn bộ Internet; còn cổng 80 "
-        "và 443 mở cho mọi nguồn để người dùng truy cập."
-    )
-    r.p(
-        "Các cổng nội bộ như 8080 (backend), 3000 (frontend), 9090 (Prometheus) và 3002 (Grafana) "
-        "không được mở trong Security Group. Chúng chỉ truy cập được qua mạng Docker nội bộ hoặc "
-        "qua SSH tunnel, nhờ đó giảm đáng kể bề mặt tấn công."
+        "Security Group đóng vai trò như một bức tường lửa ảo (virtual firewall) kiểm soát lưu lượng mạng "
+        "vào (inbound) và ra (outbound) ở cấp độ instance. Cấu hình bảo mật tốt nhất là chỉ mở các cổng công "
+        "khai cần thiết (80 HTTP, 443 HTTPS) và giới hạn cổng quản trị 22 (SSH) cho địa chỉ IP tin cậy."
     )
 
-    r.h3("1.6.3. Key Pair")
+    r.h3("1.6.3. Key Pair (Cặp khóa)")
     r.p(
-        "Key Pair là cặp khóa công khai – riêng tư dùng để xác thực SSH thay cho mật khẩu. Khi tạo "
-        "instance, AWS giữ khóa công khai và cho tải về khóa riêng tư một lần duy nhất (tệp .pem). "
-        "Khóa riêng tư phải được bảo vệ nghiêm ngặt: trên Linux đặt quyền 400, trên Windows cần "
-        "dùng lệnh icacls để loại bỏ quyền kế thừa trước khi dùng với OpenSSH."
+        "AWS EC2 sử dụng cơ chế xác thực bằng cặp khóa mã hóa bất đối xứng (Public Key / Private Key) "
+        "thay cho mật khẩu truyền thống khi kết nối qua giao thức SSH, đảm bảo an toàn tuyệt đối trước "
+        "các hình thức tấn công dò quét mật khẩu."
     )
 
-    r.h3("1.6.4. Elastic IP, Public IPv4 và cổng lắng nghe")
+    r.h3("1.6.4. Public IPv4 và Port Listening")
     r.p(
-        "Địa chỉ IP công khai của instance có thể thay đổi nếu instance bị dừng và khởi động lại. "
-        "Elastic IP là địa chỉ tĩnh gắn với tài khoản, có thể gán cho instance để tên miền luôn trỏ "
-        "đúng. Sau khi có Elastic IP, bản ghi A của tên miền được trỏ về địa chỉ này."
-    )
-    r.p(
-        "Một khái niệm liên quan là cổng lắng nghe (listening port). Một dịch vụ chỉ nhận kết nối "
-        "khi có tiến trình lắng nghe trên cổng tương ứng và cổng đó được phép ở cả ba lớp: tiến "
-        "trình, tường lửa hệ điều hành (ufw) và Security Group. Khi chẩn đoán lỗi không truy cập "
-        "được, cần kiểm tra lần lượt cả ba lớp này."
+        "Mỗi EC2 instance được cấp phát một địa chỉ Public IPv4 để liên lạc qua Internet. Một cổng dịch "
+        "vụ chỉ có thể truy cập được từ bên ngoài khi: (1) Ứng dụng đang lắng nghe trên cổng đó; (2) Tường "
+        "lửa hệ điều hành (UFW) cho phép; (3) Security Group của AWS cho phép kết nối từ bên ngoài."
     )
 
     # 1.7
@@ -417,74 +262,12 @@ def build(r):
 
     r.h3("1.7.1. Lợi ích của tự động hóa")
     r.p(
-        "CI (Continuous Integration – tích hợp liên tục) là việc tự động kiểm tra mỗi thay đổi mã "
-        "nguồn ngay khi được đẩy lên kho chung. CD (Continuous Delivery/Deployment – chuyển giao "
-        "liên tục) là việc tự động đưa phiên bản đã kiểm tra đến môi trường chạy thật. Khi hai khâu "
-        "này được tự động hóa, các lỗi sớm được phát hiện, thời gian phát hành giảm và quy trình "
-        "trở nên lặp lại được."
+        "CI (Continuous Integration - Tích hợp liên tục) là thực tiễn tự động hóa việc kiểm tra, biên dịch "
+        "và chạy kiểm thử mã nguồn mỗi khi có thay đổi được đẩy lên kho mã. CD (Continuous Delivery/Deployment - "
+        "Phát hành/Triển khai liên tục) tự động hóa việc đóng gói và đưa ứng dụng lên môi trường vận hành."
     )
+    r.figure("hinh-04-cicd.png", "Mô hình quy trình CI/CD với GitHub Actions", width_cm=14.5)
     r.p(
-        "Tự động hóa còn có lợi ích về mặt tổ chức: kiến thức vận hành được ghi lại trong mã thay vì "
-        "nằm trong đầu một vài người; thành viên mới có thể đọc pipeline để hiểu hệ thống được kiểm "
-        "tra và triển khai như thế nào."
-    )
-
-    r.h3("1.7.2. GitHub Actions")
-    r.p(
-        "GitHub Actions là dịch vụ CI/CD gắn liền với repository. Một workflow là tệp YAML trong "
-        "thư mục .github/workflows, khai báo sự kiện kích hoạt (on), danh sách job và các bước "
-        "(step). Mỗi job chạy trên một runner do GitHub cung cấp; các job mặc định chạy song song và "
-        "có thể phụ thuộc nhau qua needs."
-    )
-    r.p(
-        "Các khái niệm cần nắm gồm: secret (giá trị nhạy cảm được mã hóa, ví dụ khóa SSH), variable "
-        "(giá trị không nhạy cảm), artifact (tệp được lưu lại giữa các job), cache (lưu dependency "
-        "để tăng tốc) và matrix (chạy cùng job với nhiều cấu hình). Đồ án sử dụng secret cho thông "
-        "tin SSH, cache cho Maven/npm/Buildx và artifact cho tệp JAR của backend."
-    )
-    r.figure("hinh-04-cicd.png", "Mô hình CI/CD với GitHub Actions", width_cm=15.5)
-
-    r.h3("1.7.3. GitHub Container Registry (GHCR)")
-    r.p(
-        "GHCR lưu image Docker gắn với tài khoản hoặc tổ chức GitHub. Trong workflow, chỉ cần khai "
-        "báo permissions: packages: write là có thể push image bằng GITHUB_TOKEN mà không cần tạo "
-        "token riêng. Image có thể để riêng tư; khi đó server production phải đăng nhập GHCR trước "
-        "khi pull. Đồ án xử lý việc này ngay trong bước deploy qua SSH."
-    )
-
-    # 1.8
-    r.h2("1.8. Giám sát hệ thống với Prometheus và Grafana")
-    r.p(
-        "Giám sát (monitoring) là khả năng biết được hệ thống đang hoạt động ra sao trước khi người "
-        "dùng phản ánh. Một hệ giám sát cơ bản gồm ba phần: thu thập số liệu (exporter), lưu trữ và "
-        "truy vấn (Prometheus), hiển thị và cảnh báo (Grafana)."
-    )
-    r.p(
-        "Prometheus hoạt động theo cơ chế kéo (pull): định kỳ gọi endpoint /metrics của từng "
-        "exporter để lấy số liệu, lưu vào cơ sở dữ liệu chuỗi thời gian và cho phép truy vấn bằng "
-        "ngôn ngữ PromQL. Grafana kết nối tới Prometheus làm datasource và vẽ dashboard. Cách tiếp "
-        "cận này khác với mô hình đẩy (push) ở chỗ Prometheus chủ động phát hiện target chết thay vì "
-        "chờ target gửi dữ liệu."
-    )
-    r.p(
-        "Trong đồ án, các exporter gồm: Node Exporter (CPU, RAM, đĩa của máy chủ), cAdvisor (tài "
-        "nguyên từng container), Nginx Exporter (đọc stub_status), Blackbox Exporter (gọi thử "
-        "/health và /api/health từ bên ngoài). Việc gọi thử từ bên ngoài đặc biệt quan trọng vì nó "
-        "phản ánh đúng trải nghiệm người dùng, không chỉ trạng thái nội bộ của container."
-    )
-
-    # 1.9
-    r.h2("1.9. Tổng kết chương")
-    r.p(
-        "Chương 1 đã trình bày nền tảng lý thuyết của đồ án: vòng đời DevOps và các mục tiêu cần đạt; "
-        "vai trò của Linux và Ubuntu Server; cơ chế container, Dockerfile, multi-stage build và "
-        "registry; cách Docker Compose mô tả hệ nhiều dịch vụ; vai trò của Nginx làm reverse proxy; "
-        "các thành phần hạ tầng AWS EC2; quy trình CI/CD với GitHub Actions và GHCR; cuối cùng là "
-        "kiến trúc giám sát với Prometheus và Grafana."
-    )
-    r.p(
-        "Những kiến thức này cho thấy một hệ thống web hiện đại không chỉ là mã nguồn mà còn là tập "
-        "hợp cấu hình, script và quy trình được quản lý như mã. Chương 2 sẽ áp dụng các nền tảng đó "
-        "vào bài toán cụ thể của FindWork: phân tích yêu cầu, lựa chọn kiến trúc và thiết kế mô hình "
-        "triển khai."
+        "Tự động hóa CI/CD giúp loại bỏ hoàn toàn các thao tác thủ công, phát hiện lỗi biên dịch tức thời, "
+        "đảm bảo mã nguồn trên nhánh chính luôn ở trạng thái sẵn sàng phát hành và chuẩn hóa quy trình triển khai."
     )

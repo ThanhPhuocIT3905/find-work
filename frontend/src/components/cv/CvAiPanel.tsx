@@ -13,7 +13,9 @@ import {
   Check,
   CheckCircle2,
   Lightbulb,
+  Link2,
   Loader2,
+  Plus,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -21,13 +23,23 @@ import {
   X,
 } from "lucide-react";
 
-type AiField = "summary" | "experience" | "project" | "skills";
+type AiField =
+  | "summary"
+  | "experience"
+  | "project"
+  | "skills"
+  | "certifications"
+  | "awards"
+  | "activities";
 
 const FIELD_OPTIONS: { value: AiField; label: string }[] = [
   { value: "summary", label: "Giới thiệu" },
   { value: "experience", label: "Kinh nghiệm" },
   { value: "project", label: "Dự án" },
   { value: "skills", label: "Kỹ năng" },
+  { value: "certifications", label: "Chứng chỉ" },
+  { value: "awards", label: "Giải thưởng" },
+  { value: "activities", label: "Hoạt động" },
 ];
 
 interface CvAiPanelProps {
@@ -37,6 +49,27 @@ interface CvAiPanelProps {
   onApplyExperience: (text: string) => void;
   onApplyProject: (text: string) => void;
   onApplySkills: (names: string[]) => void;
+  onApplyCustomItems?: (
+    category: "certificate" | "award" | "activity",
+    items: { name: string; level: string }[],
+  ) => void;
+}
+
+function parseBulletLines(text: string): { name: string; level: string }[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[\s•*\-–—\d.)]+/, "").trim())
+    .filter(Boolean)
+    .map((cleaned) => {
+      const dashMatch = cleaned.split(/\s+[—–-]\s+|\s*\|\s*/);
+      if (dashMatch.length >= 2) {
+        return {
+          name: dashMatch[0].trim(),
+          level: dashMatch.slice(1).join(" - ").trim(),
+        };
+      }
+      return { name: cleaned, level: "" };
+    });
 }
 
 export function CvAiPanel({
@@ -46,10 +79,13 @@ export function CvAiPanel({
   onApplyExperience,
   onApplyProject,
   onApplySkills,
+  onApplyCustomItems,
 }: CvAiPanelProps) {
   const [field, setField] = useState<AiField>("summary");
   const [context, setContext] = useState("");
+  const [jdMode, setJdMode] = useState<"text" | "url">("text");
   const [jobDescription, setJobDescription] = useState("");
+  const [jobUrl, setJobUrl] = useState("");
   const [result, setResult] = useState("");
   const [provider, setProvider] = useState("");
   const [analysis, setAnalysis] = useState<CvAiAnalysis | null>(null);
@@ -75,7 +111,36 @@ export function CvAiPanel({
       case "project":
         return draft.projects[0]?.description ?? "";
       case "skills":
-        return draft.skills.map((item) => item.name).join(", ");
+        return draft.skills
+          .filter(
+            (item) =>
+              !item.category ||
+              item.category === "technical" ||
+              item.category === "soft",
+          )
+          .map((item) => item.name)
+          .join(", ");
+      case "certifications":
+        return draft.skills
+          .filter((item) => item.category === "certificate")
+          .map((item) =>
+            item.level ? `${item.name} - ${item.level}` : item.name,
+          )
+          .join("\n");
+      case "awards":
+        return draft.skills
+          .filter((item) => item.category === "award")
+          .map((item) =>
+            item.level ? `${item.name} - ${item.level}` : item.name,
+          )
+          .join("\n");
+      case "activities":
+        return draft.skills
+          .filter((item) => item.category === "activity")
+          .map((item) =>
+            item.level ? `${item.name} - ${item.level}` : item.name,
+          )
+          .join("\n");
       default:
         return "";
     }
@@ -137,13 +202,14 @@ export function CvAiPanel({
       if (!cvId) throw new Error("Vui lòng lưu CV trước khi phân tích.");
       const res = await api.post<CvAiAnalysis>("/cv/ai/analyze", {
         cvId,
-        jobDescription,
+        jobDescription: jdMode === "text" ? jobDescription : "",
+        jobUrl: jdMode === "url" ? jobUrl.trim() : undefined,
       });
       return res.data;
     },
     onSuccess: (data) => {
       setAnalysis(data);
-      toast.success("Đã phân tích CV.");
+      toast.success("Đã phân tích CV theo tiêu chuẩn ATS FindWork.");
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, "Không thể phân tích CV lúc này."));
@@ -164,6 +230,15 @@ export function CvAiPanel({
         break;
       case "skills":
         onApplySkills(splitSkillInput(result));
+        break;
+      case "certifications":
+        onApplyCustomItems?.("certificate", parseBulletLines(result));
+        break;
+      case "awards":
+        onApplyCustomItems?.("award", parseBulletLines(result));
+        break;
+      case "activities":
+        onApplyCustomItems?.("activity", parseBulletLines(result));
         break;
     }
     setResult("");
@@ -330,13 +405,50 @@ export function CvAiPanel({
           công việc.
         </p>
 
-        <textarea
-          rows={3}
-          value={jobDescription}
-          onChange={(event) => setJobDescription(event.target.value)}
-          placeholder="Dán mô tả công việc (JD) để phân tích sát hơn..."
-          className="cl-input mt-3 resize-y text-xs"
-        />
+        <div className="mt-3 flex gap-1 rounded-lg bg-canvas p-1">
+          <button
+            type="button"
+            onClick={() => setJdMode("text")}
+            className={cn(
+              "flex-1 rounded-md px-2 py-1 text-[11px] font-semibold transition",
+              jdMode === "text"
+                ? "bg-white text-brand shadow-sm"
+                : "text-ink-soft hover:text-ink",
+            )}
+          >
+            Dán mô tả JD
+          </button>
+          <button
+            type="button"
+            onClick={() => setJdMode("url")}
+            className={cn(
+              "flex-1 inline-flex items-center justify-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition",
+              jdMode === "url"
+                ? "bg-white text-brand shadow-sm"
+                : "text-ink-soft hover:text-ink",
+            )}
+          >
+            <Link2 className="h-3 w-3" /> Link việc làm
+          </button>
+        </div>
+
+        {jdMode === "text" ? (
+          <textarea
+            rows={3}
+            value={jobDescription}
+            onChange={(event) => setJobDescription(event.target.value)}
+            placeholder="Dán mô tả công việc (JD) để AI đối chiếu từ khóa sát hơn..."
+            className="cl-input mt-2 resize-y text-xs"
+          />
+        ) : (
+          <input
+            type="url"
+            value={jobUrl}
+            onChange={(event) => setJobUrl(event.target.value)}
+            placeholder="https://... dán URL tin tuyển dụng để hệ thống tự bóc tách JD"
+            className="cl-input mt-2 text-xs"
+          />
+        )}
 
         <button
           type="button"
@@ -349,7 +461,7 @@ export function CvAiPanel({
           ) : (
             <ShieldCheck className="h-3.5 w-3.5" />
           )}
-          {cvId ? "Phân tích CV" : "Lưu CV để phân tích"}
+          {cvId ? "Phân tích CV chuẩn ATS" : "Lưu CV trước khi phân tích"}
         </button>
 
         {analysis && (
@@ -358,7 +470,7 @@ export function CvAiPanel({
               <div>
                 <div className="mb-1 flex items-center justify-between text-xs">
                   <span className="font-semibold text-ink-soft">
-                    Điểm phù hợp
+                    Điểm phù hợp ATS
                   </span>
                   <span className="font-bold text-brand">
                     {analysis.score}/100
@@ -394,17 +506,38 @@ export function CvAiPanel({
 
             {analysis.missingKeywords.length > 0 && (
               <div>
-                <p className="mb-1 flex items-center gap-1 text-[11px] font-bold text-amber-700">
-                  <AlertTriangle className="h-3.5 w-3.5" /> Từ khóa còn thiếu
-                </p>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <p className="flex items-center gap-1 text-[11px] font-bold text-amber-700">
+                    <AlertTriangle className="h-3.5 w-3.5" /> Từ khóa còn thiếu
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onApplySkills(analysis.missingKeywords);
+                      toast.success(
+                        `Đã thêm ${analysis.missingKeywords.length} từ khóa vào mục Kỹ năng.`,
+                      );
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 transition hover:bg-amber-200"
+                  >
+                    <Plus className="h-2.5 w-2.5" /> Thêm tất cả
+                  </button>
+                </div>
                 <div className="flex flex-wrap gap-1">
                   {analysis.missingKeywords.map((item) => (
-                    <span
+                    <button
                       key={item}
-                      className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-800"
+                      type="button"
+                      onClick={() => {
+                        onApplySkills([item]);
+                        toast.success(`Đã thêm kỹ năng "${item}".`);
+                      }}
+                      title="Bấm để thêm vào mục Kỹ năng"
+                      className="inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-800 transition hover:border-amber-400 hover:bg-amber-100"
                     >
+                      <Plus className="h-2.5 w-2.5" />
                       {item}
-                    </span>
+                    </button>
                   ))}
                 </div>
               </div>

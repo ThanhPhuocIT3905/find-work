@@ -13,6 +13,7 @@ import com.jobportal.backend.repository.JobRepository;
 import com.jobportal.backend.repository.UserRepository;
 import com.jobportal.backend.repository.specification.JobSpecification;
 import com.jobportal.backend.service.JobService;
+import com.jobportal.backend.service.NotificationService;
 import com.jobportal.backend.util.JobCategories;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -43,6 +44,7 @@ public class JobServiceImpl implements JobService {
     private final CompanyRepository companyRepository;
     private final UserRepository userRepository;
     private final ApplicationRepository applicationRepository;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -80,6 +82,14 @@ public class JobServiceImpl implements JobService {
                 .build();
 
         Job saved = jobRepository.save(job);
+        if (saved.getStatus() == JobStatus.ACTIVE) {
+            notificationService.notifyAllAdmins(
+                    NotificationType.JOB_STATUS_CHANGED,
+                    "Tin tuyển dụng mới: " + saved.getTitle(),
+                    "Doanh nghiệp \"" + company.getName() + "\" vừa đăng tin tuyển dụng mới: \"" + saved.getTitle() + "\".",
+                    "/admin/jobs"
+            );
+        }
         return JobResponse.fromEntity(saved, 0L);
     }
 

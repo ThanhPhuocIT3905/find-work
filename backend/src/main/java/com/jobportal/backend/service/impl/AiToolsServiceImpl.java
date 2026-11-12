@@ -8,6 +8,7 @@ import com.jobportal.backend.exception.ResourceNotFoundException;
 import com.jobportal.backend.repository.*;
 import com.jobportal.backend.service.AiClient;
 import com.jobportal.backend.service.AiToolsService;
+import com.jobportal.backend.service.WebScraperService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -48,6 +49,7 @@ public class AiToolsServiceImpl implements AiToolsService {
     private final JobRepository jobRepository;
     private final ApplicationRepository applicationRepository;
     private final CompanyRepository companyRepository;
+    private final WebScraperService webScraperService;
     private final ObjectMapper objectMapper;
 
     // =====================================================================
@@ -62,10 +64,27 @@ public class AiToolsServiceImpl implements AiToolsService {
         boolean en = isEnglish(request.language());
         int count = request.questionCount() == null ? 8 : clamp(request.questionCount(), 3, 15);
         Job job = request.jobId() == null ? null : jobRepository.findById(request.jobId()).orElse(null);
+        WebScraperService.ScrapedPage scraped = (job == null && StringUtils.hasText(request.jobUrl()))
+                ? webScraperService.scrape(request.jobUrl())
+                : null;
+
+        String resolvedPosition = StringUtils.hasText(request.position())
+                ? request.position().trim()
+                : (job != null && StringUtils.hasText(job.getTitle())
+                        ? job.getTitle().trim()
+                        : (scraped != null && StringUtils.hasText(scraped.title())
+                                ? truncate(scraped.title().trim(), 200)
+                                : ""));
+        if (!StringUtils.hasText(resolvedPosition) && job == null && scraped == null) {
+            throw new IllegalArgumentException("Vui lòng nhập vị trí ứng tuyển hoặc dán link tin tuyển dụng.");
+        }
+        if (!StringUtils.hasText(resolvedPosition)) {
+            resolvedPosition = "Ứng viên theo tin tuyển dụng";
+        }
 
         StringBuilder prompt = new StringBuilder();
         prompt.append("Tạo bộ câu hỏi phỏng vấn cho ứng viên.\n")
-                .append("Vị trí: ").append(text(request.position())).append("\n");
+                .append("Vị trí: ").append(resolvedPosition).append("\n");
         if (StringUtils.hasText(request.industry())) {
             prompt.append("Ngành: ").append(request.industry()).append("\n");
         }
@@ -87,6 +106,10 @@ public class AiToolsServiceImpl implements AiToolsService {
             if (job.getSkills() != null && !job.getSkills().isEmpty()) {
                 prompt.append("Kỹ năng: ").append(String.join(", ", job.getSkills())).append("\n");
             }
+        } else if (scraped != null) {
+            prompt.append("\nTin tuyển dụng tham khảo (đọc từ đường dẫn):\n")
+                    .append(truncate(scraped.toPromptText(), 6000))
+                    .append("\n");
         }
         prompt.append("""
                 
@@ -128,9 +151,9 @@ public class AiToolsServiceImpl implements AiToolsService {
         }
 
         AiToolResponses.InterviewSession response = new AiToolResponses.InterviewSession(
-                null, text(request.position()), en ? "en" : "vi", questions, result.provider());
+                null, resolvedPosition, en ? "en" : "vi", questions, result.provider());
         AiToolResult saved = save(user, TOOL_INTERVIEW,
-                "Buổi phỏng vấn: " + text(request.position()), null, request, response);
+                "Buổi phỏng vấn: " + resolvedPosition, null, request, response);
         return new AiToolResponses.InterviewSession(
                 saved.getId(), response.position(), response.language(),
                 response.questions(), response.provider());
@@ -277,9 +300,26 @@ public class AiToolsServiceImpl implements AiToolsService {
 
         String cvText = cv == null ? "" : cvToText(cv);
         Job job = request.jobId() == null ? null : jobRepository.findById(request.jobId()).orElse(null);
+        WebScraperService.ScrapedPage scraped = (job == null
+                && !StringUtils.hasText(request.jobDescription())
+                && StringUtils.hasText(request.jobUrl()))
+                ? webScraperService.scrape(request.jobUrl())
+                : null;
         String targetPosition = StringUtils.hasText(request.targetPosition())
-                ? request.targetPosition()
-                : (job != null ? text(job.getTitle()) : text(request.targetPosition()));
+                ? request.targetPosition().trim()
+                : (job != null && StringUtils.hasText(job.getTitle())
+                        ? job.getTitle().trim()
+                        : (scraped != null && StringUtils.hasText(scraped.title())
+                                ? truncate(scraped.title().trim(), 200)
+                                : (cv != null && StringUtils.hasText(cv.getTargetPosition())
+                                        ? cv.getTargetPosition().trim()
+                                        : "")));
+        if (!StringUtils.hasText(targetPosition)
+                && job == null
+                && scraped == null
+                && !StringUtils.hasText(request.jobDescription())) {
+            throw new IllegalArgumentException("Vui lòng nhập vị trí mục tiêu hoặc dán link tin tuyển dụng.");
+        }
 
         StringBuilder prompt = new StringBuilder();
         prompt.append("So sánh năng lực ứng viên với yêu cầu của công việc mục tiêu.\n")
@@ -299,6 +339,10 @@ public class AiToolsServiceImpl implements AiToolsService {
         } else if (StringUtils.hasText(request.jobDescription())) {
             prompt.append("\nMô tả công việc:\n")
                     .append(truncate(request.jobDescription(), 5000)).append("\n");
+        } else if (scraped != null) {
+            prompt.append("\nMô tả công việc (đọc từ đường dẫn):\n")
+                    .append(truncate(scraped.toPromptText(), 5000))
+                    .append("\n");
         }
         prompt.append("""
                 
@@ -982,6 +1026,10 @@ public class AiToolsServiceImpl implements AiToolsService {
             if (job.getSkills() != null && !job.getSkills().isEmpty()) {
                 prompt.append("Kỹ năng: ").append(String.join(", ", job.getSkills())).append("\n");
             }
+        } else if (StringUtils.hasText(request.jobUrl())) {
+            prompt.append("\nTin tuyển dụng (đọc từ đường dẫn):\n")
+                    .append(truncate(webScraperService.scrape(request.jobUrl()).toPromptText(), 5000))
+                    .append("\n");
         }
         prompt.append("""
                 

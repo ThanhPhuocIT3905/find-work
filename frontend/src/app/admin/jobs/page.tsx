@@ -1,8 +1,11 @@
-﻿import { JobsView } from "@/components/admin/JobsView";
-
-// Trang tải danh sách phía client nên cho phép điều hướng chờ dữ liệu.
+﻿import { Suspense } from "react";
+import { JobsView } from "@/components/admin/JobsView";
+import { LoadingState } from "@/components/ui/loading-state";
 
 export default function AdminJobsPage() {
-  return <JobsView />;
+  return (
+    <Suspense fallback={<LoadingState message="Đang tải danh sách tin tuyển dụng..." />}>
+      <JobsView />
+    </Suspense>
+  );
 }
-

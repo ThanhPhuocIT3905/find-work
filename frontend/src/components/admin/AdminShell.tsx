@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import {
   Bot,
   Briefcase,
@@ -13,6 +14,7 @@ import {
   ChevronDown,
   ExternalLink,
   LayoutDashboard,
+  Link2,
   Loader2,
   Lock,
   LogOut,
@@ -56,6 +58,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: "Tuyển dụng",
     items: [
       { href: "/admin/jobs", label: "Tin tuyển dụng", icon: Briefcase },
+      { href: "/admin/jobs/import", label: "Nhập tin từ URL", icon: Link2 },
       { href: "/admin/moderation", label: "Kiểm duyệt", icon: ShieldCheck },
     ],
   },
@@ -80,6 +83,12 @@ const PAGE_LABELS: Record<string, string> = {
 };
 
 function getPageLabel(pathname: string): string {
+  if (
+    pathname === "/admin/jobs/import" ||
+    pathname.startsWith("/admin/jobs/import/")
+  ) {
+    return "Nhập tin từ URL";
+  }
   const section = pathname.split("/").filter(Boolean)[1] ?? "dashboard";
   return PAGE_LABELS[section] ?? "Admin Portal";
 }
@@ -117,10 +126,18 @@ function SidebarContent({ pathname }: { pathname: string }) {
               {group.label}
             </p>
             {group.items.map((item) => {
+              const matchedMoreSpecificSibling = group.items.some(
+                (other) =>
+                  other.href !== item.href &&
+                  other.href.startsWith(item.href + "/") &&
+                  (pathname === other.href ||
+                    pathname.startsWith(other.href + "/")),
+              );
               const active =
                 pathname === item.href ||
                 (item.href !== "/admin/dashboard" &&
-                  pathname.startsWith(item.href + "/"));
+                  pathname.startsWith(item.href + "/") &&
+                  !matchedMoreSpecificSibling);
               const Icon = item.icon;
               return (
                 <Link
@@ -297,6 +314,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <ExternalLink className="h-3.5 w-3.5" />
             Xem website
           </Link>
+
+          <NotificationBell />
 
           {/* Avatar + dropdown */}
           <div className="relative" ref={handleMenuRef}>

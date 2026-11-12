@@ -24,11 +24,15 @@ import {
   formatCvDateTime,
   mergeSkills,
   splitSkillInput,
+  syncDraftWithCandidateProfile,
   toCvRequest,
+  toDraft,
 } from "@/lib/cv";
 import {
+  CV_POSITION_OPTIONS,
   CV_TEMPLATES,
   getCvTemplate,
+  sampleDraftFor,
   styleLabel,
   type CvSectionKey,
 } from "@/lib/cv-templates";
@@ -37,20 +41,29 @@ import type {
   Cv,
   CvDraft,
   CvPersonalInfo,
+  CvSkillCategory,
   CvSummary,
+  CvVersion,
 } from "@/types/cv";
+import type { SeekerProfile } from "@/types/candidate";
+import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import {
   AlignLeft,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  Award,
   Briefcase,
   CheckCircle2,
+  CircleAlert,
   Download,
   Eye,
+  FileUp,
   FolderGit2,
   GraduationCap,
+  Heart,
+  History,
   LayoutGrid,
   LayoutTemplate,
   Library,
@@ -60,15 +73,26 @@ import {
   Pencil,
   Plus,
   Redo2,
+  RefreshCw,
+  RotateCcw,
   Save,
   Sparkles,
   Trash2,
   Undo2,
   User,
+  UserCheck,
+  Users,
   X,
 } from "lucide-react";
 
-type PanelId = "design" | "add" | "layout" | "templates" | "ai" | "library";
+type PanelId =
+  | "design"
+  | "add"
+  | "sync"
+  | "layout"
+  | "templates"
+  | "ai"
+  | "library";
 
 const SECTION_META: Record<
   CvPreviewSection,
@@ -77,32 +101,57 @@ const SECTION_META: Record<
   personal: {
     label: "Thông tin cá nhân",
     icon: User,
-    note: "Họ tên, vị trí, liên hệ và ảnh đại diện.",
+    note: "Họ tên, vị trí ứng tuyển, liên hệ và ảnh đại diện.",
   },
   summary: {
-    label: "Giới thiệu bản thân",
+    label: "Mục tiêu nghề nghiệp",
     icon: AlignLeft,
-    note: "Mục tiêu nghề nghiệp ngắn gọn, nổi bật thế mạnh.",
+    note: "Giới thiệu ngắn gọn kinh nghiệm, thế mạnh và mục tiêu.",
   },
   experience: {
     label: "Kinh nghiệm làm việc",
     icon: Briefcase,
-    note: "Công ty, chức danh, thời gian và thành tích.",
+    note: "Công ty, chức danh, thời gian và thành tích định lượng.",
   },
   education: {
     label: "Học vấn",
     icon: GraduationCap,
-    note: "Trường, bằng cấp và chuyên ngành.",
+    note: "Trường đại học, bằng cấp, chuyên ngành và GPA.",
   },
   projects: {
-    label: "Dự án",
+    label: "Dự án tiêu biểu",
     icon: FolderGit2,
-    note: "Dự án tiêu biểu chứng minh năng lực.",
+    note: "Dự án thực tế, công nghệ sử dụng và kết quả đạt được.",
   },
   skills: {
-    label: "Kỹ năng",
+    label: "Kỹ năng chuyên môn & mềm",
     icon: Sparkles,
-    note: "Kỹ năng chuyên môn và kỹ năng mềm.",
+    note: "Kỹ năng công nghệ, chuyên môn và kỹ năng mềm.",
+  },
+  certifications: {
+    label: "Chứng chỉ & Ngoại ngữ",
+    icon: Award,
+    note: "IELTS, TOEIC, AWS, Google, PMP và chứng chỉ chuyên ngành.",
+  },
+  awards: {
+    label: "Giải thưởng & Danh hiệu",
+    icon: Award,
+    note: "Học bổng, nhân viên xuất sắc, giải thưởng cuộc thi.",
+  },
+  activities: {
+    label: "Hoạt động & Tình nguyện",
+    icon: Users,
+    note: "Câu lạc bộ, hoạt động xã hội, vai trò thủ lĩnh.",
+  },
+  interests: {
+    label: "Sở thích cá nhân",
+    icon: Heart,
+    note: "Sở thích lành mạnh thể hiện cá tính và văn hóa phù hợp.",
+  },
+  references: {
+    label: "Người tham chiếu",
+    icon: UserCheck,
+    note: "Quản lý cũ, giảng viên hướng dẫn và thông tin liên hệ.",
   },
 };
 
@@ -111,7 +160,22 @@ const LIST_SECTIONS: CvSectionKey[] = [
   "education",
   "projects",
   "skills",
+  "certifications",
+  "awards",
+  "activities",
+  "interests",
+  "references",
 ];
+
+const EXTRA_CATEGORY_BY_SECTION: Partial<
+  Record<CvSectionKey, CvSkillCategory>
+> = {
+  certifications: "certificate",
+  awards: "award",
+  activities: "activity",
+  interests: "interest",
+  references: "reference",
+};
 
 const LAYOUT_OPTIONS = [
   {
@@ -133,11 +197,12 @@ const LAYOUT_OPTIONS = [
 
 const TOOLS: { id: PanelId; label: string; icon: typeof Palette }[] = [
   { id: "design", label: "Thiết kế & Font", icon: Palette },
-  { id: "add", label: "Thêm mục", icon: Plus },
+  { id: "add", label: "Thêm / Quản lý mục", icon: Plus },
+  { id: "sync", label: "Đồng bộ & Nhập nhanh", icon: RefreshCw },
   { id: "layout", label: "Bố cục", icon: LayoutGrid },
   { id: "templates", label: "Đổi mẫu CV", icon: LayoutTemplate },
-  { id: "ai", label: "Gợi ý viết CV", icon: Sparkles },
-  { id: "library", label: "Thư viện CV", icon: Library },
+  { id: "ai", label: "Trợ lý AI & ATS", icon: Sparkles },
+  { id: "library", label: "Thư viện & Lịch sử", icon: Library },
 ];
 
 interface CvEditorProps {
@@ -154,6 +219,7 @@ interface EditorHistory {
 export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [id, setId] = useState<string | undefined>(cvId);
   const [history, setHistory] = useState<EditorHistory>({
     past: [],
@@ -171,12 +237,16 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [overflow, setOverflow] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [syncingProfile, setSyncingProfile] = useState(false);
+  const [pdfExtracting, setPdfExtracting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [skillInput, setSkillInput] = useState("");
   const [skillCategory, setSkillCategory] = useState<"technical" | "soft">(
     "technical",
   );
   const [avatarUploading, setAvatarUploading] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const pdfImportInputRef = useRef<HTMLInputElement>(null);
 
   const dirty = JSON.stringify(draft) !== savedSnapshot;
   const meta = getCvTemplate(draft.templateCode);
@@ -255,19 +325,48 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
   });
 
   const validate = (): boolean => {
+    const errors: Record<string, string> = {};
     if (!draft.name.trim()) {
-      toast.error("Vui lòng đặt tên cho CV.");
+      errors.cvName = "Vui lòng đặt tên cho CV trên thanh công cụ.";
+      toast.error("Mục Tên CV bị trống: Vui lòng đặt tên cho CV.");
+      setFieldErrors(errors);
       return false;
     }
     if (!draft.personalInfo.fullName.trim()) {
-      toast.error("Vui lòng nhập họ và tên.");
-      setSection("personal");
-      return false;
+      errors.fullName = "Họ và tên là bắt buộc.";
     }
     const email = draft.personalInfo.email.trim();
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      toast.error("Email liên hệ không hợp lệ.");
+    if (email) {
+      const emailParts = email
+        .split(/\s*(?:[,;|/]|\s+-\s+)\s*|\s+/)
+        .map((e) => e.trim())
+        .filter(Boolean);
+      const invalidEmail = emailParts.find(
+        (e) => !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(e),
+      );
+      if (invalidEmail) {
+        errors.email = `Địa chỉ "${invalidEmail}" không đúng định dạng email (ví dụ: ten@email.com).`;
+      }
+    }
+    const phone = draft.personalInfo.phone.trim();
+    if (phone) {
+      const phoneParts = phone
+        .split(/\s*(?:[,;|/]|\s+-\s+)\s*/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      const invalidPhone = phoneParts.find(
+        (p) => !/^[0-9+\s().-]{7,25}$/.test(p) || p.replace(/[^0-9]/g, "").length < 7,
+      );
+      if (invalidPhone) {
+        errors.phone = `Số điện thoại "${invalidPhone}" không hợp lệ (cần 8-15 chữ số).`;
+      }
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      const firstMsg = Object.values(errors)[0];
+      toast.error(`Lỗi tại mục Thông tin cá nhân: ${firstMsg}`);
       setSection("personal");
+      setPanel(null);
       return false;
     }
     return true;
@@ -325,11 +424,82 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
-  const patchInfo = (patch: Partial<CvPersonalInfo>) =>
+  const patchInfo = (patch: Partial<CvPersonalInfo>) => {
+    if (Object.keys(fieldErrors).length > 0) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        for (const key of Object.keys(patch)) {
+          delete next[key];
+        }
+        return next;
+      });
+    }
     commit((current) => ({
       ...current,
       personalInfo: { ...current.personalInfo, ...patch },
     }));
+  };
+
+  const handleSyncFromProfile = async () => {
+    setSyncingProfile(true);
+    try {
+      const res = await api.get<SeekerProfile>("/candidate/profile");
+      commit((current) =>
+        syncDraftWithCandidateProfile(current, res.data, user),
+      );
+      toast.success(
+        "Đã đồng bộ thông tin từ Hồ sơ ứng viên FindWork vào bản nháp CV. Bấm Lưu CV để lưu lại.",
+      );
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(
+          error,
+          "Không thể tải Hồ sơ ứng viên để đồng bộ. Hãy kiểm tra trang Hồ sơ của bạn.",
+        ),
+      );
+    } finally {
+      setSyncingProfile(false);
+    }
+  };
+
+  const handleImportPdfToDraft = async (file?: File | null) => {
+    if (!file) return;
+    if (
+      file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")
+    ) {
+      toast.error("Chỉ hỗ trợ file CV định dạng PDF.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("File PDF vượt quá 10MB. Vui lòng chọn file nhỏ hơn.");
+      return;
+    }
+    setPdfExtracting(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await api.post<SeekerProfile>(
+        "/candidate/profile/autofill-cv",
+        form,
+      );
+      commit((current) =>
+        syncDraftWithCandidateProfile(current, res.data, user),
+      );
+      toast.success(
+        "AI đã bóc tách CV PDF và điền vào mẫu CV hiện tại. Hãy kiểm tra và bấm Lưu CV.",
+      );
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(
+          error,
+          "Không thể bóc tách file PDF lúc này. Vui lòng thử lại.",
+        ),
+      );
+    } finally {
+      setPdfExtracting(false);
+    }
+  };
 
   const handleAvatarFile = async (file?: File | null) => {
     if (!file) return;
@@ -467,7 +637,10 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
       projects: current.projects.filter((_, i) => i !== index),
     }));
 
-  const addSkill = (names: string[] = [""], category = skillCategory) =>
+  const addSkill = (
+    names: string[] = [""],
+    category: CvSkillCategory = skillCategory,
+  ) =>
     commit((current) => ({
       ...current,
       skills:
@@ -478,6 +651,24 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
             ]
           : mergeSkills(current.skills, names, category),
     }));
+
+  const addExtraSectionItem = (
+    sectionKey: CvSectionKey,
+    defaultName = "",
+    defaultLevel = "",
+  ) => {
+    const category = EXTRA_CATEGORY_BY_SECTION[sectionKey];
+    if (!category) return;
+    commit((current) => ({
+      ...current,
+      skills: [
+        ...current.skills,
+        { name: defaultName, level: defaultLevel, category },
+      ],
+    }));
+    setPanel(null);
+    setSection(sectionKey);
+  };
 
   const patchSkill = (
     index: number,
@@ -575,6 +766,32 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
       skills: mergeSkills(current.skills, names),
     }));
 
+  const applyCustomItems = (
+    category: "certificate" | "award" | "activity",
+    items: { name: string; level: string }[],
+  ) => {
+    if (items.length === 0) return;
+    commit((current) => ({
+      ...current,
+      skills: [
+        ...current.skills,
+        ...items.map((item) => ({
+          name: item.name,
+          level: item.level,
+          category,
+        })),
+      ],
+    }));
+    setPanel(null);
+    setSection(
+      category === "certificate"
+        ? "certifications"
+        : category === "award"
+          ? "awards"
+          : "activities",
+    );
+  };
+
   const cvsQuery = useQuery<CvSummary[]>({
     queryKey: ["cvs"],
     queryFn: async () => {
@@ -584,12 +801,60 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
     retry: false,
   });
 
+  const versionsQuery = useQuery<CvVersion[]>({
+    queryKey: ["cv-versions", id],
+    queryFn: async () => {
+      if (!id) return [];
+      const res = await api.get<CvVersion[]>(`/cv/${id}/versions`);
+      return res.data;
+    },
+    enabled: Boolean(id && panel === "library"),
+    retry: false,
+  });
+
+  const restoreVersion = (version: CvVersion) => {
+    if (!version.snapshot) {
+      toast.error("Phiên bản này không có dữ liệu chụp nhanh để khôi phục.");
+      return;
+    }
+    try {
+      const parsed = JSON.parse(version.snapshot) as Cv;
+      const restored = toDraft(parsed);
+      commit(restored);
+      toast.success(
+        `Đã khôi phục phiên bản "${version.name}". Bấm Lưu CV để ghi lại.`,
+      );
+    } catch {
+      toast.error("Không thể đọc dữ liệu phiên bản này.");
+    }
+  };
+
   const clearSection = (key: CvSectionKey) => {
     if (key === "summary") patchInfo({ summary: "" });
-    if (key === "experience") commit((current) => ({ ...current, experiences: [] }));
-    if (key === "education") commit((current) => ({ ...current, educations: [] }));
-    if (key === "projects") commit((current) => ({ ...current, projects: [] }));
-    if (key === "skills") commit((current) => ({ ...current, skills: [] }));
+    if (key === "experience")
+      commit((current) => ({ ...current, experiences: [] }));
+    if (key === "education")
+      commit((current) => ({ ...current, educations: [] }));
+    if (key === "projects")
+      commit((current) => ({ ...current, projects: [] }));
+    if (key === "skills") {
+      commit((current) => ({
+        ...current,
+        skills: current.skills.filter(
+          (item) =>
+            item.category &&
+            item.category !== "technical" &&
+            item.category !== "soft",
+        ),
+      }));
+    }
+    const extraCat = EXTRA_CATEGORY_BY_SECTION[key];
+    if (extraCat) {
+      commit((current) => ({
+        ...current,
+        skills: current.skills.filter((item) => item.category !== extraCat),
+      }));
+    }
     setSection(null);
     toast(`Đã xóa nội dung mục ${SECTION_META[key].label}.`, {
       action: { label: "Hoàn tác", onClick: undo },
@@ -609,6 +874,15 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
         break;
       case "skills":
         addSkill();
+        setPanel(null);
+        setSection("skills");
+        break;
+      case "certifications":
+      case "awards":
+      case "activities":
+      case "interests":
+      case "references":
+        addExtraSectionItem(key);
         break;
       default:
         setSection("summary");
@@ -660,11 +934,12 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
 
   const panelTitle: Record<PanelId, string> = {
     design: "Thiết kế & Font",
-    add: "Thêm mục",
-    layout: "Bố cục",
-    templates: "Đổi mẫu CV",
-    ai: "Gợi ý viết CV",
-    library: "Thư viện CV",
+    add: "Thêm / Quản lý mục CV",
+    sync: "Đồng bộ & Nhập nhanh",
+    layout: "Bố cục CV",
+    templates: "Đổi mẫu CV (45 mẫu)",
+    ai: "Trợ lý AI & Điểm ATS",
+    library: "Thư viện & Lịch sử phiên bản",
   };
 
   return (
@@ -682,27 +957,45 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
           <div className="min-w-0 flex-1">
             <input
               value={draft.name}
-              onChange={(event) => commit((current) => ({ ...current, name: event.target.value }))}
+              onChange={(event) => {
+                if (fieldErrors.cvName) {
+                  setFieldErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.cvName;
+                    return next;
+                  });
+                }
+                commit((current) => ({ ...current, name: event.target.value }));
+              }}
               placeholder="CV chưa đặt tên"
               maxLength={150}
               aria-label="Tên CV"
-              className="w-full max-w-md truncate rounded-lg border border-transparent px-2 py-1 text-[15px] font-bold text-ink outline-none transition hover:border-line focus:border-brand focus:bg-white"
+              className={cn(
+                "w-full max-w-md truncate rounded-lg border px-2 py-1 text-[15px] font-bold text-ink outline-none transition focus:bg-white",
+                fieldErrors.cvName
+                  ? "border-rose-500 bg-rose-50/40"
+                  : "border-transparent hover:border-line focus:border-brand",
+              )}
             />
             <p className="px-2 text-[11px] text-muted">
-              {dirty ? (
-                "Có thay đổi chưa lưu"
+              {fieldErrors.cvName ? (
+                <span className="font-semibold text-rose-600">
+                  {fieldErrors.cvName}
+                </span>
+              ) : dirty ? (
+                "Có thay đổi chưa lưu — bấm Lưu CV để ghi lại"
               ) : savedAt ? (
                 <span className="inline-flex items-center gap-1 text-emerald-600">
                   <CheckCircle2 className="h-3 w-3" /> Đã lưu lúc{" "}
                   {formatCvDateTime(savedAt)}
                 </span>
               ) : (
-"Bấm Lưu CV hoặc Ctrl+S để lưu thay đổi"
+                "Bấm Lưu CV hoặc Ctrl+S để lưu thay đổi"
               )}
             </p>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={undo}
@@ -725,10 +1018,37 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
             </button>
             <button
               type="button"
+              onClick={() => void handleSyncFromProfile()}
+              disabled={syncingProfile}
+              title="Đồng bộ thông tin từ Hồ sơ ứng viên FindWork vào bản nháp CV"
+              className="hidden items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand md:inline-flex disabled:opacity-60"
+            >
+              {syncingProfile ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
+              Đồng bộ Hồ sơ
+            </button>
+            <button
+              type="button"
               onClick={() => setPreviewOpen(true)}
               className="hidden items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:text-brand sm:inline-flex"
             >
               <Eye className="h-4 w-4" /> Xem trước
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleExport()}
+              disabled={exporting}
+              className="hidden items-center gap-1.5 rounded-lg border border-brand/30 bg-sky/70 px-3 py-2 text-xs font-semibold text-brand-strong transition hover:bg-sky sm:inline-flex disabled:opacity-60"
+            >
+              {exporting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
+              Xuất PDF
             </button>
             <button
               type="button"
@@ -797,19 +1117,48 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
           </div>
 
           <div className="mt-4 rounded-xl border border-line bg-canvas p-3">
-            <p className="text-[11px] font-bold text-ink">
-              Hoàn thiện {completion.percent}%
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold text-ink">
+                Hoàn thiện {completion.percent}%
+              </p>
+              <span className="text-[10px] font-semibold text-brand">
+                {completion.checks.filter((item) => item.done).length}/
+                {completion.checks.length}
+              </span>
+            </div>
             <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white">
               <div
                 className="h-full rounded-full bg-brand transition-all"
                 style={{ width: `${completion.percent}%` }}
               />
             </div>
-            <p className="mt-2 text-[10px] leading-relaxed text-muted">
-              {completion.checks.filter((item) => !item.done).length} mục cần bổ
-              sung để CV nổi bật hơn.
-            </p>
+            <div className="mt-2.5 space-y-1">
+              {completion.checks.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    if (item.section) {
+                      setSection(item.section);
+                      setPanel(null);
+                    }
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[10.5px] transition",
+                    item.done
+                      ? "text-ink-soft hover:bg-white/70"
+                      : "font-semibold text-amber-800 hover:bg-amber-50",
+                  )}
+                >
+                  {item.done ? (
+                    <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" />
+                  ) : (
+                    <CircleAlert className="h-3 w-3 shrink-0 text-amber-500" />
+                  )}
+                  <span className="truncate">{item.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </aside>
 
@@ -904,12 +1253,16 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
             {panel === "add" && (
               <div className="space-y-2">
                 <p className="rounded-lg bg-canvas px-3 py-2 text-[11px] leading-relaxed text-muted">
-                  CV của bạn đang hoàn thiện {completion.percent}%. Thêm các mục
-                  còn thiếu bên dưới.
+                  Hệ thống CV FindWork hỗ trợ đầy đủ 11 chuyên mục chuẩn tuyển
+                  dụng. Bấm vào mục bất kỳ để thêm hoặc chỉnh sửa.
                 </p>
                 {(["personal", "summary", ...LIST_SECTIONS] as CvPreviewSection[]).map(
                   (key) => {
                     const item = SECTION_META[key];
+                    const extraCat =
+                      key !== "personal"
+                        ? EXTRA_CATEGORY_BY_SECTION[key]
+                        : undefined;
                     const count =
                       key === "experience"
                         ? draft.experiences.length
@@ -918,8 +1271,17 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
                           : key === "projects"
                             ? draft.projects.length
                             : key === "skills"
-                              ? draft.skills.length
-                              : 0;
+                              ? draft.skills.filter(
+                                  (s) =>
+                                    !s.category ||
+                                    s.category === "technical" ||
+                                    s.category === "soft",
+                                ).length
+                              : extraCat
+                                ? draft.skills.filter(
+                                    (s) => s.category === extraCat,
+                                  ).length
+                                : 0;
                     const done =
                       key === "summary"
                         ? Boolean(draft.personalInfo.summary.trim())
@@ -931,8 +1293,12 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
                         key={key}
                         type="button"
                         onClick={() => {
-                          setSection(key);
-                          setPanel(null);
+                          if (extraCat && count === 0) {
+                            addExtraSectionItem(key as CvSectionKey);
+                          } else {
+                            setSection(key);
+                            setPanel(null);
+                          }
                         }}
                         className="flex w-full items-center gap-2.5 rounded-xl border border-line px-3 py-2 text-left transition hover:border-brand/40 hover:bg-sky/50"
                       >
@@ -942,7 +1308,7 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
                             {item.label}
                           </span>
                           <span className="block text-[10px] text-muted">
-                            {count > 0 ? `${count} mục` : item.note}
+                            {count > 0 ? `Đã có ${count} mục` : item.note}
                           </span>
                         </span>
                         {done ? (
@@ -954,6 +1320,106 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
                     );
                   },
                 )}
+              </div>
+            )}
+
+            {panel === "sync" && (
+              <div className="space-y-3">
+                <div className="rounded-xl border border-brand/20 bg-sky/50 p-3.5">
+                  <p className="text-xs font-bold text-ink">
+                    1. Đồng bộ từ Hồ sơ ứng viên FindWork
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+                    Tự động điền Họ tên, Liên hệ, Học vấn, Ngoại ngữ, Kinh
+                    nghiệm, Dự án và Kỹ năng từ Hồ sơ ứng viên của bạn vào mẫu
+                    CV này.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void handleSyncFromProfile()}
+                    disabled={syncingProfile}
+                    className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong disabled:opacity-60"
+                  >
+                    {syncingProfile ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    )}
+                    Đồng bộ ngay từ Hồ sơ
+                  </button>
+                </div>
+
+                <div className="rounded-xl border border-line bg-white p-3.5">
+                  <p className="text-xs font-bold text-ink">
+                    2. Nhập nhanh từ file CV PDF có sẵn
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                    Tải file CV PDF cũ lên để AI tự động bóc tách dữ liệu và đổ
+                    vào mẫu thiết kế mới của FindWork (chỉ điền bản nháp, chưa
+                    lưu cho tới khi bạn bấm Lưu CV).
+                  </p>
+                  <input
+                    ref={pdfImportInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    className="hidden"
+                    onChange={(event) => {
+                      void handleImportPdfToDraft(event.target.files?.[0]);
+                      event.target.value = "";
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => pdfImportInputRef.current?.click()}
+                    disabled={pdfExtracting}
+                    className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-brand px-3 py-2 text-xs font-semibold text-brand transition hover:bg-sky disabled:opacity-60"
+                  >
+                    {pdfExtracting ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <FileUp className="h-3.5 w-3.5" />
+                    )}
+                    {pdfExtracting
+                      ? "AI đang bóc tách CV PDF..."
+                      : "Chọn file CV PDF để nhập"}
+                  </button>
+                </div>
+
+                <div className="rounded-xl border border-line bg-white p-3.5">
+                  <p className="text-xs font-bold text-ink">
+                    3. Điền nội dung mẫu chuẩn FindWork theo ngành
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                    Tham khảo cách trình bày số liệu và thành tích chuẩn ATS theo
+                    từng vị trí công việc.
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {CV_POSITION_OPTIONS.map((pos) => (
+                      <button
+                        key={pos.slug}
+                        type="button"
+                        onClick={() => {
+                          const sample = sampleDraftFor(
+                            meta,
+                            pos.slug,
+                            draft.language === "en" ? "en" : "vi",
+                          );
+                          commit((current) => ({
+                            ...sample,
+                            name: current.name || sample.name,
+                            templateCode: current.templateCode,
+                            accentColor: current.accentColor,
+                            fontFamily: current.fontFamily,
+                          }));
+                          toast.success(`Đã áp dụng nội dung mẫu vị trí ${pos.label}.`);
+                        }}
+                        className="rounded-lg border border-line bg-canvas px-2.5 py-1 text-[11px] font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand"
+                      >
+                        {pos.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
 
@@ -1030,46 +1496,98 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
                 onApplyExperience={applyExperience}
                 onApplyProject={applyProject}
                 onApplySkills={applySkills}
+                onApplyCustomItems={applyCustomItems}
               />
             )}
 
             {panel === "library" && (
-              <div className="space-y-2">
-                <Link
-                  href="/cv"
-                  className="flex items-center justify-between rounded-xl border border-line px-3 py-2 text-[12px] font-semibold text-ink transition hover:border-brand/40 hover:text-brand"
-                >
-                  Quản lý tất cả CV <Library className="h-4 w-4" />
-                </Link>
-                {cvsQuery.isLoading ? (
-                  <p className="px-2 py-2 text-[11px] text-muted">Đang tải...</p>
-                ) : (
-                  (cvsQuery.data ?? []).map((cv) => (
-                    <Link
-                      key={cv.id}
-                      href={`/cv/${cv.id}/edit`}
-                      className={cn(
-                        "block rounded-xl border px-3 py-2 transition",
-                        cv.id === id
-                          ? "border-brand bg-sky/50"
-                          : "border-line hover:border-brand/40",
-                      )}
-                    >
-                      <span className="block truncate text-[12px] font-semibold text-ink">
-                        {cv.name}
-                      </span>
-                      <span className="block text-[10px] text-muted">
-                        Cập nhật {formatCvDate(cv.updatedAt)}
-                      </span>
-                    </Link>
-                  ))
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
+                    Danh sách CV của bạn
+                  </p>
+                  <Link
+                    href="/cv"
+                    className="flex items-center justify-between rounded-xl border border-line px-3 py-2 text-[12px] font-semibold text-ink transition hover:border-brand/40 hover:text-brand"
+                  >
+                    Quản lý tất cả CV <Library className="h-4 w-4" />
+                  </Link>
+                  {cvsQuery.isLoading ? (
+                    <p className="px-2 py-2 text-[11px] text-muted">
+                      Đang tải...
+                    </p>
+                  ) : (
+                    (cvsQuery.data ?? []).map((cv) => (
+                      <Link
+                        key={cv.id}
+                        href={`/cv/${cv.id}/edit`}
+                        className={cn(
+                          "block rounded-xl border px-3 py-2 transition",
+                          cv.id === id
+                            ? "border-brand bg-sky/50"
+                            : "border-line hover:border-brand/40",
+                        )}
+                      >
+                        <span className="block truncate text-[12px] font-semibold text-ink">
+                          {cv.name}
+                        </span>
+                        <span className="block text-[10px] text-muted">
+                          Cập nhật {formatCvDate(cv.updatedAt)}
+                        </span>
+                      </Link>
+                    ))
+                  )}
+                  <Link
+                    href="/cv/templates"
+                    className="flex items-center justify-between rounded-xl border border-dashed border-line px-3 py-2 text-[12px] font-semibold text-brand transition hover:border-brand/40"
+                  >
+                    Tạo CV từ mẫu khác <LayoutTemplate className="h-4 w-4" />
+                  </Link>
+                </div>
+
+                {id && (
+                  <div className="space-y-2 border-t border-line pt-3">
+                    <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
+                      <History className="h-3.5 w-3.5" /> Lịch sử lưu phiên bản
+                    </p>
+                    {versionsQuery.isLoading ? (
+                      <p className="px-2 py-1 text-[11px] text-muted">
+                        Đang tải lịch sử...
+                      </p>
+                    ) : !versionsQuery.data ||
+                      versionsQuery.data.length === 0 ? (
+                      <p className="rounded-lg bg-canvas px-3 py-2 text-[11px] text-muted">
+                        Mỗi lần bạn bấm Lưu CV, hệ thống sẽ lưu lại một mốc
+                        phiên bản để khôi phục khi cần.
+                      </p>
+                    ) : (
+                      versionsQuery.data.map((ver) => (
+                        <div
+                          key={ver.id}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas/60 px-3 py-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-bold text-ink">
+                              {ver.name}
+                            </p>
+                            <p className="truncate text-[10px] text-muted">
+                              {formatCvDateTime(ver.createdAt)}
+                            </p>
+                          </div>
+                          {ver.snapshot && (
+                            <button
+                              type="button"
+                              onClick={() => restoreVersion(ver)}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line bg-white px-2.5 py-1 text-[10px] font-semibold text-ink-soft transition hover:border-brand/40 hover:text-brand"
+                            >
+                              <RotateCcw className="h-3 w-3" /> Khôi phục
+                            </button>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
                 )}
-                <Link
-                  href="/cv/templates"
-                  className="flex items-center justify-between rounded-xl border border-dashed border-line px-3 py-2 text-[12px] font-semibold text-brand transition hover:border-brand/40"
-                >
-                  Tạo CV từ mẫu khác <LayoutTemplate className="h-4 w-4" />
-                </Link>
               </div>
             )}
           </aside>
@@ -1212,15 +1730,22 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <TextInput
-                    id="cv-full-name"
-                    label="Họ và tên"
-                    required
-                    value={draft.personalInfo.fullName}
-                    onChange={(value) => patchInfo({ fullName: value })}
-                    placeholder="Nguyễn Văn A"
-                    maxLength={150}
-                  />
+                  <div>
+                    <TextInput
+                      id="cv-full-name"
+                      label="Họ và tên"
+                      required
+                      value={draft.personalInfo.fullName}
+                      onChange={(value) => patchInfo({ fullName: value })}
+                      placeholder="Nguyễn Văn A"
+                      maxLength={150}
+                    />
+                    {fieldErrors.fullName && (
+                      <p className="mt-1 text-[10px] font-semibold text-rose-600">
+                        {fieldErrors.fullName}
+                      </p>
+                    )}
+                  </div>
                   <TextInput
                     id="cv-position"
                     label="Vị trí ứng tuyển"
@@ -1230,25 +1755,39 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
                     maxLength={150}
                   />
                 </div>
-                <TextInput
-                  id="cv-email"
-                  label="Email"
-                  type="email"
-                  value={draft.personalInfo.email}
-                  onChange={(value) => patchInfo({ email: value })}
-                  placeholder="ban@example.com"
-                  maxLength={150}
-                />
-                <div className="grid grid-cols-2 gap-2">
+                <div>
                   <TextInput
-                    id="cv-phone"
-                    label="Số điện thoại"
-                    type="tel"
-                    value={draft.personalInfo.phone}
-                    onChange={(value) => patchInfo({ phone: value })}
-                    placeholder="0912 345 678"
-                    maxLength={30}
+                    id="cv-email"
+                    label="Email"
+                    type="text"
+                    value={draft.personalInfo.email}
+                    onChange={(value) => patchInfo({ email: value })}
+                    placeholder="ban@example.com"
+                    maxLength={150}
                   />
+                  {fieldErrors.email && (
+                    <p className="mt-1 text-[10px] font-semibold text-rose-600">
+                      {fieldErrors.email}
+                    </p>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <TextInput
+                      id="cv-phone"
+                      label="Số điện thoại"
+                      type="tel"
+                      value={draft.personalInfo.phone}
+                      onChange={(value) => patchInfo({ phone: value })}
+                      placeholder="0912 345 678"
+                      maxLength={30}
+                    />
+                    {fieldErrors.phone && (
+                      <p className="mt-1 text-[10px] font-semibold text-rose-600">
+                        {fieldErrors.phone}
+                      </p>
+                    )}
+                  </div>
                   <TextInput
                     id="cv-address"
                     label="Địa chỉ"
@@ -1481,14 +2020,52 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
                       <span className="text-[11px] font-bold text-ink">
                         Học vấn {index + 1}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => removeEducation(index)}
-                        className="rounded p-1 text-muted transition hover:bg-rose-50 hover:text-rose-600"
-                        aria-label="Xóa học vấn"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          disabled={index === 0}
+                          onClick={() =>
+                            commit((current) => {
+                              const list = [...current.educations];
+                              [list[index - 1], list[index]] = [
+                                list[index],
+                                list[index - 1],
+                              ];
+                              return { ...current, educations: list };
+                            })
+                          }
+                          className="rounded p-1 text-muted transition hover:bg-sky hover:text-brand disabled:opacity-30"
+                          aria-label="Đưa lên"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={index === draft.educations.length - 1}
+                          onClick={() =>
+                            commit((current) => {
+                              const list = [...current.educations];
+                              [list[index + 1], list[index]] = [
+                                list[index],
+                                list[index + 1],
+                              ];
+                              return { ...current, educations: list };
+                            })
+                          }
+                          className="rounded p-1 text-muted transition hover:bg-sky hover:text-brand disabled:opacity-30"
+                          aria-label="Đưa xuống"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeEducation(index)}
+                          className="rounded p-1 text-muted transition hover:bg-rose-50 hover:text-rose-600"
+                          aria-label="Xóa học vấn"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                     <TextInput
                       id={`edu-school-${index}`}
@@ -1566,14 +2143,52 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
                       <span className="text-[11px] font-bold text-ink">
                         Dự án {index + 1}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => removeProject(index)}
-                        className="rounded p-1 text-muted transition hover:bg-rose-50 hover:text-rose-600"
-                        aria-label="Xóa dự án"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          disabled={index === 0}
+                          onClick={() =>
+                            commit((current) => {
+                              const list = [...current.projects];
+                              [list[index - 1], list[index]] = [
+                                list[index],
+                                list[index - 1],
+                              ];
+                              return { ...current, projects: list };
+                            })
+                          }
+                          className="rounded p-1 text-muted transition hover:bg-sky hover:text-brand disabled:opacity-30"
+                          aria-label="Đưa lên"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={index === draft.projects.length - 1}
+                          onClick={() =>
+                            commit((current) => {
+                              const list = [...current.projects];
+                              [list[index + 1], list[index]] = [
+                                list[index],
+                                list[index + 1],
+                              ];
+                              return { ...current, projects: list };
+                            })
+                          }
+                          className="rounded p-1 text-muted transition hover:bg-sky hover:text-brand disabled:opacity-30"
+                          aria-label="Đưa xuống"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeProject(index)}
+                          className="rounded p-1 text-muted transition hover:bg-rose-50 hover:text-rose-600"
+                          aria-label="Xóa dự án"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                     <TextInput
                       id={`prj-name-${index}`}
@@ -1705,35 +2320,158 @@ export function CvEditor({ initialDraft, cvId }: CvEditorProps) {
                   </div>
                 </div>
 
-                {draft.skills.map((item, index) => (
-                  <div
-                    key={item.id ?? index}
-                    className="flex items-center gap-1.5 rounded-xl border border-line p-1.5"
-                  >
-                    <input
-                      value={item.name}
-                      onChange={(event) => patchSkill(index, { name: event.target.value })}
-                      placeholder="Tên kỹ năng"
-                      className="cl-input min-w-0 flex-1 text-[12px]"
-                    />
-                    <input
-                      value={item.level}
-                      onChange={(event) => patchSkill(index, { level: event.target.value })}
-                      placeholder="Mức độ"
-                      className="cl-input w-20 text-[12px]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeSkill(index)}
-                      className="rounded p-1 text-muted transition hover:bg-rose-50 hover:text-rose-600"
-                      aria-label="Xóa kỹ năng"
+                {draft.skills.map((item, index) => {
+                  if (
+                    item.category &&
+                    item.category !== "technical" &&
+                    item.category !== "soft"
+                  ) {
+                    return null;
+                  }
+                  return (
+                    <div
+                      key={item.id ?? index}
+                      className="flex items-center gap-1.5 rounded-xl border border-line p-1.5"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
+                      <input
+                        value={item.name}
+                        onChange={(event) =>
+                          patchSkill(index, { name: event.target.value })
+                        }
+                        placeholder="Tên kỹ năng"
+                        className="cl-input min-w-0 flex-1 text-[12px]"
+                      />
+                      <input
+                        value={item.level}
+                        onChange={(event) =>
+                          patchSkill(index, { level: event.target.value })
+                        }
+                        placeholder="Mức độ"
+                        className="cl-input w-20 text-[12px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeSkill(index)}
+                        className="rounded p-1 text-muted transition hover:bg-rose-50 hover:text-rose-600"
+                        aria-label="Xóa kỹ năng"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
+
+            {(section === "certifications" ||
+              section === "awards" ||
+              section === "activities" ||
+              section === "interests" ||
+              section === "references") &&
+              (() => {
+                const category = EXTRA_CATEGORY_BY_SECTION[section]!;
+                const config = {
+                  certifications: {
+                    nameLabel: "Tên chứng chỉ / Ngoại ngữ",
+                    namePlaceholder:
+                      "VD: IELTS 7.5 / Google Analytics Certification",
+                    levelLabel: "Tổ chức cấp & Năm / Điểm số",
+                    levelPlaceholder: "VD: British Council · 2024",
+                    addText: "Thêm chứng chỉ / ngoại ngữ",
+                  },
+                  awards: {
+                    nameLabel: "Tên giải thưởng / Danh hiệu",
+                    namePlaceholder:
+                      "VD: Nhân viên xuất sắc quý III / Học bổng loại Giỏi",
+                    levelLabel: "Đơn vị trao tặng & Năm",
+                    levelPlaceholder: "VD: Công ty ABC · 2024",
+                    addText: "Thêm giải thưởng",
+                  },
+                  activities: {
+                    nameLabel: "Tên hoạt động / Câu lạc bộ",
+                    namePlaceholder:
+                      "VD: Trưởng ban Truyền thông CLB Kỹ năng",
+                    levelLabel: "Thời gian & Kết quả chính",
+                    levelPlaceholder: "VD: 2022 - 2024 · Tổ chức 10 sự kiện",
+                    addText: "Thêm hoạt động",
+                  },
+                  interests: {
+                    nameLabel: "Sở thích cá nhân",
+                    namePlaceholder:
+                      "VD: Đọc sách chuyên ngành, Chạy bộ Marathon, Nhiếp ảnh",
+                    levelLabel: "Mô tả ngắn (không bắt buộc)",
+                    levelPlaceholder: "VD: Hoàn thành cự ly 21km",
+                    addText: "Thêm sở thích",
+                  },
+                  references: {
+                    nameLabel: "Họ tên & Chức danh người tham chiếu",
+                    namePlaceholder:
+                      "VD: Anh Nguyễn Văn B — Trưởng phòng Kỹ thuật, Công ty X",
+                    levelLabel: "Email / Số điện thoại liên hệ",
+                    levelPlaceholder: "VD: 0901 234 567 · b.nguyen@company.vn",
+                    addText: "Thêm người tham chiếu",
+                  },
+                }[section];
+
+                const indexedItems = draft.skills
+                  .map((item, idx) => ({ item, idx }))
+                  .filter(({ item }) => item.category === category);
+
+                return (
+                  <div className="space-y-2.5">
+                    <p className="rounded-lg bg-canvas px-3 py-2 text-[11px] leading-relaxed text-muted">
+                      {SECTION_META[section].note}
+                    </p>
+                    {indexedItems.map(({ item, idx }, order) => (
+                      <div
+                        key={item.id ?? idx}
+                        className="space-y-2 rounded-xl border border-line p-2.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-ink">
+                            Mục #{order + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removeSkill(idx)}
+                            className="rounded p-1 text-muted transition hover:bg-rose-50 hover:text-rose-600"
+                            aria-label="Xóa mục"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <TextInput
+                          id={`extra-name-${idx}`}
+                          label={config.nameLabel}
+                          value={item.name}
+                          onChange={(value) => patchSkill(idx, { name: value })}
+                          placeholder={config.namePlaceholder}
+                          maxLength={250}
+                        />
+                        {section !== "interests" && (
+                          <TextInput
+                            id={`extra-level-${idx}`}
+                            label={config.levelLabel}
+                            value={item.level}
+                            onChange={(value) =>
+                              patchSkill(idx, { level: value })
+                            }
+                            placeholder={config.levelPlaceholder}
+                            maxLength={250}
+                          />
+                        )}
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => addExtraSectionItem(section)}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line py-2 text-[11px] font-semibold text-brand transition hover:border-brand/50 hover:bg-sky"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> {config.addText}
+                    </button>
+                  </div>
+                );
+              })()}
           </aside>
         )}
       </div>

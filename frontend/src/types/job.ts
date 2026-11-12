@@ -10,15 +10,24 @@ export interface Company {
   id: string;
   name: string;
   logoUrl?: string;
+  bannerUrl?: string;
   website?: string;
   description?: string;
   location?: string;
   industry?: string;
   taxCode?: string;
+  phone?: string;
+  email?: string;
+  companySize?: string;
+  foundedYear?: number;
+  culture?: string;
+  benefits?: string;
   createdAt?: string;
+  updatedAt?: string;
   activeJobCount?: number;
   topJobTitles?: string[];
   verified?: boolean;
+  ownerEmail?: string;
 }
 
 export interface Job {

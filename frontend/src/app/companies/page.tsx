@@ -13,7 +13,14 @@ import { companyPath } from "@/lib/urls";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { CardSkeletonGrid } from "@/components/ui/loading-state";
-import { Briefcase, Building2, MapPin, Search } from "lucide-react";
+import {
+  Briefcase,
+  Building2,
+  MapPin,
+  Search,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 
 const PAGE_SIZE = 12;
 
@@ -204,16 +211,32 @@ function CompanyCard({ company }: { company: Company }) {
   return (
     <Link
       href={companyPath(company)}
-      className="cl-card cl-card-hover group overflow-hidden"
+      className="cl-card cl-card-hover group flex flex-col overflow-hidden"
     >
-      <div className="relative flex h-24 items-center justify-center bg-sky">
-        <span className="text-3xl font-bold text-brand/20">
-          {initials(company.name)}
-        </span>
+      <div className="relative flex h-24 items-center justify-center overflow-hidden bg-gradient-to-r from-brand/10 via-sky to-brand-soft">
+        {company.bannerUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={company.bannerUrl}
+            alt={company.name}
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <span className="text-3xl font-bold text-brand/20">
+            {initials(company.name)}
+          </span>
+        )}
+        {company.verified && (
+          <span className="absolute right-3 top-2.5 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/95 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 shadow-sm">
+            <ShieldCheck className="h-3 w-3" />
+            Đã xác minh
+          </span>
+        )}
       </div>
-      <div className="px-4 pb-4">
+      <div className="flex flex-1 flex-col px-4 pb-4">
         <div className="-mt-7 flex items-end gap-2.5">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-1.5 shadow-sm">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-white bg-white p-1.5 shadow-sm">
             {company.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -228,7 +251,7 @@ function CompanyCard({ company }: { company: Company }) {
               </span>
             )}
           </span>
-          <div className="min-w-0 pb-1">
+          <div className="min-w-0 pb-0.5">
             <h2 className="line-clamp-2 text-sm font-bold leading-5 text-ink transition group-hover:text-brand">
               {company.name}
             </h2>
@@ -241,7 +264,24 @@ function CompanyCard({ company }: { company: Company }) {
           </div>
         </div>
 
-        <p className="mt-2 line-clamp-3 min-h-[60px] text-xs leading-5 text-muted">
+        {(company.industry || company.companySize) && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            {company.industry && (
+              <span className="inline-flex max-w-full items-center gap-1 truncate rounded-md bg-sky px-2 py-0.5 text-[11px] font-medium text-brand-strong">
+                <Building2 className="h-3 w-3 shrink-0" />
+                <span className="truncate">{company.industry}</span>
+              </span>
+            )}
+            {company.companySize && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-line bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+                <Users className="h-3 w-3 shrink-0 text-muted" />
+                {company.companySize}
+              </span>
+            )}
+          </div>
+        )}
+
+        <p className="mt-2.5 line-clamp-3 flex-1 text-xs leading-5 text-muted">
           {company.topJobTitles && company.topJobTitles.length > 0 ? (
             <>
               <span className="font-semibold text-ink-soft">Đang tuyển: </span>

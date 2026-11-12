@@ -971,14 +971,14 @@ function JobDetailContent() {
             </p>
           </div>
 
-          {/* Cảnh báo an toàn khi ứng tuyển (phong cách TopCV) */}
+          {/* Cảnh báo an toàn khi ứng tuyển trên hệ thống FindWork */}
           <div className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">
             <p className="mb-1.5 flex items-center gap-1.5 font-bold">
               <AlertTriangle className="h-4 w-4" />
               Lưu ý về an toàn khi ứng tuyển
             </p>
             <p className="leading-relaxed">
-              Hệ thống khuyên tất cả các bạn hãy luôn cẩn trọng trong quá trình
+              Hệ thống FindWork khuyên tất cả ứng viên luôn cẩn trọng trong quá trình
               tìm việc và chủ động nghiên cứu về thông tin công ty, vị trí
               việc làm trước khi ứng tuyển. Ứng viên cần có trách nhiệm với
               hành vi ứng tuyển của mình. Nếu bạn gặp phải tin tuyển dụng hoặc
@@ -988,12 +988,10 @@ function JobDetailContent() {
             <p className="mt-1.5 leading-relaxed">
               <span className="font-semibold">Tìm hiểu thêm:</span>{" "}
               <a
-                href="https://blog.topcv.vn/huong-dan-tim-viec-an-toan-trong-ky-nguyen-so/"
-                target="_blank"
-                rel="noreferrer"
+                href="/career-guide"
                 className="underline text-brand hover:text-brand-strong"
               >
-                Kinh nghiệm phòng tránh lừa đảo
+                Kinh nghiệm phòng tránh lừa đảo tuyển dụng trên FindWork
               </a>
             </p>
           </div>

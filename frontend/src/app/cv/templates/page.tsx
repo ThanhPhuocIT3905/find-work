@@ -265,10 +265,10 @@ export default async function CvTemplatesPage({
         <h2 className="cl-section-title">Chọn mẫu CV nào cho phù hợp?</h2>
         <ul className="mt-3 grid grid-cols-1 gap-2 text-xs leading-relaxed text-ink-soft sm:grid-cols-2">
           {[
-            "Nộp qua hệ thống tuyển dụng lớn: ưu tiên mẫu ATS một cột, không bảng, không icon.",
-            "Vị trí quản lý, tài chính, kế toán: chọn Chuyên nghiệp hoặc Harvard để hiện sự chuyên chu.",
-            "Marketing, thiết kế, truyền thông: mẫu ấn tượng giúp bạn nổi bật những văn mẫu … đọc.",
-            "Mới ra trường, ít kinh nghiệm: Đưa học vấn và dự án lên trước, thức mẫu Basic 3 hoặc CV Tiêu chuẩn (ít kinh nghiệm).",
+            "Nộp qua hệ thống tuyển dụng lớn: ưu tiên mẫu ATS một cột, không bảng phức tạp, tối ưu máy quét từ khóa.",
+            "Vị trí quản lý, tài chính, kế toán: chọn mẫu Chuyên nghiệp hoặc Harvard để thể hiện sự chỉn chu, chuẩn mực.",
+            "Marketing, thiết kế, truyền thông: mẫu Ấn tượng hoặc Hiện đại giúp hồ sơ nổi bật cá tính sáng tạo nhưng vẫn dễ đọc.",
+            "Sinh viên mới ra trường, ít kinh nghiệm: đưa Học vấn, Dự án và Chứng chỉ lên trước; thử mẫu CV Basic 3 hoặc CV Tiêu chuẩn (ít kinh nghiệm).",
           ].map((tip) => (
             <li key={tip} className="flex items-start gap-2">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />

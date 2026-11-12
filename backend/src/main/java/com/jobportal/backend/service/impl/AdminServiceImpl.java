@@ -5,6 +5,7 @@ import com.jobportal.backend.entity.*;
 import com.jobportal.backend.exception.ResourceNotFoundException;
 import com.jobportal.backend.repository.*;
 import com.jobportal.backend.service.AdminService;
+import com.jobportal.backend.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,6 +23,7 @@ public class AdminServiceImpl implements AdminService {
     private final CompanyRepository companyRepository;
     private final JobRepository jobRepository;
     private final ApplicationRepository applicationRepository;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional(readOnly = true)
@@ -82,17 +84,22 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<CompanyResponse> getAllCompanies(String keyword, Pageable pageable) {
+    public Page<CompanyResponse> getAllCompanies(
+            String keyword, Boolean verified, Boolean hasOwner, Pageable pageable) {
         String normalizedKeyword = StringUtils.hasText(keyword) ? keyword.trim() : "";
-        return companyRepository.searchCompanies(normalizedKeyword, pageable)
-                .map(CompanyResponse::fromEntity);
+        return companyRepository.searchAdminCompanies(normalizedKeyword, verified, hasOwner, pageable)
+                .map(company -> CompanyResponse.fromEntityWithOwner(
+                        company,
+                        jobRepository.countByCompanyIdAndStatus(company.getId(), JobStatus.ACTIVE)
+                ));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<JobResponse> getAllJobs(String keyword, JobStatus status, Pageable pageable) {
+    public Page<JobResponse> getAllJobs(
+            String keyword, JobStatus status, JobType jobType, Pageable pageable) {
         String normalizedKeyword = StringUtils.hasText(keyword) ? keyword.trim() : "";
-        return jobRepository.searchAdminJobs(normalizedKeyword, status, pageable)
+        return jobRepository.searchAdminJobs(normalizedKeyword, status, jobType, pageable)
                 .map(job -> JobResponse.fromEntity(job, applicationRepository.countByJobId(job.getId())));
     }
 
@@ -108,6 +115,22 @@ public class AdminServiceImpl implements AdminService {
 
         job.setStatus(status);
         Job saved = jobRepository.save(job);
+        if (saved.getCompany() != null && saved.getCompany().getUser() != null) {
+            String statusText = switch (status) {
+                case ACTIVE -> "Đang hiển thị (Đã duyệt)";
+                case CLOSED -> "Đã đóng";
+                case DRAFT -> "Bản nháp";
+                case EXPIRED -> "Hết hạn";
+            };
+            notificationService.notifyUser(
+                    saved.getCompany().getUser(),
+                    NotificationType.JOB_STATUS_CHANGED,
+                    "Cập nhật trạng thái tin tuyển dụng: " + saved.getTitle(),
+                    "Quản trị viên đã chuyển trạng thái tin \"" + saved.getTitle() + "\" sang: " + statusText + ".",
+                    "/recruiter/jobs",
+                    true
+            );
+        }
         return JobResponse.fromEntity(saved, applicationRepository.countByJobId(saved.getId()));
     }
 

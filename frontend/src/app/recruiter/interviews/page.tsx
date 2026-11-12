@@ -148,7 +148,9 @@ function InterviewFormModal({
     },
     onSuccess: () => {
       toast.success(
-        interview ? "Đã cập nhật lịch phỏng vấn." : "Đã tạo lịch phỏng vấn.",
+        interview
+          ? "Đã cập nhật lịch phỏng vấn và gửi thông báo tới ứng viên."
+          : "Đã tạo lịch phỏng vấn và gửi thư mời tới ứng viên.",
       );
       onSaved();
       onClose();

@@ -11,6 +11,7 @@ import com.jobportal.backend.repository.JobRepository;
 import com.jobportal.backend.repository.SeekerProfileRepository;
 import com.jobportal.backend.repository.UserRepository;
 import com.jobportal.backend.service.ApplicationService;
+import com.jobportal.backend.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -39,6 +40,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final UserRepository userRepository;
     private final CompanyRepository companyRepository;
     private final SeekerProfileRepository seekerProfileRepository;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -85,6 +87,16 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .build();
 
         Application saved = applicationRepository.save(application);
+        if (job.getCompany() != null && job.getCompany().getUser() != null) {
+            notificationService.notifyUser(
+                    job.getCompany().getUser(),
+                    NotificationType.APPLICATION_RECEIVED,
+                    "Hồ sơ ứng tuyển mới: " + job.getTitle(),
+                    "Ứng viên " + candidate.getFullName() + " vừa nộp hồ sơ ứng tuyển vào vị trí \"" + job.getTitle() + "\".",
+                    "/recruiter/applications?jobId=" + job.getId(),
+                    true
+            );
+        }
         return ApplicationResponse.fromEntity(saved);
     }
 
@@ -203,6 +215,24 @@ public class ApplicationServiceImpl implements ApplicationService {
 
         application.setStatus(newStatus);
         Application updated = applicationRepository.save(application);
+
+        String statusLabel = switch (newStatus) {
+            case APPLIED -> "Đã nộp";
+            case REVIEWING -> "Nhà tuyển dụng đang xem xét hồ sơ";
+            case SHORTLISTED -> "Hồ sơ phù hợp / Mời phỏng vấn";
+            case ACCEPTED -> "Chúc mừng! Bạn đã trúng tuyển";
+            case REJECTED -> "Chưa phù hợp trong đợt tuyển này";
+        };
+        notificationService.notifyUser(
+                updated.getUser(),
+                NotificationType.APPLICATION_STATUS_CHANGED,
+                "Cập nhật hồ sơ: " + updated.getJob().getTitle(),
+                recruiterCompany.getName() + " đã cập nhật trạng thái hồ sơ vị trí \""
+                        + updated.getJob().getTitle() + "\" của bạn sang: " + statusLabel + ".",
+                "/candidate/applications",
+                true
+        );
+
         return ApplicationResponse.fromEntity(updated);
     }
 

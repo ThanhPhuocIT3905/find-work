@@ -58,8 +58,8 @@ def cover(r: Report):
     line("DEVOPS", size=30, bold=True, color=BLUE, space_after=26)
 
     line("TÊN ĐỀ TÀI:", size=13, bold=True, space_after=8)
-    line("Triển khai Hệ thống Web Fullstack FindWork", size=17, bold=True, space_after=2)
-    line("trên AWS EC2 bằng Docker và CI/CD", size=17, bold=True, space_after=28)
+    line("Triển khai Hệ thống Web Fullstack trên AWS EC2", size=17, bold=True, space_after=2)
+    line("bằng Docker và CI/CD", size=17, bold=True, space_after=28)
 
     line("─────────  ❖  ─────────", size=13, color=GREY, space_after=24)
 
@@ -113,36 +113,6 @@ def front_matter(r: Report):
         color=GREY,
     )
     r.list_of_figures()
-
-    r.h1("DANH MỤC TỪ VIẾT TẮT")
-    r.table(
-        ["Từ viết tắt", "Tiếng Anh", "Tiếng Việt"],
-        [
-            ["API", "Application Programming Interface", "Giao diện lập trình ứng dụng"],
-            ["ATS", "Applicant Tracking System", "Hệ thống quản lý ứng viên"],
-            ["CD", "Continuous Delivery / Deployment", "Chuyển giao / triển khai liên tục"],
-            ["CI", "Continuous Integration", "Tích hợp liên tục"],
-            ["CORS", "Cross-Origin Resource Sharing", "Chia sẻ tài nguyên khác nguồn"],
-            ["CRUD", "Create, Read, Update, Delete", "Tạo, đọc, sửa, xóa"],
-            ["CV", "Curriculum Vitae", "Sơ yếu lý lịch"],
-            ["DNS", "Domain Name System", "Hệ thống phân giải tên miền"],
-            ["EC2", "Elastic Compute Cloud", "Dịch vụ máy chủ ảo của AWS"],
-            ["GHCR", "GitHub Container Registry", "Kho image container của GitHub"],
-            ["HTTPS", "Hypertext Transfer Protocol Secure", "Giao thức truyền siêu văn bản bảo mật"],
-            ["JDBC", "Java Database Connectivity", "Kết nối cơ sở dữ liệu Java"],
-            ["JPA", "Java Persistence API", "Giao diện ánh xạ quan hệ đối tượng"],
-            ["JWT", "JSON Web Token", "Thẻ xác thực dạng JSON"],
-            ["ORM", "Object-Relational Mapping", "Ánh xạ quan hệ đối tượng"],
-            ["REST", "Representational State Transfer", "Kiến trúc dịch vụ web"],
-            ["SPA", "Single Page Application", "Ứng dụng một trang"],
-            ["SSE", "Server-Sent Events", "Sự kiện do máy chủ gửi"],
-            ["SSH", "Secure Shell", "Giao thức truy cập từ xa bảo mật"],
-            ["TLS", "Transport Layer Security", "Bảo mật tầng truyền tải"],
-            ["VM", "Virtual Machine", "Máy ảo"],
-        ],
-        widths=[3.2, 6.6, 6.4],
-        font_size=11,
-    )
 
 
 def main():

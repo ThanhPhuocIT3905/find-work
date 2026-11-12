@@ -20,12 +20,20 @@ api.interceptors.request.use(
         config.headers.Authorization = `Bearer ${token}`;
       }
     }
-    // Các tác vụ AI có thể mất 20-60 giây (model suy luận), cần thời gian chờ dài hơn.
+    // Các tác vụ AI/đọc web có thể mất 20-60 giây (model suy luận, cào trang),
+    // cần thời gian chờ dài hơn mức mặc định 20 giây.
     const isAiPost =
       config.method?.toLowerCase() !== "get" &&
       (config.url?.includes("/cv/ai/") ||
         config.url?.includes("/tools/") ||
         config.url?.includes("/recruiter/tools/") ||
+        config.url?.includes("/candidate/profile/autofill-cv") ||
+        // Tự động điền hồ sơ công ty từ website (WaterCrawl + AI).
+        config.url?.includes("/recruiter/company/autofill") ||
+        // Admin bấm "Tự động điền từ Website" trong modal quản lý công ty.
+        config.url?.includes("/admin/companies/autofill") ||
+        // Nhập tin tuyển dụng từ URL (WaterCrawl + AI).
+        config.url?.includes("/admin/jobs/import-url") ||
         config.url?.includes("/assistant/"));
     if (isAiPost) {
       config.timeout = 120000;

@@ -44,11 +44,20 @@ export interface CvProjectItem {
   orderIndex?: number;
 }
 
+export type CvSkillCategory =
+  | "technical"
+  | "soft"
+  | "certificate"
+  | "award"
+  | "activity"
+  | "interest"
+  | "reference";
+
 export interface CvSkillItem {
   id?: string;
   name: string;
   level: string;
-  category: "technical" | "soft";
+  category: CvSkillCategory;
   orderIndex?: number;
 }
 
@@ -99,6 +108,7 @@ export interface CvTemplate {
 export interface CvVersion {
   id: string;
   name: string;
+  snapshot?: string;
   createdAt: string;
 }
 

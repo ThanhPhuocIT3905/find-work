@@ -26,7 +26,12 @@ export type CvSectionKey =
   | "experience"
   | "education"
   | "projects"
-  | "skills";
+  | "skills"
+  | "certifications"
+  | "awards"
+  | "activities"
+  | "interests"
+  | "references";
 
 export type CvDesign =
   | "basic1"
@@ -137,8 +142,9 @@ export const CV_POSITION_OPTIONS: { slug: CvPositionSlug; label: string }[] = [
 ];
 
 /**
- * 45 mẫu CV: 20 mẫu lấy đúng bộ mẫu tiếng Việt đang hiển thị trên TopCV
- * (https://www.topcv.vn/mau-cv) và 25 mẫu bổ sung với bố cục/màu sắc riêng.
+ * Bộ 45 mẫu CV độc quyền trên hệ thống FindWork:
+ * bao gồm 6 phong cách (Đơn giản, Chuyên nghiệp, Hiện đại, Ấn tượng, Harvard, ATS)
+ * với bố cục 1 cột, 2 cột, timeline và màu sắc đồng bộ giữa bản xem trước & PDF.
  */
 export const CV_TEMPLATES: CvTemplateMeta[] = [
   {
@@ -883,7 +889,7 @@ export const CV_TEMPLATES: CvTemplateMeta[] = [
   },
 ];
 
-/** Mã mẫu cũ được ánh xạ sang mẫu TopCV gần nhất để CV đã lưu vẫn mở đúng. */
+/** Mã mẫu cũ được ánh xạ sang mẫu chuẩn FindWork gần nhất để CV đã lưu vẫn mở đúng. */
 const LEGACY_TEMPLATE_MAP: Record<string, string> = {
   harvard: "senior_v2",
   "harvard-ats": "default_v2",
@@ -1033,13 +1039,13 @@ export function sampleDraft(meta: CvTemplateMeta): CvDraft {
         description: "GPA 3.4/4.0 — Học bổng khuyến khích học tập 2 năm liên tiếp.",
       },
       {
-        school: "Trung tâm Đào tạo Nghề nghiệp TopCV",
+        school: "Học viện Phát triển Nghề nghiệp FindWork",
         degree: "Chứng chỉ",
         major: "Digital Marketing & Performance",
         startDate: "2022",
         endDate: "2022",
         description:
-          "Hoàn thành khóa học 6 tháng; chứng chỉ Google Ads và Facebook Blueprint.",
+          "Hoàn thành khóa học chuyên sâu 6 tháng; chứng chỉ Google Ads và Meta Blueprint.",
       },
     ],
     projects: [
@@ -1087,6 +1093,9 @@ export function sampleDraft(meta: CvTemplateMeta): CvDraft {
       { name: "Giao tiếp", level: "", category: "soft" },
       { name: "Làm việc nhóm", level: "", category: "soft" },
       { name: "Tư duy sáng tạo", level: "", category: "soft" },
+      { name: "IELTS 7.0 (Tiếng Anh thương mại)", level: "2023 · IDP Education", category: "certificate" },
+      { name: "Google Ads Search & Display Certification", level: "2024 · Google Skillshop", category: "certificate" },
+      { name: "Nhân viên xuất sắc Quý IV/2024", level: "2024 · Công ty Cổ phần An Phát", category: "award" },
     ],
   };
 }
@@ -1656,7 +1665,7 @@ const SAMPLE_CONTENT: Record<
         },
         {
           company: "Hội Kế toán viên Hà Nội",
-          position: "Thành viênChi hội",
+          position: "Thành viên Chi hội",
           startDate: "01/2019",
           endDate: "",
           current: false,
@@ -1674,7 +1683,7 @@ const SAMPLE_CONTENT: Record<
           description: "GPA 3.5/4.0 — Chứng chỉ Kế toán trưởng (2022).",
         },
         {
-          school: "Trung tâm Đào tạo Kế toán practical",
+          school: "Viện Đào tạo Kế toán & Kiểm toán Thực hành",
           degree: "Chứng chỉ",
           major: "Phần mềm kế toán MISA",
           startDate: "2018",
@@ -1724,9 +1733,11 @@ const SAMPLE_CONTENT: Record<
         { name: "Đối soát tài khoản", level: "Khá", category: "technical" },
         { name: "Quản lý chứng từ", level: "Thành thạo", category: "technical" },
         { name: "Giao tiếp", level: "", category: "soft" },
-        { name: "Kỹ meticulous", level: "", category: "soft" },
+        { name: "Cẩn thận, tỉ mỉ", level: "", category: "soft" },
         { name: "Làm việc độc lập", level: "", category: "soft" },
         { name: "Quản lý thời gian", level: "", category: "soft" },
+        { name: "Chứng chỉ Kế toán trưởng Bộ Tài chính", level: "2022 · Bộ Tài chính", category: "certificate" },
+        { name: "TOEIC 780 (Tiếng Anh thương mại)", level: "2023 · IIG Việt Nam", category: "certificate" },
       ],
     },
     en: {
@@ -1910,12 +1921,12 @@ const SAMPLE_CONTENT: Record<
           description: "GPA 3.4/4.0 — Học bổng khuyến khích học tập 2 năm liên tiếp.",
         },
         {
-          school: "Trung tâm Đào tạo Nghề nghiệp TopCV",
+          school: "Học viện Phát triển Nghề nghiệp FindWork",
           degree: "Chứng chỉ",
           major: "Digital Marketing & Performance",
           startDate: "2021",
           endDate: "2022",
-          description: "Hoàn thành khóa học 6 tháng; chứng chỉ Google Ads và Facebook Blueprint.",
+          description: "Hoàn thành khóa học chuyên sâu 6 tháng; chứng chỉ Google Ads và Meta Blueprint.",
         },
       ],
       projects: [
@@ -1963,6 +1974,9 @@ const SAMPLE_CONTENT: Record<
         { name: "Giao tiếp", level: "", category: "soft" },
         { name: "Làm việc nhóm", level: "", category: "soft" },
         { name: "Tư duy sáng tạo", level: "", category: "soft" },
+        { name: "IELTS 7.0 (Tiếng Anh thương mại)", level: "2023 · IDP Education", category: "certificate" },
+        { name: "Google Ads Search & Display Certification", level: "2024 · Google Skillshop", category: "certificate" },
+        { name: "Nhân viên xuất sắc Quý IV/2024", level: "2024 · Công ty Cổ phần An Phát", category: "award" },
       ],
     },
     en: {
@@ -2027,12 +2041,12 @@ const SAMPLE_CONTENT: Record<
           description: "GPA 3.4/4.0 — Academic scholarship for two consecutive years.",
         },
         {
-          school: "TopCV Vocational Training Center",
+          school: "FindWork Career Academy",
           degree: "Certificate",
           major: "Digital Marketing & Performance",
           startDate: "2021",
           endDate: "2022",
-          description: "Completed a 6-month course; Google Ads and Facebook Blueprint certified.",
+          description: "Completed a 6-month intensive course; Google Ads and Meta Blueprint certified.",
         },
       ],
       projects: [

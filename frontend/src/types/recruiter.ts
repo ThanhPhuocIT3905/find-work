@@ -38,6 +38,8 @@ export interface Interview {
   applicationId: string;
   jobId: string;
   jobTitle: string;
+  companyName?: string;
+  companyLogoUrl?: string;
   candidateId: string;
   candidateName: string;
   candidateEmail: string;

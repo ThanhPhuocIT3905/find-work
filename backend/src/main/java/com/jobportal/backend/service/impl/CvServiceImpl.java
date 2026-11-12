@@ -9,8 +9,10 @@ import com.jobportal.backend.exception.ResourceNotFoundException;
 import com.jobportal.backend.repository.*;
 import com.jobportal.backend.service.CvPdfService;
 import com.jobportal.backend.service.CvService;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -37,6 +39,30 @@ public class CvServiceImpl implements CvService {
     private final UserRepository userRepository;
     private final CvPdfService cvPdfService;
     private final ObjectMapper objectMapper;
+    private final JdbcTemplate jdbcTemplate;
+
+    @PostConstruct
+    void ensureCvSchemaAndCleanLegacyBrand() {
+        try {
+            jdbcTemplate.execute("""
+                    ALTER TABLE public.cv_skills
+                    ALTER COLUMN name TYPE VARCHAR(255),
+                    ALTER COLUMN level TYPE VARCHAR(255);
+                    """);
+            jdbcTemplate.update("""
+                    UPDATE public.cv_educations
+                    SET school = 'Học viện Phát triển Nghề nghiệp FindWork'
+                    WHERE school ILIKE '%TopCV%' AND school ILIKE '%Trung tâm%'
+                    """);
+            jdbcTemplate.update("""
+                    UPDATE public.cv_educations
+                    SET school = 'FindWork Career Academy'
+                    WHERE school ILIKE '%TopCV%'
+                    """);
+        } catch (Exception ex) {
+            log.debug("Đồng bộ bảng cv_skills / cv_educations: {}", ex.getMessage());
+        }
+    }
 
     @Override
     @Transactional(readOnly = true)

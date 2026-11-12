@@ -8,7 +8,7 @@ import {
   MapPin,
   Phone,
 } from "lucide-react";
-import type { CvDraft, CvSkillItem } from "@/types/cv";
+import type { CvDraft, CvSkillCategory, CvSkillItem } from "@/types/cv";
 import {
   getCvTemplate,
   type CvDesign,
@@ -53,6 +53,11 @@ const SECTION_TITLES: Record<CvSectionKey, string> = {
   education: "Học vấn",
   projects: "Dự án",
   skills: "Kỹ năng",
+  certifications: "Chứng chỉ & Ngoại ngữ",
+  awards: "Giải thưởng & Danh hiệu",
+  activities: "Hoạt động & Tình nguyện",
+  interests: "Sở thích",
+  references: "Người tham chiếu",
 };
 
 type CvLang = "vi" | "en";
@@ -98,6 +103,11 @@ const COPY: Record<
       education: "Education",
       projects: "Projects",
       skills: "Skills",
+      certifications: "Certifications & Languages",
+      awards: "Honors & Awards",
+      activities: "Activities & Volunteering",
+      interests: "Interests",
+      references: "References",
     },
     personal: "Personal Information",
     present: "Present",
@@ -706,7 +716,17 @@ function CvPreviewBase({
     ? "en"
     : "vi";
   const t = COPY[lang];
-  const sidebarSections = meta.sidebarSections ?? [];
+  const baseSidebarSections = meta.sidebarSections ?? [];
+  const hasSidebar = baseSidebarSections.length > 0;
+  const sidebarSections: CvSectionKey[] = hasSidebar
+    ? Array.from(
+        new Set<CvSectionKey>([
+          ...baseSidebarSections,
+          "certifications",
+          "interests",
+        ]),
+      )
+    : [];
   const darkRail = skin.railText === "light";
 
   useEffect(() => {
@@ -789,6 +809,11 @@ function CvPreviewBase({
       .map((part) => part[0]?.toUpperCase() ?? "")
       .join("") || "CV";
 
+  const isMainSkill = (item: CvSkillItem) =>
+    !item.category ||
+    item.category === "technical" ||
+    item.category === "soft";
+
   const hasContent = (section: CvSectionKey) => {
     switch (section) {
       case "summary":
@@ -804,7 +829,29 @@ function CvPreviewBase({
       case "projects":
         return draft.projects.some((item) => item.name || item.description);
       case "skills":
-        return draft.skills.some((item) => item.name.trim());
+        return draft.skills.some(
+          (item) => isMainSkill(item) && Boolean(item.name.trim()),
+        );
+      case "certifications":
+        return draft.skills.some(
+          (item) => item.category === "certificate" && Boolean(item.name.trim()),
+        );
+      case "awards":
+        return draft.skills.some(
+          (item) => item.category === "award" && Boolean(item.name.trim()),
+        );
+      case "activities":
+        return draft.skills.some(
+          (item) => item.category === "activity" && Boolean(item.name.trim()),
+        );
+      case "interests":
+        return draft.skills.some(
+          (item) => item.category === "interest" && Boolean(item.name.trim()),
+        );
+      case "references":
+        return draft.skills.some(
+          (item) => item.category === "reference" && Boolean(item.name.trim()),
+        );
       default:
         return false;
     }
@@ -815,7 +862,12 @@ function CvPreviewBase({
     hasContent("experience") ||
     hasContent("education") ||
     hasContent("projects") ||
-    hasContent("skills")
+    hasContent("skills") ||
+    hasContent("certifications") ||
+    hasContent("awards") ||
+    hasContent("activities") ||
+    hasContent("interests") ||
+    hasContent("references")
   );
 
   const avatar = (
@@ -1778,7 +1830,9 @@ function CvPreviewBase({
   );
 
   const renderSkills = (style: CvSkillStyle, dark = false) => {
-    const skills = draft.skills.filter((item) => item.name.trim());
+    const skills = draft.skills.filter(
+      (item) => isMainSkill(item) && item.name.trim(),
+    );
     if (skills.length === 0) return null;
 
     if (style === "inline") {
@@ -2173,6 +2227,69 @@ function CvPreviewBase({
     );
   };
 
+  const renderCategoryItems = (category: CvSkillCategory, dark = false) => {
+    const items = draft.skills.filter(
+      (item) => item.category === category && item.name.trim(),
+    );
+    if (items.length === 0) return null;
+
+    if (category === "interest") {
+      return (
+        <div className="flex flex-wrap gap-1">
+          {items.map((item, index) => (
+            <span
+              key={item.id ?? `${item.name}-${index}`}
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[8px] font-medium",
+                dark
+                  ? "bg-white/15 text-white"
+                  : "border border-slate-200 bg-slate-50 text-slate-700",
+              )}
+            >
+              {item.name}
+            </span>
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-1.5">
+        {items.map((item, index) => (
+          <div
+            key={item.id ?? `${item.name}-${index}`}
+            className="flex items-start justify-between gap-2"
+          >
+            <div className="flex min-w-0 items-start gap-1.5">
+              <span
+                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: dark ? "#ffffff" : accent }}
+              />
+              <span
+                className={cn(
+                  "min-w-0 break-words text-[8.8px] font-semibold leading-snug",
+                  dark ? "text-white" : "text-slate-800",
+                )}
+              >
+                {item.name}
+              </span>
+            </div>
+            {item.level && (
+              <span
+                className={cn(
+                  "shrink-0 text-right text-[8px] leading-snug",
+                  dark ? "text-white/75" : "text-slate-500",
+                )}
+              >
+                {item.level}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   const renderSectionBody = (section: CvSectionKey, dark = false) => {
     switch (section) {
       case "summary":
@@ -2194,6 +2311,16 @@ function CvPreviewBase({
         return renderProjects(dark);
       case "skills":
         return renderSkills(meta.skills, dark);
+      case "certifications":
+        return renderCategoryItems("certificate", dark);
+      case "awards":
+        return renderCategoryItems("award", dark);
+      case "activities":
+        return renderCategoryItems("activity", dark);
+      case "interests":
+        return renderCategoryItems("interest", dark);
+      case "references":
+        return renderCategoryItems("reference", dark);
       default:
         return null;
     }
@@ -2245,7 +2372,18 @@ function CvPreviewBase({
     </div>
   );
 
-  const mainSections = meta.sectionOrder.filter(
+  const fullSectionOrder = Array.from(
+    new Set<CvSectionKey>([
+      ...meta.sectionOrder,
+      "certifications",
+      "awards",
+      "activities",
+      "interests",
+      "references",
+    ]),
+  );
+
+  const mainSections = fullSectionOrder.filter(
     (section) => !sidebarSections.includes(section),
   );
 
@@ -2402,10 +2540,10 @@ function CvPreviewBase({
       {personalBlock()}
       <div className="flex gap-5 px-5 pb-5 pt-4">
         <div className="min-w-0 flex-1 space-y-4">
-          {["summary", "experience", "projects"]
-            .filter((section) => mainSections.includes(section as CvSectionKey))
+          {mainSections
+            .filter(hasContent)
             .map((section, index) =>
-              sectionBlock(section as CvSectionKey, {
+              sectionBlock(section, {
                 className: "mt-4 first:mt-0",
                 index: index + 1,
               }),

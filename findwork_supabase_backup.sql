@@ -922,8 +922,8 @@ ON CONFLICT DO NOTHING;
 
 -- Table: public.jobs (32 rows)
 INSERT INTO public.jobs ("id", "company_id", "title", "description", "requirements", "location", "salary_min", "salary_max", "job_type", "status", "created_at", "skills", "deadline", "is_negotiable", "currency", "updated_at", "category", "benefits", "education", "experience", "level", "quantity", "work_mode") VALUES
-('e69c20d3-0a4c-45bf-9271-79d61b0b39cc', 'fe050c01-ef8a-48dd-9a46-593afdfca160', 'Senior Java Backend Engineer (Spring Boot)', 'Tham gia phát triển hệ thống microservices phục vụ hàng triệu người dùng.', 'Ít nhất 3 năm kinh nghiệm với Java 21, Spring Boot, PostgreSQL và Docker.', 'Đà Nẵng', 25000000, 45000000, 'FULL_TIME', 'ACTIVE', '2026-11-02T09:38:45.073Z', '["Java","Spring Boot","PostgreSQL","Docker"]', '2026-12-31T23:59:59.000Z', FALSE, 'VND', '2026-11-06T15:55:41.306Z', 'IT - Phần mềm', NULL, NULL, NULL, NULL, NULL, NULL),
-('91698ab4-8a33-49f2-8e76-2a820171a82e', 'b2b5cae2-5484-4b34-bd36-bfbe61bbc23e', 'IT Suport (Công ty TNHH Xuân Huy)', 'Làm việc từ 8h sáng đến 10h tối, yêu cầu tối thiểu phải đạt doanh thu là 300 triệu, cấp chỗ ăn chỗ ngủ miễn phí', 'Yêu cầu phải đạt đủ doanh số 300 triệu, không đủ chích điện', 'Đà Nẵng, Campuchia', 300000, 100000000, 'FULL_TIME', 'ACTIVE', '2026-11-04T09:23:46.458Z', '["Không yêu cầu"]', '2026-11-28T00:00:00.000Z', FALSE, 'VND', '2026-11-06T15:57:00.637Z', 'IT - Phần mềm', NULL, NULL, NULL, NULL, NULL, NULL),
+('e69c20d3-0a4c-45bf-9271-79d61b0b39cc', 'fe050c01-ef8a-48dd-9a46-593afdfca160', 'Senior Java Backend Engineer (Spring Boot)', 'Tham gia phát triển hệ thống microservices phục vụ hàng triệu người dùng.', 'Ít nhất 3 năm kinh nghiệm với Java 21, Spring Boot, PostgreSQL và Docker.', 'Đà Nẵng', 25000000, 45000000, 'FULL_TIME', 'ACTIVE', '2026-11-02T09:38:45.073Z', '{"Java","Spring Boot","PostgreSQL","Docker"}', '2026-12-31T23:59:59.000Z', FALSE, 'VND', '2026-11-06T15:55:41.306Z', 'IT - Phần mềm', NULL, NULL, NULL, NULL, NULL, NULL),
+('91698ab4-8a33-49f2-8e76-2a820171a82e', 'b2b5cae2-5484-4b34-bd36-bfbe61bbc23e', 'IT Suport (Công ty TNHH Xuân Huy)', 'Làm việc từ 8h sáng đến 10h tối, yêu cầu tối thiểu phải đạt doanh thu là 300 triệu, cấp chỗ ăn chỗ ngủ miễn phí', 'Yêu cầu phải đạt đủ doanh số 300 triệu, không đủ chích điện', 'Đà Nẵng, Campuchia', 300000, 100000000, 'FULL_TIME', 'ACTIVE', '2026-11-04T09:23:46.458Z', '{"Không yêu cầu"}', '2026-11-28T00:00:00.000Z', FALSE, 'VND', '2026-11-06T15:57:00.637Z', 'IT - Phần mềm', NULL, NULL, NULL, NULL, NULL, NULL),
 ('354b5237-71a7-43cd-b337-2c1bd8079aa4', '930b0d79-6a90-4310-9f21-e5bb8739de21', 'Kỹ Sư Trắc Đạc', '1. Trắc địa địa hình:
 Thu thập dữ liệu về địa hình bằng các thiết bị đo đạc hiện đại như máy toàn đạc điện tử, máy GPS, máy level.
 Xử lý dữ liệu và lập bản đồ địa hình chi tiết.
@@ -966,7 +966,7 @@ Yêu cầu đặc thù công việc:
 
                             Kiến thức ngành
 
-                            Xây dựng', 'Hưng Yên, Ninh Bình', 18000000, 25000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:37:53.979Z', '["Trắc đạc","AutoCAD","Civil 3D","GPS"]', '2026-12-07T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:37:53.979Z', 'Xây dựng / Kiến trúc', '1. THU NHẬP VÀ CAM KẾT TÀI CHÍNH
+                            Xây dựng', 'Hưng Yên, Ninh Bình', 18000000, 25000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:37:53.979Z', '{"Trắc đạc","AutoCAD","Civil 3D","GPS"}', '2026-12-07T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:37:53.979Z', 'Xây dựng / Kiến trúc', '1. THU NHẬP VÀ CAM KẾT TÀI CHÍNH
 ✓ Mức lương hấp dẫn: Từ 18.000.000 – 25.000.000 VNĐ/tháng (Tùy năng lực, đã bao gồm Lương cơ bản + Phụ cấp)
 ✓ Cam kết uy tín: Chi trả lương đúng hạn vào ngày 05 hàng tháng, tuyệt đối không nợ lương.
 ✓ Lương thêm giờ (OT): Tính hệ số chuẩn theo Luật Lao động (Ngày thường x1.5, Chủ nhật x2, Lễ/Tết x3).
@@ -999,7 +999,7 @@ Có khả năng sử dụng Tiếng Anh là một lợi thế
 
                             Kiến thức ngành
 
-                            Thương mại điện tử, Logistic / Vận tải, Xuất nhập khẩu / Hải quan', 'Hồ Chí Minh', 15000000, 30000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:38:47.097Z', '["Sales B2B","Xuất khẩu","Alibaba","Tiếng Anh"]', '2026-12-07T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:38:47.097Z', 'Kinh doanh / Bán hàng', 'Thu nhập hấp dẫn: từ 15.000.000 – 30.000.000 VNĐ/tháng   (Lương cơ bản từ 8.000.000 - 10.000.000 VNĐ/tháng + hoa hồng + thưởng)
+                            Thương mại điện tử, Logistic / Vận tải, Xuất nhập khẩu / Hải quan', 'Hồ Chí Minh', 15000000, 30000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:38:47.097Z', '{"Sales B2B","Xuất khẩu","Alibaba","Tiếng Anh"}', '2026-12-07T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:38:47.097Z', 'Kinh doanh / Bán hàng', 'Thu nhập hấp dẫn: từ 15.000.000 – 30.000.000 VNĐ/tháng   (Lương cơ bản từ 8.000.000 - 10.000.000 VNĐ/tháng + hoa hồng + thưởng)
 Hưởng thu nhập không giới hạn thông qua cơ chế mức lương cơ bản ưu đãi, chiết khấu hấp dẫn theo doanh thu và các chính sách thưởng hàng tháng
 Được đào tạo chuyên sâu về Sales B2B, thương mại điện tử quốc tế và kỹ năng chốt deal
 Được đào tạo bài bản về sản phẩm, kỹ năng mềm và kỹ năng chuyên môn trong quá trình làm việc từ các quản lý, chuyên gia có nhiều năm kinh nghiệm của OSB và Tập đoàn Alibaba
@@ -1025,7 +1025,7 @@ Có thế mạnh tuyển khối Back Office, leader cấp trung, cấp cao.
 Kỹ năng phỏng vấn sâu: Đánh giá ứng viên không chỉ qua năng lực chuyên môn mà còn qua văn hóa doanh nghiệp.
 Kỹ năng giao tiếp & đàm phán: Tạo thiện cảm và thu hút ứng viên chất lượng cao.
 Kỹ năng quản lý & đào tạo đội nhóm, giúp nâng cao năng suất của nhóm tuyển dụng.
-Mạnh về tạo nguồn, networking và kết nối ứng viên.', 'Hà Nội', 18000000, 25000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:38:48.751Z', '["Tuyển dụng","HR","Quản lý nhóm","Bán lẻ"]', '2026-12-07T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:38:48.751Z', 'Hành chính / Nhân sự', 'Lương cứng: 18 Triệu - 25 Triệu/Tháng + Thưởng Kpis tuyển dụng (Thỏa thuận lương cứng theo năng lực, công ty sẵn sàng deal cao hơn)
+Mạnh về tạo nguồn, networking và kết nối ứng viên.', 'Hà Nội', 18000000, 25000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:38:48.751Z', '{"Tuyển dụng","HR","Quản lý nhóm","Bán lẻ"}', '2026-12-07T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:38:48.751Z', 'Hành chính / Nhân sự', 'Lương cứng: 18 Triệu - 25 Triệu/Tháng + Thưởng Kpis tuyển dụng (Thỏa thuận lương cứng theo năng lực, công ty sẵn sàng deal cao hơn)
 Được cung cấp công cụ dụng cụ làm việc đầy đủ (Laptop, máy tính,...)
 Thử việc 2 tháng, đóng bảo hiểm đầy đủ khi lên nhân viên chính thức.
 Tham gia BHXH, BHYT, BHTN theo quy định của nhà nước.
@@ -1077,7 +1077,7 @@ Khả năng quản lý công việc, khả năng đọc và hiểu bản vẽ.
 
                             Kỹ năng cần có
 
-                            Bóc Tách Khối Lượng, lập dự toán, Quản Lý Chi Phí, Đọc bản vẽ thiết kế', 'Hồ Chí Minh', 18000000, 25000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:38:52.197Z', '["QS","Dự toán","Bóc tách khối lượng","AutoCAD"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:38:52.197Z', 'Xây dựng / Kiến trúc', 'Mức lương: Thỏa thuận theo năng lực từ 18-25 triệu/tháng.
+                            Bóc Tách Khối Lượng, lập dự toán, Quản Lý Chi Phí, Đọc bản vẽ thiết kế', 'Hồ Chí Minh', 18000000, 25000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:38:52.197Z', '{"QS","Dự toán","Bóc tách khối lượng","AutoCAD"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:38:52.197Z', 'Xây dựng / Kiến trúc', 'Mức lương: Thỏa thuận theo năng lực từ 18-25 triệu/tháng.
 Cơ hội phát triển lên vị trí quản lý cấp trung và cao cấp.
 Được hưởng các khoản thưởng: Thưởng các ngày Lễ, Tết; thưởng lương tháng 13; thưởng theo hiệu quả kinh doanh năm của Công ty.
 Tham gia đầy đủ BHXH, BHYT, BHTN theo quy định của Nhà nước.
@@ -1097,7 +1097,7 @@ Sử dụng thành thạo các phần mềm diễn họa 2D, 3D
 
                             Kỹ năng nên có
 
-                            AutoCAD, Thiết Kế Nội Thất', 'Hải Phòng', 15000000, 20000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:39:56.908Z', '["Kiến trúc","AutoCAD","3ds Max","Thiết kế"]', '2026-12-31T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:39:56.908Z', 'Xây dựng / Kiến trúc', 'Mức lương từ 15 - 20 triệu đồng++
+                            AutoCAD, Thiết Kế Nội Thất', 'Hải Phòng', 15000000, 20000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:39:56.908Z', '{"Kiến trúc","AutoCAD","3ds Max","Thiết kế"}', '2026-12-31T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:39:56.908Z', 'Xây dựng / Kiến trúc', 'Mức lương từ 15 - 20 triệu đồng++
 Được tham gia BHXH, thưởng lễ tết theo quy định, thưởng sinh nhật, du lịch, nghỉ mát, ...
 Tháng lương 13
 Du lịch 1 năm 3-5  lần
@@ -1117,7 +1117,7 @@ Từ 27 tuổi đến 38 tuổi
 
                             Kỹ năng cần có
 
-                            Kỹ năng giao tiếp, Kỹ năng bán hàng, kỹ năng tư vấn, Kỹ năng xây dựng mối quan hệ, Kiến Thức Về Sản Phẩm Tài Chính Ngân Hàng', 'Phú Thọ và 4 nơi khác', 15000000, 30000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:39:58.489Z', '["Tư vấn tài chính","Bảo hiểm","VPBank","Sales"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:39:58.489Z', 'Kế toán / Tài chính', 'Thu nhập không giới hạn từ: 15.000.000 (bao gồm:phụ cấp cố định: 6,500,000 - 12,500,000 + Thưởng tháng/ quý/ năm)
+                            Kỹ năng giao tiếp, Kỹ năng bán hàng, kỹ năng tư vấn, Kỹ năng xây dựng mối quan hệ, Kiến Thức Về Sản Phẩm Tài Chính Ngân Hàng', 'Phú Thọ và 4 nơi khác', 15000000, 30000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:39:58.489Z', '{"Tư vấn tài chính","Bảo hiểm","VPBank","Sales"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:39:58.489Z', 'Kế toán / Tài chính', 'Thu nhập không giới hạn từ: 15.000.000 (bao gồm:phụ cấp cố định: 6,500,000 - 12,500,000 + Thưởng tháng/ quý/ năm)
 Hỗ trợ chi phí đào tạo trong tháng đầu tiên: 6,000,000đ
 Môi trường làm việc chuyên nghiệp tại Ngân hàng VPBANK
 Được tham dự các khóa đào tạo nghiệp vụ hàng năm
@@ -1166,7 +1166,7 @@ Sharing Taiwan chào đón cả ứng viên mới tốt nghiệp và ứng viên
 
                             Kỹ năng nên có
 
-                            Kỹ năng đàm phán, Kỹ năng giải quyết vấn đề, kỹ năng quản lý thời gian, kỹ năng chăm sóc khách hàng, Kỹ Năng Sử Dụng Mạng Xã Hội Trong Tuyển Sinh', 'Hà Nội', 30000000, 40000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:00.141Z', '["Tư vấn du học","Tuyển sinh","Sales","Tiếng Anh"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:00.141Z', 'Giáo dục / Đào tạo', 'Lương cơ bản: từ 7 - 9tr
+                            Kỹ năng đàm phán, Kỹ năng giải quyết vấn đề, kỹ năng quản lý thời gian, kỹ năng chăm sóc khách hàng, Kỹ Năng Sử Dụng Mạng Xã Hội Trong Tuyển Sinh', 'Hà Nội', 30000000, 40000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:00.141Z', '{"Tư vấn du học","Tuyển sinh","Sales","Tiếng Anh"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:00.141Z', 'Giáo dục / Đào tạo', 'Lương cơ bản: từ 7 - 9tr
 Thưởng tuyển sinh: tối đa 12%/ hợp đồng
 Được đào tạo kiến thức về hệ thống giáo dục, trường học, chương trình du học và quy trình tuyển sinh Đài Loan.
 Được cung cấp dữ liệu khách hàng và công cụ hỗ trợ công việc theo chính sách Công ty.
@@ -1205,7 +1205,7 @@ Làm việc tại công trình ở khu vực Long An, Bình Dương
 
                             Kỹ năng nên có
 
-                            Thi công hiện trường', 'Tây Ninh, Hồ Chí Minh', 15000000, 25000000, 'REMOTE', 'ACTIVE', '2026-11-07T06:40:01.505Z', '["Xây dựng","QS","Hiện trường","AutoCAD"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:01.505Z', 'Xây dựng / Kiến trúc', 'Lương thỏa thuận theo năng lực và kinh nghiệm.
+                            Thi công hiện trường', 'Tây Ninh, Hồ Chí Minh', 15000000, 25000000, 'REMOTE', 'ACTIVE', '2026-11-07T06:40:01.505Z', '{"Xây dựng","QS","Hiện trường","AutoCAD"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:01.505Z', 'Xây dựng / Kiến trúc', 'Lương thỏa thuận theo năng lực và kinh nghiệm.
 Tham gia BHXH, BHYT, BHTN theo quy định.
 Được xem xét tăng lương theo năng lực và hiệu quả làm việc.
 Môi trường làm việc chuyên nghiệp, năng động, có cơ hội phát triển và thăng tiến.
@@ -1220,7 +1220,7 @@ Môi trường làm việc chuyên nghiệp, năng động, có cơ hội phát 
 - Tìm kiếm, phát triển khách hàng qua Facebook, Zalo, Google, đăng tin, telesales và các kênh bán hàng khác.
 - Tham gia đào tạo sản phẩm, kỹ năng bán hàng và báo cáo công việc theo yêu cầu.', '- Độ tuổi: Từ 22 tuổi
 - Nếu chưa có kinh nghiệm sẽ được đào tạo từ đầu.
-- Có phương tiện đi lại, laptop, smartphone.', 'Hồ Chí Minh', 60000000, NULL, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:25.496Z', '["Bất động sản","Sales","CSKH","Marketing"]', '2026-12-10T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:25.496Z', 'Bất động sản', '+ Lương cứng: Từ 6tr đến 15tr/tháng.
+- Có phương tiện đi lại, laptop, smartphone.', 'Hồ Chí Minh', 60000000, NULL, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:25.496Z', '{"Bất động sản","Sales","CSKH","Marketing"}', '2026-12-10T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:25.496Z', 'Bất động sản', '+ Lương cứng: Từ 6tr đến 15tr/tháng.
 + Hoa hồng bán hàng: Từ 60tr/sản phẩm.
 + Hỗ trợ marketing: 25tr/sản phẩm.
 + Thưởng nóng theo các dự án: Từ 20tr/sản phẩm.
@@ -1256,7 +1256,7 @@ Cẩn thận, trung thực, có trách nhiệm trong công việc
 
                             Kỹ năng nên có
 
-                            Bđs', 'Hà Nội', 18000000, 25000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:26.790Z', '["Kế toán tổng hợp","Thuế","Báo cáo tài chính","Excel"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:26.790Z', 'Kế toán / Tài chính', 'Mức lương:  18-25 triệu (thỏa thuận theo năng lực)
+                            Bđs', 'Hà Nội', 18000000, 25000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:26.790Z', '{"Kế toán tổng hợp","Thuế","Báo cáo tài chính","Excel"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:26.790Z', 'Kế toán / Tài chính', 'Mức lương:  18-25 triệu (thỏa thuận theo năng lực)
 Được đóng BHXH, BHYT, BHTN theo quy định
 Thưởng lễ, Tết, du lịch và các chế độ phúc lợi khác
 Môi trường làm việc ổn định, lâu dài
@@ -1282,7 +1282,7 @@ Lưu ý: Hình thức làm việc Fulltime toàn thời gian, không hỗ trợ 
 
                             Kiến thức ngành
 
-                            Bán lẻ - Hàng tiêu dùng - FMCG, Y tế / Dược phẩm', 'Hồ Chí Minh', 15000000, 30000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:28.098Z', '["Tư vấn","CSKH","Sales","Data"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:28.098Z', 'Chăm sóc khách hàng', 'Thu nhập trung bình từ 12 - 15 triệu/ tháng
+                            Bán lẻ - Hàng tiêu dùng - FMCG, Y tế / Dược phẩm', 'Hồ Chí Minh', 15000000, 30000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:28.098Z', '{"Tư vấn","CSKH","Sales","Data"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:28.098Z', 'Chăm sóc khách hàng', 'Thu nhập trung bình từ 12 - 15 triệu/ tháng
 Top Sale đạt 20 - 30 triệu/ tháng
 Lương cứng 7.000.000 VND (KHÔNG phụ thuộc KPI) + Hoa Hồng
 Thử việc 2 tháng nhận 100% lương cứng và hoa hồng (có target dành riêng cho thử việc để các bạn vẫn có thể có hoa hồng khi bắt đầu).
@@ -1321,7 +1321,7 @@ Tham gia các hoạt động nội bộ: Tổ chức sinh nhật hàng tháng, T
 
                             Kiến thức ngành
 
-                            Sản xuất , Cơ khí / Tự động hóa, Điện / Điện tử / Điện lạnh', 'Hà Nội', 15000000, 40000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:29.374Z', '["Sales B2B","Công nghiệp phụ trợ","Tiếng Anh"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:29.374Z', 'Kinh doanh / Bán hàng', 'Thu nhập 15tr – 40tr. Thanh toán lương vào m1 hàng tháng, không bao giờ chậm lương
+                            Sản xuất , Cơ khí / Tự động hóa, Điện / Điện tử / Điện lạnh', 'Hà Nội', 15000000, 40000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:29.374Z', '{"Sales B2B","Công nghiệp phụ trợ","Tiếng Anh"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:29.374Z', 'Kinh doanh / Bán hàng', 'Thu nhập 15tr – 40tr. Thanh toán lương vào m1 hàng tháng, không bao giờ chậm lương
 Thưởng doanh thu theo quý, Thưởng nóng, Thưởng dự án
 Được nghỉ T7 và chủ nhật + Các ngày lễ theo quy định
 Công ty chi trả 100% Bảo hiểm sức khỏe của Manulife,PVI Care,Bảo Việt
@@ -1365,7 +1365,7 @@ Năng động, nhiệt huyết, chịu được áp lực công việc cao và c
 
                                 Yêu cầu khác
 
-                                Có phương tiện di chuyển', 'Hồ Chí Minh', 30000000, 80000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:52.808Z', '["Du lịch","Sales Tour","Quản lý","Tiếng Anh"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:52.808Z', 'Du lịch / Nhà hàng / Khách sạn', 'Mức lương thỏa thuận cạnh tranh dựa trên năng lực kết hợp hoa hồng hấp dẫn theo doanh thu tour.
+                                Có phương tiện di chuyển', 'Hồ Chí Minh', 30000000, 80000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:52.808Z', '{"Du lịch","Sales Tour","Quản lý","Tiếng Anh"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:52.808Z', 'Du lịch / Nhà hàng / Khách sạn', 'Mức lương thỏa thuận cạnh tranh dựa trên năng lực kết hợp hoa hồng hấp dẫn theo doanh thu tour.
 Được đóng đầy đủ bảo hiểm xã hội, bảo hiểm y tế và bảo hiểm thất nghiệp theo quy định của nhà nước.
 Được tham gia các chuyến khảo sát tuyến điểm du lịch (famtrip), teambuilding và nghỉ mát hàng năm cùng công ty.
 Cơ hội tham gia các khóa đào tạo chuyên sâu về kỹ năng bán hàng, kỹ năng đàm phán và kiến thức du lịch chuyên nghiệp.
@@ -1395,7 +1395,7 @@ Tinh thần trách nhiệm cao, tác phong chuyên nghiệp.
 
                             Kỹ năng nên có
 
-                            Kinh Tế, Thương Mại', 'Hồ Chí Minh', 20000000, 30000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:38:50.396Z', '["Tiếng Trung","HSK6","Biên phiên dịch"]', '2026-12-07T16:59:59.000Z', FALSE, 'VND', '2026-11-07T13:34:47.768Z', 'Marketing / Truyền thông', 'Thu nhập: 20 – 30 tr/tháng (có thể thương lượng theo năng lực thực tế)
+                            Kinh Tế, Thương Mại', 'Hồ Chí Minh', 20000000, 30000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:38:50.396Z', '{"Tiếng Trung","HSK6","Biên phiên dịch"}', '2026-12-07T16:59:59.000Z', FALSE, 'VND', '2026-11-07T13:34:47.768Z', 'Marketing / Truyền thông', 'Thu nhập: 20 – 30 tr/tháng (có thể thương lượng theo năng lực thực tế)
 Tham gia BHXH, BHYT, BHTN đầy đủ theo quy định của Nhà nước.
 Chế độ nghỉ lễ, nghỉ phép năm theo quy định hiện hành.
 Teambuilding 01 lần/năm.
@@ -1433,7 +1433,7 @@ Nhiệt tình, nhanh nhẹn, chịu áp lực công việc tốt và có tinh th
 
                             Kỹ năng nên có
 
-                            Thi công cọc CDM, Xử lý nền đất yếu', 'Hồ Chí Minh', 20000000, 28000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:54.159Z', '["Xây dựng","Hiện trường","Giám sát","AutoCAD"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:54.159Z', 'Xây dựng / Kiến trúc', 'Lương: Thỏa thuận theo năng lực & kinh nghiệm.
+                            Thi công cọc CDM, Xử lý nền đất yếu', 'Hồ Chí Minh', 20000000, 28000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:54.159Z', '{"Xây dựng","Hiện trường","Giám sát","AutoCAD"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:54.159Z', 'Xây dựng / Kiến trúc', 'Lương: Thỏa thuận theo năng lực & kinh nghiệm.
 
 Lương tháng 13; thưởng các ngày Lễ & thưởng hiệu quả công việc và xét tăng lương cuối năm. Tham gia dự án lớn, ổn định, môi trường làm việc chuyên nghiệp.
 
@@ -1466,7 +1466,7 @@ Sức khỏe tốt, cẩn thận, chăm chỉ, có tinh thần trách nhiệm tr
 
                             Kỹ năng nên có
 
-                            Giải Trình Cơ Quan Thuế', 'Hồ Chí Minh', 15000000, 20000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:55.516Z', '["Kế toán thuế","Thuế","Báo cáo thuế"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:55.516Z', 'Kế toán / Tài chính', 'Thu nhập: 15 - 20 Triệu
+                            Giải Trình Cơ Quan Thuế', 'Hồ Chí Minh', 15000000, 20000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:40:55.516Z', '{"Kế toán thuế","Thuế","Báo cáo thuế"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:40:55.516Z', 'Kế toán / Tài chính', 'Thu nhập: 15 - 20 Triệu
 Bạn sẽ được làm việc trong môi trường trẻ trung, năng động, cơ hội phát triển và thăng tiến trong công việc.
 Hoạt động thể dục thể thao hàng tuần.
 Teambuilding hàng năm.
@@ -1494,7 +1494,7 @@ Yêu thích lĩnh vực kinh doanh, chủ động tìm kiếm khách hàng.
 
                             Kỹ năng nên có
 
-                            xây dựng, Nội thất, vật liệu xây dựng, nhôm kính, Ngoại thất, Tôn – thép', 'Hồ Chí Minh và 7 nơi khác', 20000000, 30000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:45:28.061Z', '["Sales","Kinh doanh","B2B","Miền Nam"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:45:28.062Z', 'Kinh doanh / Bán hàng', 'Thu nhập: Khoán theo KPI, Doanh số + Thưởng + Phụ cấp
+                            xây dựng, Nội thất, vật liệu xây dựng, nhôm kính, Ngoại thất, Tôn – thép', 'Hồ Chí Minh và 7 nơi khác', 20000000, 30000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:45:28.061Z', '{"Sales","Kinh doanh","B2B","Miền Nam"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:45:28.062Z', 'Kinh doanh / Bán hàng', 'Thu nhập: Khoán theo KPI, Doanh số + Thưởng + Phụ cấp
 Thu nhập không giới hạn upto 20 - 30Tr + + hoa hồng (Lũy tiến theo doanh số) + phụ cấp (Cơm trưa, tiền giữ xe - tùy chi nhánh), Thưởng thêm theo các mốc doanh số đạt được
 Mức thưởng theo tháng/quý/giữa năm/cuối năm hấp dẫn cho NVKD có kết quả làm việc xuất sắc;
 Được đào tạo chi tiết về Sản phẩm, Quy trình, Kỹ năng tìm kiếm Khách hàng,...
@@ -1535,7 +1535,7 @@ Experience supporting investor relations, fundraising, or transaction processes,
 Outstanding written and verbal English communication skills, with the ability to prepare high-quality presentations, investor updates, Board materials, and professional correspondence for both internal and external stakeholders.
 Highly organised and execution-focused, able to manage multiple workstreams, competing priorities, and deadlines simultaneously in a fast-paced and evolving environment.
 Strong investor mindset and commercial awareness, with a genuine interest in valuation, fundraising, investment decision-making, and business strategy, and the ability to connect operational performance with financial outcomes, value creation, and the overall investment case.
-Bachelor''s degree in Finance, Economics, Accounting, Business, or a related discipline.', 'Hồ Chí Minh', 50000000, 60000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:46:37.357Z', '["FP&A","Investor Relations","Tài chính","Tiếng Anh"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:46:37.357Z', 'Kế toán / Tài chính', 'Performance-based bonuses, holiday and Tet bonuses, company-sponsored vacations (domestic and international), etc.
+Bachelor''s degree in Finance, Economics, Accounting, Business, or a related discipline.', 'Hồ Chí Minh', 50000000, 60000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:46:37.357Z', '{"FP&A","Investor Relations","Tài chính","Tiếng Anh"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:46:37.357Z', 'Kế toán / Tài chính', 'Performance-based bonuses, holiday and Tet bonuses, company-sponsored vacations (domestic and international), etc.
 A professional and friendly working environment with ample opportunities for training and career development.
 Full compliance with labor law requirements; includes PTI health insurance.', 'Đại Học trở lên', '4 năm', 'Giám đốc', 1, 'Làm việc tại văn phòng / Onsite'),
 ('7b7c1c4e-0cc4-4316-ad31-d68618d882c2', '0640b8a6-68a8-416d-a126-906fa17434df', 'Nhân Viên Tư Vấn Công Nghệ Thông Tin Thu Nhập 15-20Tr - Quận 12', 'Tư vấn khách hàng doanh nghiệp các giải pháp Marketing phù hợp với lĩnh vực kinh doanh.
@@ -1562,7 +1562,7 @@ Có kinh nghiệm bán hàng, sales, CSKH... là ưu thế, chưa có kinh nghi�
 
                             Kỹ năng nên có
 
-                            Giao Tiếp Với Khách Hàng', 'Hồ Chí Minh', 15000000, 20000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:46:38.730Z', '["Tư vấn IT","Sales","CNTT","Tiếng Anh"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:46:38.730Z', 'IT - Phần mềm', 'Thu nhập hấp dẫn từ 15 - 20 triệu/tháng xứng đáng theo năng lực
+                            Giao Tiếp Với Khách Hàng', 'Hồ Chí Minh', 15000000, 20000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:46:38.730Z', '{"Tư vấn IT","Sales","CNTT","Tiếng Anh"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:46:38.730Z', 'IT - Phần mềm', 'Thu nhập hấp dẫn từ 15 - 20 triệu/tháng xứng đáng theo năng lực
 
 Được hỗ trợ data, đào tạo bài bản về Marketing và kỹ năng tư vấn.
 
@@ -1595,7 +1595,7 @@ Có Bằng lái xe hạng B2 trở lên là một lợi thế lớn.
 
                             Kỹ năng cần có
 
-                            Tự tin, Giao tiếp tốt, Đàm phán thuyết phục, Xử lý tình huống linh hoạt', 'Hồ Chí Minh', 15000000, 50000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:47:41.342Z', '["Sales","Mitsubishi","Ô tô","CSKH"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:47:41.342Z', 'Kinh doanh / Bán hàng', 'Thu nhập KHÔNG GIỚI HẠN: Lương cơ bản cạnh tranh + Hoa hồng bán xe hấp dẫn + Thưởng nóng theo từng xe/dòng xe hot.
+                            Tự tin, Giao tiếp tốt, Đàm phán thuyết phục, Xử lý tình huống linh hoạt', 'Hồ Chí Minh', 15000000, 50000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:47:41.342Z', '{"Sales","Mitsubishi","Ô tô","CSKH"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:47:41.342Z', 'Kinh doanh / Bán hàng', 'Thu nhập KHÔNG GIỚI HẠN: Lương cơ bản cạnh tranh + Hoa hồng bán xe hấp dẫn + Thưởng nóng theo từng xe/dòng xe hot.
 Môi trường làm việc: Đẳng cấp, hiện đại tại Đại lý 3S chính hãng của Mitsubishi Motors Việt Nam; đồng nghiệp trẻ trung, hỗ trợ nhiệt tình.
 Đào tạo & Phát triển: Được tham gia các khóa đào tạo chuyên sâu về kiến thức xe, kỹ năng tư vấn - chốt sale đỉnh cao từ Công ty và Hãng Mitsubishi Motors.
 Chế độ phúc lợi: Tham gia đầy đủ BHXH, BHYT, BHTN theo Luật lao động.
@@ -1621,7 +1621,7 @@ Khả năng làm việc độc lập và đảm bảo tiến độ công việc.
 
                             Kiến thức ngành
 
-                            Giáo dục / Đào tạo', 'Hồ Chí Minh', 18000000, NULL, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:47:42.673Z', '["IELTS","Tiếng Anh","Giải đề","Giáo dục"]', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:47:42.673Z', 'Giáo dục / Đào tạo', 'Mức lương Từ 18 triệu ++ (Full time),  thỏa thuận theo năng lực và kinh nghiệm.
+                            Giáo dục / Đào tạo', 'Hồ Chí Minh', 18000000, NULL, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:47:42.673Z', '{"IELTS","Tiếng Anh","Giải đề","Giáo dục"}', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:47:42.673Z', 'Giáo dục / Đào tạo', 'Mức lương Từ 18 triệu ++ (Full time),  thỏa thuận theo năng lực và kinh nghiệm.
 Được đào tạo và nâng cao trình độ chuyên môn, tiếng Anh.
 Môi trường làm việc chuyên nghiệp, năng động và thân thiện.
 Tham gia các hoạt động nội bộ: Team building, du lịch, sự kiện công ty.
@@ -1668,7 +1668,7 @@ Tinh thần trách nhiệm và khả năng chịu áp lực cao, bao quát tốt
 
                             Kiến thức ngành
 
-                            Thiết kế / Kiến trúc, Xây dựng', 'Hà Nội', 15000000, 25000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:51:31.722Z', '["Concept","Diễn họa","Thiết kế","Adobe"]', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:51:31.722Z', 'Thiết kế / Sáng tạo', '- Được hưởng mức thu nhập cạnh tranh trên thị trường
+                            Thiết kế / Kiến trúc, Xây dựng', 'Hà Nội', 15000000, 25000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:51:31.722Z', '{"Concept","Diễn họa","Thiết kế","Adobe"}', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:51:31.722Z', 'Thiết kế / Sáng tạo', '- Được hưởng mức thu nhập cạnh tranh trên thị trường
 - Mức lương: 15 - 25 triệu (thỏa thuận, tùy vào năng lực ứng viên, trao đổi khi phỏng vấn)
 
 - Được tham gia BHYT – BHXH – BHTN đầy đủ theo quy định
@@ -1690,7 +1690,7 @@ Có hiểu biết cơ bản về lĩnh vực giáo dục công nghệ và cập 
 
                             Kiến thức ngành
 
-                            Giáo dục / Đào tạo', 'Hà Nội', 20000000, 50000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:51:55.106Z', '["Tuyển sinh","Tư vấn","Sales","Data"]', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:51:55.106Z', 'Giáo dục / Đào tạo', 'Thu nhập gồm: Lương cứng 8,000,000 -18,500,000đ/tháng + Hoa hồng trên doanh số + Thưởng nóng theo hợp đồng + Thưởng nóng theo doanh số khi vượt KPI +phụ cấp ăn trưa 660.000/tháng.
+                            Giáo dục / Đào tạo', 'Hà Nội', 20000000, 50000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:51:55.106Z', '{"Tuyển sinh","Tư vấn","Sales","Data"}', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:51:55.106Z', 'Giáo dục / Đào tạo', 'Thu nhập gồm: Lương cứng 8,000,000 -18,500,000đ/tháng + Hoa hồng trên doanh số + Thưởng nóng theo hợp đồng + Thưởng nóng theo doanh số khi vượt KPI +phụ cấp ăn trưa 660.000/tháng.
 Thu nhập trung bình: 20,000,000 – 50,000,000đ/ tháng đến không giới hạn với nhân viên xuất sắc
 2 tháng thử việc được hưởng 100% Lương cứng + Thưởng KPI và các trợ cấp khác.
 Thưởng KPI, thưởng nóng theo tháng
@@ -1723,7 +1723,7 @@ Mong muốn kiếm tiền và quyết liệt trong công việc.
 
                             Kỹ năng nên có
 
-                            Bán Hàng, Giao tiếp tốt', 'Hà Nội', 15000000, 50000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:52:42.861Z', '["Dược sĩ","Tư vấn","Sales","Chăm sóc sức khỏe"]', '2026-12-31T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:52:42.861Z', 'Y tế / Dược phẩm', 'Thu nhập từ 12 - 50 triệu/ tháng tuỳ năng lực chốt đơn.
+                            Bán Hàng, Giao tiếp tốt', 'Hà Nội', 15000000, 50000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:52:42.861Z', '{"Dược sĩ","Tư vấn","Sales","Chăm sóc sức khỏe"}', '2026-12-31T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:52:42.861Z', 'Y tế / Dược phẩm', 'Thu nhập từ 12 - 50 triệu/ tháng tuỳ năng lực chốt đơn.
 Lương cứng 12 - 15 triệu (Đánh giá theo năng lực)
 Đầy đủ các chế độ theo luật lao động hiện hành: BHXH, BHYT, Nghỉ lễ, Nghỉ phép...
 Chế độ Công đoàn:
@@ -1773,7 +1773,7 @@ Không gian văn phòng làm việc hiện đại, mở rộng, sắp xếp khoa
 
                             Kỹ năng nên có
 
-                            Đàm phán, Kiến Thức Về Thuế, Lập Báo Cáo Quản Lý', 'Hà Nội', 15000000, 25000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:53:21.549Z', '["Kế toán trưởng","Thuế","Báo cáo tài chính","Quản lý"]', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:53:21.549Z', 'Kế toán / Tài chính', '1.  Mức lương: Từ 15-25 triệu/tháng, thỏa thuận theo năng lực và kinh nghiệm.
+                            Đàm phán, Kiến Thức Về Thuế, Lập Báo Cáo Quản Lý', 'Hà Nội', 15000000, 25000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:53:21.549Z', '{"Kế toán trưởng","Thuế","Báo cáo tài chính","Quản lý"}', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:53:21.549Z', 'Kế toán / Tài chính', '1.  Mức lương: Từ 15-25 triệu/tháng, thỏa thuận theo năng lực và kinh nghiệm.
 2.  Được tham gia đầy đủ các chế độ BHXH, BHYT, BHTN theo quy định của Nhà nước.
 3.  Xét tăng lương định kỳ hằng năm.
 4.  Làm việc trong môi trường chuyên nghiệp, cơ hội thăng tiến rõ ràng.', 'Đại Học trở lên', '3 năm', 'Trưởng/Phó phòng', 1, 'Làm việc tại văn phòng / Onsite'),
@@ -1801,7 +1801,7 @@ Không gian văn phòng làm việc hiện đại, mở rộng, sắp xếp khoa
 
                             Kỹ năng nên có
 
-                            Làm việc nhóm, Giải quyết vấn đề, Am Hiểu Luật Pháp Về An Toàn Lao Động', 'Thái Nguyên và 3 nơi khác', 18000000, 30000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:54:01.182Z', '["HSE","An toàn lao động","ISO","Xây dựng"]', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:54:01.182Z', 'Xây dựng / Kiến trúc', '- Mức lương: 18-30 triệu/ Thỏa thuận theo năng lực, mức độ phù hợp với vị trí
+                            Làm việc nhóm, Giải quyết vấn đề, Am Hiểu Luật Pháp Về An Toàn Lao Động', 'Thái Nguyên và 3 nơi khác', 18000000, 30000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:54:01.182Z', '{"HSE","An toàn lao động","ISO","Xây dựng"}', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:54:01.182Z', 'Xây dựng / Kiến trúc', '- Mức lương: 18-30 triệu/ Thỏa thuận theo năng lực, mức độ phù hợp với vị trí
 - Trả lương hàng tháng.
 - Môi trường làm việc hiện đại, chuyên nghiệp, có cơ hội thăng tiến và ổn định lâu dài.
 - Thưởng các ngày lễ lớn trong năm; các chế độ phúc lợi khác: ốm đau, thai sản, hiếu hỉ, sinh nhật…
@@ -1858,7 +1858,7 @@ Sức khỏe tốt, chịu được áp lực cao, thường xuyên đi công t�
 
                             Kiến thức ngành
 
-                            Bán lẻ - Hàng tiêu dùng - FMCG', 'Hồ Chí Minh, Hà Nội', 15000000, NULL, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:55:04.599Z', '["Sales","Nội thất","B2B","CSKH"]', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:55:04.599Z', 'Kinh doanh / Bán hàng', 'Thu nhập
+                            Bán lẻ - Hàng tiêu dùng - FMCG', 'Hồ Chí Minh, Hà Nội', 15000000, NULL, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:55:04.599Z', '{"Sales","Nội thất","B2B","CSKH"}', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:55:04.599Z', 'Kinh doanh / Bán hàng', 'Thu nhập
 Lương cố định + hoa hồng theo doanh thu bán hàng
 Chế độ thu nhập tương xứng với vị trí công việc, năng lực và kết quả thực hiện công việc
 Chế độ lương tháng 13 + thưởng theo kết quả kinh doanh
@@ -1887,7 +1887,7 @@ Kỹ năng phân tích số liệu, đàm phán và quản lý công việc tố
 
                             Kỹ năng cần có
 
-                            Kiểm Soát Chi Phí, Lập và quản lý ngân sách', 'Hưng Yên', 30000000, 45000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:56:17.977Z', '["Kiểm soát chi phí","Dự toán","Excel","Xây dựng"]', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:56:17.977Z', 'Xây dựng / Kiến trúc', 'Thu nhập cạnh tranh, tương xứng với năng lực và kinh nghiệm.
+                            Kiểm Soát Chi Phí, Lập và quản lý ngân sách', 'Hưng Yên', 30000000, 45000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:56:17.977Z', '{"Kiểm soát chi phí","Dự toán","Excel","Xây dựng"}', '2026-12-05T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:56:17.977Z', 'Xây dựng / Kiến trúc', 'Thu nhập cạnh tranh, tương xứng với năng lực và kinh nghiệm.
 Thưởng tháng 13, thưởng hiệu quả công việc và các chế độ thưởng khác theo quy định.
 Tham gia đầy đủ BHXH, BHYT, BHTN theo quy định của Nhà nước.
 Hưởng chương trình Bảo hiểm sức khỏe dành cho CBNV.
@@ -1935,7 +1935,7 @@ Môi trường làm việc chuyên nghiệp, năng động và cơ hội phát t
 
                             Kỹ năng nên có
 
-                            kế toán quản trị, Tiếng Anh Chuyên Ngành Kế Toán, Hiểu Biết Luật Doanh Nghiệp Và Luật Thuế', 'Hồ Chí Minh', 30000000, 40000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:57:09.772Z', '["Kế toán tổng hợp","Thuế","Báo cáo tài chính","Excel"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:57:09.772Z', 'Kế toán / Tài chính', '- Bảo hiểm xã hội, bảo hiểm sức khỏe Bảo Việt
+                            kế toán quản trị, Tiếng Anh Chuyên Ngành Kế Toán, Hiểu Biết Luật Doanh Nghiệp Và Luật Thuế', 'Hồ Chí Minh', 30000000, 40000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:57:09.772Z', '{"Kế toán tổng hợp","Thuế","Báo cáo tài chính","Excel"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:57:09.772Z', 'Kế toán / Tài chính', '- Bảo hiểm xã hội, bảo hiểm sức khỏe Bảo Việt
 - Lương tháng 13
 - Teambuilding du lịch hàng năm
 - Thưởng Lê, Tết, Sinh nhật, quà Kết hôn, nhân viên Xuất sắc, con em có thành tích học tập xuất sắc, chế độ nằm viện, thai sản, 20.10, 08.03,...
@@ -1982,7 +1982,7 @@ Management & Execution: Revenue forecast accuracy, reporting quality, and execut
 
                             Kỹ năng nên có
 
-                            Boutique Hotels, Serviced Apartments, Hotel chains, Multi-property operations', 'Hồ Chí Minh', 50000000, 90000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:58:02.714Z', '["Hotel Sales","Revenue Management","OTA","Tiếng Anh"]', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:58:02.714Z', 'Du lịch / Nhà hàng / Khách sạn', 'Salary & Benefits
+                            Boutique Hotels, Serviced Apartments, Hotel chains, Multi-property operations', 'Hồ Chí Minh', 50000000, 90000000, 'FULL_TIME', 'ACTIVE', '2026-11-07T06:58:02.714Z', '{"Hotel Sales","Revenue Management","OTA","Tiếng Anh"}', '2026-12-06T16:59:59.000Z', FALSE, 'VND', '2026-11-07T06:58:02.714Z', 'Du lịch / Nhà hàng / Khách sạn', 'Salary & Benefits
 Basic Salary: 50M VND + KPI 40M VND
 Benefits:
 Competitive salary package and attractive employee benefits.
@@ -1994,11 +1994,11 @@ ON CONFLICT DO NOTHING;
 
 -- Table: public.seeker_profiles (5 rows)
 INSERT INTO public.seeker_profiles ("id", "user_id", "full_name", "phone", "title", "bio", "resume_url", "skills", "created_at", "updated_at") VALUES
-('40567873-2d5a-4bab-9dfe-f198aad40262', '5cec9d1a-51bc-45fd-8cf8-ae69481710a2', 'Nguyen Van Test Senior', '0987654321', 'Senior Java Developer', '5 years of experience in Spring Boot & React', 'https://iruomuoqayiqtwygswzx.supabase.co/storage/v1/object/public/resumes/cv.pdf', '["Java","Spring Boot","PostgreSQL","Docker"]', '2026-11-02T09:51:46.195Z', '2026-11-02T09:51:46.195Z'),
-('26f82152-3779-4641-8a0f-da27037fd5c6', '2b1e4e71-6975-4b4e-98ea-a61d9fd1e1c2', 'Phước Nguyễn', '0328354320', 'Backend Developer', '', 'https://iruomuoqayiqtwygswzx.supabase.co/storage/v1/object/public/findwork-uploads/resumes/cf40f477-b118-48bb-b1ea-7ec96a346097.pdf', '["Java Spring Boot"]', '2026-11-04T09:07:07.140Z', '2026-11-04T09:07:07.140Z'),
-('4d78316d-eb2b-48ce-8b0b-b0e57f5b034f', '7f818179-768b-419c-8cd4-3e8fffca014d', 'Nguyen Van A', '0912345678', 'Senior Java Developer', '5 năm kinh nghiệm làm việc với Spring Boot và PostgreSQL.', 'https://iruomuoqayiqtwygswzx.supabase.co/storage/v1/object/public/findwork-uploads/resumes/032c7db3-f786-430a-a3b1-16196bfe39a1.pdf', '["Java","Spring Boot","PostgreSQL","Docker"]', '2026-11-02T12:39:21.248Z', '2026-11-06T03:34:12.317Z'),
-('15b978b7-030c-4320-b2d9-64461276e590', 'a60f5da1-2b45-4fb5-88c6-dd9c5d3923c8', 'Test Ung Vien', '0901234567', NULL, NULL, NULL, '[]', '2026-11-06T04:00:14.768Z', '2026-11-06T04:00:14.768Z'),
-('189cb67b-38f4-413d-81e8-f2c3741ff2be', '5af882d5-8b64-47bf-a942-18822da9e823', 'Kiem Tra CreatedAt', '0901112222', NULL, NULL, 'https://iruomuoqayiqtwygswzx.supabase.co/storage/v1/object/public/findwork-uploads/resumes/e905e5fd-a45d-4795-997e-dd194ed60b4e.pdf', '[]', '2026-11-07T03:15:57.119Z', '2026-11-07T15:43:27.845Z')
+('40567873-2d5a-4bab-9dfe-f198aad40262', '5cec9d1a-51bc-45fd-8cf8-ae69481710a2', 'Nguyen Van Test Senior', '0987654321', 'Senior Java Developer', '5 years of experience in Spring Boot & React', 'https://iruomuoqayiqtwygswzx.supabase.co/storage/v1/object/public/resumes/cv.pdf', '{"Java","Spring Boot","PostgreSQL","Docker"}', '2026-11-02T09:51:46.195Z', '2026-11-02T09:51:46.195Z'),
+('26f82152-3779-4641-8a0f-da27037fd5c6', '2b1e4e71-6975-4b4e-98ea-a61d9fd1e1c2', 'Phước Nguyễn', '0328354320', 'Backend Developer', '', 'https://iruomuoqayiqtwygswzx.supabase.co/storage/v1/object/public/findwork-uploads/resumes/cf40f477-b118-48bb-b1ea-7ec96a346097.pdf', '{"Java Spring Boot"}', '2026-11-04T09:07:07.140Z', '2026-11-04T09:07:07.140Z'),
+('4d78316d-eb2b-48ce-8b0b-b0e57f5b034f', '7f818179-768b-419c-8cd4-3e8fffca014d', 'Nguyen Van A', '0912345678', 'Senior Java Developer', '5 năm kinh nghiệm làm việc với Spring Boot và PostgreSQL.', 'https://iruomuoqayiqtwygswzx.supabase.co/storage/v1/object/public/findwork-uploads/resumes/032c7db3-f786-430a-a3b1-16196bfe39a1.pdf', '{"Java","Spring Boot","PostgreSQL","Docker"}', '2026-11-02T12:39:21.248Z', '2026-11-06T03:34:12.317Z'),
+('15b978b7-030c-4320-b2d9-64461276e590', 'a60f5da1-2b45-4fb5-88c6-dd9c5d3923c8', 'Test Ung Vien', '0901234567', NULL, NULL, NULL, '{}', '2026-11-06T04:00:14.768Z', '2026-11-06T04:00:14.768Z'),
+('189cb67b-38f4-413d-81e8-f2c3741ff2be', '5af882d5-8b64-47bf-a942-18822da9e823', 'Kiem Tra CreatedAt', '0901112222', NULL, NULL, 'https://iruomuoqayiqtwygswzx.supabase.co/storage/v1/object/public/findwork-uploads/resumes/e905e5fd-a45d-4795-997e-dd194ed60b4e.pdf', '{}', '2026-11-07T03:15:57.119Z', '2026-11-07T15:43:27.845Z')
 ON CONFLICT DO NOTHING;
 
 -- Table: public.users (39 rows)
