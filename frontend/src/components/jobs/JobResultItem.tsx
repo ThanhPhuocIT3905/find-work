@@ -87,6 +87,11 @@ export function JobResultItem({ job }: { job: Job }) {
                   {tJobs("newBadge")}
                 </span>
               )}
+              {job.canApplyInternally === false && (
+                <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+                  {tJobs("aggregatedBadge")}
+                </span>
+              )}
             </div>
 
             {job.company?.id ? (

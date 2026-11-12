@@ -63,6 +63,15 @@ public class ApplicationServiceImpl implements ApplicationService {
             throw new IllegalArgumentException("Tin tuyển dụng này hiện không còn nhận hồ sơ ứng tuyển");
         }
 
+        // Công ty do Admin nhập tin nhưng chưa có tài khoản HR sẽ không có ai
+        // nhận hồ sơ trong hệ thống. Chuyển ứng viên sang trang gốc thay vì
+        // lưu một đơn ứng tuyển không có người xử lý.
+        if (job.getCompany() == null || job.getCompany().getUser() == null) {
+            throw new IllegalArgumentException(
+                    "Tin tuyển dụng này được tổng hợp từ nguồn bên ngoài. "
+                            + "Vui lòng ứng tuyển trên trang gốc của tin tuyển dụng.");
+        }
+
         if (job.getDeadline() != null && job.getDeadline().isBefore(Instant.now())) {
             throw new IllegalArgumentException("Tin tuyển dụng đã hết hạn nộp hồ sơ");
         }

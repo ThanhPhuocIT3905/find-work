@@ -3,6 +3,7 @@ package com.jobportal.backend.controller;
 import com.jobportal.backend.dto.ai.WebScrapeDtos;
 import com.jobportal.backend.dto.request.CompanyOwnershipRequests.AssignOwnerRequest;
 import com.jobportal.backend.dto.request.CompanyRequest;
+import com.jobportal.backend.dto.request.UpdateJobSourceUrlRequest;
 import com.jobportal.backend.dto.request.UpdateUserStatusRequest;
 import com.jobportal.backend.dto.response.*;
 import com.jobportal.backend.entity.JobStatus;
@@ -150,5 +151,14 @@ public class AdminController {
             @RequestParam JobStatus status
     ) {
         return ResponseEntity.ok(adminService.updateJobStatus(id, status));
+    }
+
+    // 7. Bổ sung / sửa / xóa link tin gốc dùng cho nút "Ứng tuyển tại trang gốc"
+    @PatchMapping("/jobs/{id}/source-url")
+    public ResponseEntity<JobResponse> updateJobSourceUrl(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateJobSourceUrlRequest request
+    ) {
+        return ResponseEntity.ok(adminService.updateJobSourceUrl(id, request.sourceUrl()));
     }
 }

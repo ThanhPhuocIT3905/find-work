@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.net.URI;
 import java.util.UUID;
 
 @Service
@@ -132,6 +133,41 @@ public class AdminServiceImpl implements AdminService {
             );
         }
         return JobResponse.fromEntity(saved, applicationRepository.countByJobId(saved.getId()));
+    }
+
+    @Override
+    @Transactional
+    public JobResponse updateJobSourceUrl(UUID jobId, String sourceUrl) {
+        Job job = jobRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tin tuyển dụng"));
+
+        job.setSourceUrl(normalizeSourceUrl(sourceUrl));
+        Job saved = jobRepository.save(job);
+        return JobResponse.fromEntity(saved, applicationRepository.countByJobId(saved.getId()));
+    }
+
+    /** Link tin gốc phải là URL http(s) tuyệt đối; chuỗi rỗng dùng để xóa link. */
+    private String normalizeSourceUrl(String sourceUrl) {
+        if (!StringUtils.hasText(sourceUrl)) {
+            return null;
+        }
+        String trimmed = sourceUrl.trim();
+        if (trimmed.length() > 1000) {
+            throw new IllegalArgumentException("Link tin gốc tối đa 1000 ký tự.");
+        }
+        URI uri;
+        try {
+            uri = URI.create(trimmed);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Link tin gốc không hợp lệ.");
+        }
+        String scheme = uri.getScheme();
+        if (!("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+                || !StringUtils.hasText(uri.getHost())) {
+            throw new IllegalArgumentException(
+                    "Link tin gốc phải là URL http/https đầy đủ, ví dụ: https://career.company.vn/job/123");
+        }
+        return trimmed;
     }
 
     private UserResponse mapUser(User user) {

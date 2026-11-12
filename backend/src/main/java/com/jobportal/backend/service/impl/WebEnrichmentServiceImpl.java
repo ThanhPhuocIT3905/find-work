@@ -355,6 +355,7 @@ public class WebEnrichmentServiceImpl implements WebEnrichmentService {
                 .currency("VND")
                 .jobType(resolveJobType(request.workMode()))
                 .status(JobStatus.ACTIVE)
+                .sourceUrl(trimToNull(normalizeHttpUrl(request.sourceUrl())))
                 .skills(skills.isEmpty() ? null : skills)
                 .build();
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -88,16 +88,19 @@ export function JobsView() {
   const [keywordInput, setKeywordInput] = useState(urlKeyword);
   const [keyword, setKeyword] = useState(urlKeyword);
   const [previewJob, setPreviewJob] = useState<Job | null>(null);
+  const [sourceUrlInput, setSourceUrlInput] = useState("");
 
-  // Đồng bộ khi điều hướng từ Dashboard sang /admin/jobs?status=DRAFT
-  useEffect(() => {
+  // Đồng bộ khi điều hướng từ Dashboard sang /admin/jobs?status=DRAFT.
+  // Cập nhật ngay trong render theo cách React khuyến nghị cho derived state.
+  const urlKey = `${urlStatus}|${urlKeyword}`;
+  const [syncedUrlKey, setSyncedUrlKey] = useState(urlKey);
+  if (syncedUrlKey !== urlKey) {
+    setSyncedUrlKey(urlKey);
     setStatus(urlStatus);
-    if (urlKeyword) {
-      setKeyword(urlKeyword);
-      setKeywordInput(urlKeyword);
-    }
+    setKeyword(urlKeyword);
+    setKeywordInput(urlKeyword);
     setPage(0);
-  }, [urlStatus, urlKeyword]);
+  }
 
   const jobsQuery = useQuery<PageResponse<Job>>({
     queryKey: ["admin-jobs", keyword, status, jobType, page],
@@ -151,6 +154,42 @@ export function JobsView() {
       );
     },
   });
+
+  const updateSourceUrlMutation = useMutation({
+    mutationFn: async ({
+      jobId,
+      sourceUrl,
+    }: {
+      jobId: string;
+      sourceUrl: string | null;
+    }) => {
+      const res = await api.patch<Job>(`/admin/jobs/${jobId}/source-url`, {
+        sourceUrl,
+      });
+      return res.data;
+    },
+    onSuccess: (updated) => {
+      toast.success(
+        updated.sourceUrl
+          ? "Đã lưu link tin gốc. Nút ứng tuyển sẽ mở đúng tin gốc."
+          : "Đã xóa link tin gốc.",
+      );
+      setPreviewJob(updated);
+      setSourceUrlInput(updated.sourceUrl ?? "");
+      queryClient.invalidateQueries({ queryKey: ["admin-jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-moderation-jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["public-jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["job-detail", updated.id] });
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Không thể lưu link tin gốc."));
+    },
+  });
+
+  const openJobPreview = (job: Job) => {
+    setPreviewJob(job);
+    setSourceUrlInput(job.sourceUrl ?? "");
+  };
 
   const jobs = jobsQuery.data?.content ?? [];
   const totalElements = jobsQuery.data?.totalElements ?? 0;
@@ -324,6 +363,12 @@ export function JobsView() {
                         <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted transition group-hover:text-brand" />
                       </Link>
                       <JobStatusBadge status={job.status} />
+                      {job.canApplyInternally === false && !job.sourceUrl && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+                          <Link2 className="h-3 w-3" />
+                          Thiếu link ứng tuyển
+                        </span>
+                      )}
                       {job.category && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-ink-soft">
                           <FolderKanban className="h-3 w-3 text-muted" />
@@ -414,9 +459,23 @@ export function JobsView() {
                 {/* Right: Actions + Status Select */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 lg:shrink-0 lg:justify-end lg:border-0 lg:pt-0">
                   <div className="flex items-center gap-2">
+                    {job.canApplyInternally === false && (
+                      <button
+                        type="button"
+                        onClick={() => openJobPreview(job)}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                          job.sourceUrl
+                            ? "border-line bg-white text-ink-soft hover:bg-canvas hover:text-ink"
+                            : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                        }`}
+                      >
+                        <Link2 className="h-3.5 w-3.5" />
+                        {job.sourceUrl ? "Sửa link" : "Bổ sung link"}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => setPreviewJob(job)}
+                      onClick={() => openJobPreview(job)}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:bg-canvas hover:text-ink"
                     >
                       <Eye className="h-3.5 w-3.5" />
@@ -556,6 +615,84 @@ export function JobsView() {
       >
         {previewJob && (
           <div className="max-h-[68vh] space-y-4 overflow-y-auto pr-1 text-sm">
+            {/* Link tin gốc: admin bổ sung cho các tin nhập từ URL cũ */}
+            {previewJob.canApplyInternally === false && (
+            <div
+              className={`rounded-xl border p-3.5 ${
+                previewJob.canApplyInternally === false && !previewJob.sourceUrl
+                  ? "border-amber-200 bg-amber-50/70"
+                  : "border-line bg-canvas"
+              }`}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-soft">
+                    <Link2 className="h-3.5 w-3.5" />
+                    Link tin gốc
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                    Dùng cho nút “Ứng tuyển tại trang gốc”. Phải là URL của
+                    chính tin tuyển dụng, không phải trang chủ công ty.
+                  </p>
+                </div>
+                {previewJob.sourceUrl ? (
+                  <a
+                    href={previewJob.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
+                  >
+                    Mở tin gốc <ExternalLink className="h-3 w-3" />
+                  </a>
+                ) : (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                    Chưa có link
+                  </span>
+                )}
+              </div>
+
+              <p className="mt-2 rounded-lg bg-white/70 px-2.5 py-1.5 text-[11px] text-amber-800">
+                {previewJob.sourceUrl
+                  ? "Công ty chưa có tài khoản HR. Ứng viên sẽ được chuyển tới link này để nộp hồ sơ."
+                  : "Công ty chưa có tài khoản HR và tin chưa có link gốc, nên ứng viên chưa thể ứng tuyển."}
+              </p>
+
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <input
+                  type="url"
+                  value={sourceUrlInput}
+                  onChange={(event) => setSourceUrlInput(event.target.value)}
+                  placeholder="https://career.company.vn/job/123"
+                  maxLength={1000}
+                  aria-label="Link tin gốc"
+                  className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3 py-2 text-xs text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/10"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSourceUrlMutation.mutate({
+                      jobId: previewJob.id,
+                      sourceUrl: sourceUrlInput.trim() || null,
+                    })
+                  }
+                  disabled={updateSourceUrlMutation.isPending}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong disabled:opacity-60"
+                >
+                  {updateSourceUrlMutation.isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Link2 className="h-3.5 w-3.5" />
+                  )}
+                  Lưu link
+                </button>
+              </div>
+              <p className="mt-1.5 text-[11px] text-muted">
+                Để trống rồi bấm “Lưu link” nếu muốn xóa link hiện tại. Link
+                phải bắt đầu bằng http:// hoặc https://.
+              </p>
+            </div>
+            )}
+
             {/* Summary grid */}
             <div className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-canvas p-3.5 text-xs sm:grid-cols-3">
               <div>

@@ -50,11 +50,25 @@ import {
   Sparkles,
   Wand2,
   ArrowRight,
+  Info,
 } from "lucide-react";
 import Link from "next/link";
 import { useSavedJobs } from "@/lib/saved-jobs";
 import { coverLetterApi } from "@/lib/cover-letters";
 import { companyPath, idFromParam } from "@/lib/urls";
+
+/** Chỉ cho phép chuyển hướng tới URL http(s) lấy từ nguồn nhập tin. */
+function safeExternalUrl(value?: string | null) {
+  if (!value) return null;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === "http:" || parsed.protocol === "https:"
+      ? parsed.toString()
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 function JobDetailContent() {
   const t = useTranslations("jobDetail");
@@ -372,6 +386,8 @@ function JobDetailContent() {
   const similarJobs = (similarQuery.data?.content ?? []).filter(
     (item) => item.id !== job.id,
   );
+  const isExternal = job.canApplyInternally === false;
+  const sourceApplyUrl = isExternal ? safeExternalUrl(job.sourceUrl) : null;
 
   return (
     <div className="cl-container space-y-6 pb-28 pt-6 lg:pb-8">
@@ -407,6 +423,20 @@ function JobDetailContent() {
                   ? t("expiredReason")
                   : t("pausedReason")}{" "}
               {t("closedDesc")}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {isExternal && open && (
+        <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky px-4 py-3 text-xs text-brand-strong">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>
+            <p className="font-semibold">{t("externalBadge")}</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed">
+              {sourceApplyUrl
+                ? t("externalApplyHint")
+                : t("externalApplyMissing")}
             </p>
           </div>
         </div>
@@ -501,8 +531,29 @@ function JobDetailContent() {
           </div>
         </div>
 
-        <div className="hidden shrink-0 md:block md:w-44">
-          {applied ? (
+        <div className="hidden shrink-0 md:block md:w-52">
+          {isExternal && open ? (
+            sourceApplyUrl ? (
+              <a
+                href={sourceApplyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 py-3.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong"
+              >
+                <ExternalLink className="h-4 w-4 shrink-0" />
+                {t("externalApplyBtn")}
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-200 px-3 py-3.5 text-sm font-semibold text-slate-500"
+              >
+                <ExternalLink className="h-4 w-4 shrink-0" />
+                {t("externalApplyUnavailableBtn")}
+              </button>
+            )
+          ) : applied ? (
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
                 <CheckCircle2 className="h-4 w-4" />
@@ -755,7 +806,24 @@ function JobDetailContent() {
             <Share2 className="h-4 w-4" />
             {t("shareBtn")}
           </button>
-          {applied ? (
+          {isExternal && open ? (
+            sourceApplyUrl ? (
+              <a
+                href={sourceApplyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-3 text-sm font-semibold text-white transition hover:bg-brand-strong"
+              >
+                <ExternalLink className="h-4 w-4 shrink-0" />
+                {t("externalApplyShort")}
+              </a>
+            ) : (
+              <div className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-200 px-3 text-xs font-semibold text-slate-500">
+                <ExternalLink className="h-4 w-4 shrink-0" />
+                {t("externalApplyUnavailableBtn")}
+              </div>
+            )
+          ) : applied ? (
             <Link
               href="/candidate/applications"
               className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-700"

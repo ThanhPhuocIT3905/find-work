@@ -22,4 +22,6 @@ public interface AdminService {
     Page<JobResponse> getAllJobs(String keyword, JobStatus status, JobType jobType, Pageable pageable);
 
     JobResponse updateJobStatus(UUID jobId, JobStatus status);
+
+    JobResponse updateJobSourceUrl(UUID jobId, String sourceUrl);
 }
