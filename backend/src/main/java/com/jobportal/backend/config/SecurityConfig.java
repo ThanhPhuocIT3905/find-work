@@ -63,7 +63,7 @@ public class SecurityConfig {
                         // Cho phép preflight CORS
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // Public routes
-                        .requestMatchers("/api/auth/register", "/api/auth/login", "/error").permitAll()
+                        .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/google", "/error").permitAll()
                         .requestMatchers("/api/public/**").permitAll()
                         // Health check cho Docker / Nginx / CI-CD / monitoring
                         .requestMatchers("/api/health", "/api/health/**").permitAll()

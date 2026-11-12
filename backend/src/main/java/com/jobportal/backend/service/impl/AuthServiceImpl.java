@@ -1,5 +1,13 @@
 package com.jobportal.backend.service.impl;
 
+import com.jobportal.backend.dto.request.GoogleAuthRequest;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestTemplate;
+import java.util.Map;
+import java.util.UUID;
 import com.jobportal.backend.dto.request.ChangePasswordRequest;
 import com.jobportal.backend.dto.request.LoginRequest;
 import com.jobportal.backend.dto.request.RegisterRequest;
@@ -75,8 +83,7 @@ public class AuthServiceImpl implements AuthService {
         String normalizedEmail = request.getEmail().toLowerCase().trim();
 
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
-        );
+                new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword()));
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
         String token = jwtUtils.generateToken(authentication);
@@ -150,6 +157,76 @@ public class AuthServiceImpl implements AuthService {
                 .role(user.getRole())
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public AuthResponse loginWithGoogle(GoogleAuthRequest request) {
+        // 1. Xác thực token với máy chủ Google và lấy thông tin người dùng
+        String googleUserInfoUrl = "https://www.googleapis.com/oauth2/v3/userinfo";
+        RestTemplate restTemplate = new RestTemplate();
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(request.getToken());
+        HttpEntity<Void> entity = new HttpEntity<>(headers);
+
+        Map<String, Object> googleUser;
+        try {
+            ResponseEntity<Map> response = restTemplate.exchange(
+                    googleUserInfoUrl,
+                    HttpMethod.GET,
+                    entity,
+                    Map.class);
+            googleUser = response.getBody();
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Token Google không hợp lệ hoặc đã hết hạn");
+        }
+
+        if (googleUser == null || !googleUser.containsKey("email")) {
+            throw new IllegalArgumentException("Không thể lấy thông tin email từ Google");
+        }
+
+        String email = ((String) googleUser.get("email")).toLowerCase().trim();
+        String name = (String) googleUser.get("name");
+        String picture = (String) googleUser.get("picture");
+
+        // 2. Tìm kiếm người dùng trong cơ sở dữ liệu
+        User user = userRepository.findByEmail(email).orElse(null);
+
+        if (user == null) {
+            // Người dùng mới -> Tự động đăng ký
+            Role assignedRole = request.getRole() == null || request.getRole() == Role.ROLE_ADMIN
+                    ? Role.ROLE_CANDIDATE
+                    : request.getRole();
+
+            user = User.builder()
+                    .email(email)
+                    .password(passwordEncoder.encode(UUID.randomUUID().toString()))
+                    .fullName(name != null && !name.isBlank() ? name.trim() : "Người dùng Google")
+                    .avatarUrl(picture)
+                    .role(assignedRole)
+                    .status(UserStatus.ACTIVE)
+                    .build();
+
+            user = userRepository.saveAndFlush(user);
+        } else {
+            // Đã có tài khoản -> Cập nhật avatar nếu trước đó chưa có
+            if (user.getAvatarUrl() == null && picture != null) {
+                user.setAvatarUrl(picture);
+                user = userRepository.save(user);
+            }
+        }
+
+        if (user.getStatus() == UserStatus.INACTIVE || user.getStatus() == UserStatus.BANNED) {
+            throw new IllegalArgumentException("Tài khoản này đã bị khóa hoặc ngừng hoạt động");
+        }
+
+        // 3. Tạo JWT token của FindWork
+        String appToken = jwtUtils.generateTokenFromUsername(user.getEmail());
+
+        return AuthResponse.builder()
+                .accessToken(appToken)
+                .user(mapToUserResponse(user))
                 .build();
     }
 }

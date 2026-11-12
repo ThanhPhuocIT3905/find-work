@@ -1,6 +1,7 @@
 package com.jobportal.backend.service;
 
 import com.jobportal.backend.dto.request.ChangePasswordRequest;
+import com.jobportal.backend.dto.request.GoogleAuthRequest;
 import com.jobportal.backend.dto.request.LoginRequest;
 import com.jobportal.backend.dto.request.RegisterRequest;
 import com.jobportal.backend.dto.request.UpdateProfileRequest;
@@ -13,6 +14,8 @@ public interface AuthService {
     AuthResponse register(RegisterRequest request);
 
     AuthResponse login(LoginRequest request);
+
+    AuthResponse loginWithGoogle(GoogleAuthRequest request);
 
     UserResponse getCurrentUser(Principal principal);
 
