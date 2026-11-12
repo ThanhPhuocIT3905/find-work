@@ -630,10 +630,6 @@ export function JobsView() {
                     <Link2 className="h-3.5 w-3.5" />
                     Link tin gốc
                   </p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                    Dùng cho nút “Ứng tuyển tại trang gốc”. Phải là URL của
-                    chính tin tuyển dụng, không phải trang chủ công ty.
-                  </p>
                 </div>
                 {previewJob.sourceUrl ? (
                   <a
