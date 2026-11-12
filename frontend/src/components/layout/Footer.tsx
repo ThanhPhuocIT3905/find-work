@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Globe,
   Share2,
@@ -13,79 +14,80 @@ import {
   Smartphone,
 } from "lucide-react";
 
-const GROUPS = [
-  {
-    title: "Về FindWork",
-    links: [
-      { label: "Về chúng tôi", href: "/about" },
-      { label: "Quy chế hoạt động", href: "/terms" },
-      { label: "Quy định bảo mật", href: "/privacy" },
-      { label: "Thoả thuận sử dụng", href: "/terms" },
-      { label: "Liên hệ", href: "/contact" },
-      { label: "Câu hỏi thường gặp", href: "/faq" },
-    ],
-  },
-  {
-    title: "Dành cho ứng viên",
-    links: [
-      { label: "Việc làm", href: "/jobs" },
-      { label: "Tìm việc làm nhanh", href: "/jobs" },
-      { label: "Công ty", href: "/companies" },
-      { label: "Cẩm nang việc làm", href: "/career-guide" },
-      { label: "Tạo CV", href: "/cv" },
-      { label: "Việc làm đã lưu", href: "/saved-jobs" },
-    ],
-  },
-  {
-    title: "Công cụ cho người lao động",
-    links: [
-      { label: "Tạo CV AI", href: "/cv" },
-      { label: "Kiểm tra CV chuẩn ATS", href: "/tools/ats-check" },
-      { label: "So khớp CV với việc làm", href: "/tools/cv-matching" },
-      { label: "AI viết thư xin việc", href: "/tools/cover-letter" },
-      { label: "Tính lương Gross - Net", href: "/tools/salary-calculator" },
-      { label: "Tất cả công cụ", href: "/tools" },
-    ],
-  },
-  {
-    title: "Nhà tuyển dụng",
-    links: [
-      { label: "Đăng tin tuyển dụng", href: "/recruiter/jobs/create" },
-      { label: "Quản lý tin đăng", href: "/recruiter/jobs" },
-      { label: "Hồ sơ doanh nghiệp", href: "/recruiter/company" },
-      { label: "Đăng ký tài khoản HR", href: "/register?role=recruiter" },
-      { label: "Danh sách công ty", href: "/companies" },
-    ],
-  },
-];
-
 const REGIONS = [
-  "Hà Nội",
-  "Hồ Chí Minh",
-  "Đà Nẵng",
-  "Hải Phòng",
-  "Cần Thơ",
-  "Bình Dương",
-  "Đồng Nai",
-  "Khánh Hòa",
+  { key: "hanoi", value: "Hà Nội" },
+  { key: "hcm", value: "Hồ Chí Minh" },
+  { key: "danang", value: "Đà Nẵng" },
+  { key: "haiphong", value: "Hải Phòng" },
+  { key: "cantho", value: "Cần Thơ" },
+  { key: "binhduong", value: "Bình Dương" },
+  { key: "dongnai", value: "Đồng Nai" },
+  { key: "khanhhoa", value: "Khánh Hòa" },
 ];
 
 const INDUSTRIES = [
-  "IT - Phần mềm",
-  "Kinh doanh / Bán hàng",
-  "Marketing / Truyền thông",
-  "Kế toán / Tài chính",
-  "Hành chính / Nhân sự",
-  "Chăm sóc khách hàng",
-  "Giáo dục / Đào tạo",
-  "Logistics / Vận tải",
+  { key: "it", value: "IT - Phần mềm" },
+  { key: "sales", value: "Kinh doanh / Bán hàng" },
+  { key: "marketing", value: "Marketing / Truyền thông" },
+  { key: "finance", value: "Kế toán / Tài chính" },
+  { key: "hr", value: "Hành chính / Nhân sự" },
+  { key: "cs", value: "Chăm sóc khách hàng" },
+  { key: "education", value: "Giáo dục / Đào tạo" },
+  { key: "logistics", value: "Logistics / Vận tải" },
 ];
 
 export function Footer() {
   const pathname = usePathname();
+  const t = useTranslations("footer");
 
   // Employer Portal và Admin Portal có layout riêng, không hiển thị footer công khai.
   if (pathname.startsWith("/recruiter") || pathname.startsWith("/admin")) return null;
+
+  const groups = [
+    {
+      title: t("aboutGroup"),
+      links: [
+        { label: t("aboutUs"), href: "/about" },
+        { label: t("operatingRegulations"), href: "/terms" },
+        { label: t("privacyPolicy"), href: "/privacy" },
+        { label: t("termsOfUse"), href: "/terms" },
+        { label: t("contact"), href: "/contact" },
+        { label: t("faq"), href: "/faq" },
+      ],
+    },
+    {
+      title: t("candidateGroup"),
+      links: [
+        { label: t("jobs"), href: "/jobs" },
+        { label: t("fastJobs"), href: "/jobs" },
+        { label: t("companies"), href: "/companies" },
+        { label: t("careerGuide"), href: "/career-guide" },
+        { label: t("createCv"), href: "/cv" },
+        { label: t("savedJobs"), href: "/saved-jobs" },
+      ],
+    },
+    {
+      title: t("toolsGroup"),
+      links: [
+        { label: t("aiCv"), href: "/cv" },
+        { label: t("atsCheck"), href: "/tools/ats-check" },
+        { label: t("cvMatching"), href: "/tools/cv-matching" },
+        { label: t("aiCoverLetter"), href: "/tools/cover-letter" },
+        { label: t("salaryCalc"), href: "/tools/salary-calculator" },
+        { label: t("allTools"), href: "/tools" },
+      ],
+    },
+    {
+      title: t("employerGroup"),
+      links: [
+        { label: t("postJob"), href: "/recruiter/jobs/create" },
+        { label: t("manageJobs"), href: "/recruiter/jobs" },
+        { label: t("companyProfile"), href: "/recruiter/company" },
+        { label: t("registerHr"), href: "/register?role=recruiter" },
+        { label: t("companyList"), href: "/companies" },
+      ],
+    },
+  ];
 
   return (
     <footer className="mt-16 border-t border-line bg-white">
@@ -102,9 +104,7 @@ export function Footer() {
               </span>
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-muted">
-              Nền tảng kết nối ứng viên tài năng với các cơ hội việc làm từ
-              doanh nghiệp hàng đầu Việt Nam. Minh bạch, nhanh chóng và miễn phí
-              cho ứng viên.
+              {t("description")}
             </p>
             <div className="space-y-2 pt-1 text-sm text-muted">
               <a
@@ -120,12 +120,12 @@ export function Footer() {
                 <Phone className="h-4 w-4 text-brand" /> (028) 1234 5678
               </a>
               <p className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-brand" /> Đà Nẵng, Việt Nam
+                <MapPin className="h-4 w-4 text-brand" /> {t("address")}
               </p>
             </div>
           </div>
 
-          {GROUPS.map((group) => (
+          {groups.map((group) => (
             <div key={group.title} className="space-y-3">
               <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 {group.title}
@@ -150,32 +150,32 @@ export function Footer() {
         <div className="mt-10 grid grid-cols-1 gap-6 border-t border-line pt-8 lg:grid-cols-2">
           <div>
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Việc làm theo khu vực
+              {t("jobsByRegion")}
             </h4>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
               {REGIONS.map((region) => (
                 <Link
-                  key={region}
-                  href={`/jobs?location=${encodeURIComponent(region)}`}
+                  key={region.key}
+                  href={`/jobs?location=${encodeURIComponent(region.value)}`}
                   className="text-sm text-muted transition hover:text-brand"
                 >
-                  Việc làm {region}
+                  {t("jobsIn", { region: t(`regions.${region.key}`) })}
                 </Link>
               ))}
             </div>
           </div>
           <div>
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Việc làm theo ngành nghề
+              {t("jobsByIndustry")}
             </h4>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
               {INDUSTRIES.map((industry) => (
                 <Link
-                  key={industry}
-                  href={`/jobs?category=${encodeURIComponent(industry)}`}
+                  key={industry.key}
+                  href={`/jobs?category=${encodeURIComponent(industry.value)}`}
                   className="text-sm text-muted transition hover:text-brand"
                 >
-                  {industry}
+                  {t(`industries.${industry.key}`)}
                 </Link>
               ))}
             </div>
@@ -186,7 +186,7 @@ export function Footer() {
         <div className="mt-10 flex flex-col gap-6 border-t border-line pt-8 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Tải ứng dụng FindWork
+              {t("downloadApp")}
             </h4>
             <div className="mt-3 flex flex-wrap gap-2">
               <span className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-xs font-semibold text-ink-soft">
@@ -200,21 +200,21 @@ export function Footer() {
 
           <div>
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Chứng nhận
+              {t("certifications")}
             </h4>
             <div className="mt-3 flex flex-wrap gap-2">
               <span className="rounded-2xl border border-line bg-canvas px-3 py-2 text-[11px] font-semibold text-ink-soft">
-                Đã đăng ký Bộ Công Thương
+                {t("moitRegistered")}
               </span>
               <span className="rounded-2xl border border-line bg-canvas px-3 py-2 text-[11px] font-semibold text-ink-soft">
-                Bảo mật SSL
+                {t("sslSecured")}
               </span>
             </div>
           </div>
 
           <div>
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Kết nối với FindWork
+              {t("connectWithUs")}
             </h4>
             <div className="mt-3 flex items-center gap-2">
               {[
@@ -264,13 +264,13 @@ export function Footer() {
           <p>© 2026 FindWork Platform. All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             <Link href="/terms" className="transition hover:text-brand">
-              Điều khoản sử dụng
+              {t("termsShort")}
             </Link>
             <Link href="/privacy" className="transition hover:text-brand">
-              Chính sách bảo mật
+              {t("privacyShort")}
             </Link>
             <Link href="/contact" className="transition hover:text-brand">
-              Hỗ trợ
+              {t("support")}
             </Link>
           </div>
         </div>

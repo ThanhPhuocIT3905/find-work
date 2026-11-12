@@ -11,6 +11,7 @@ export interface Company {
   name: string;
   logoUrl?: string;
   bannerUrl?: string;
+  coverUrl?: string;
   website?: string;
   description?: string;
   location?: string;

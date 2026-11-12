@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/axios";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -36,22 +37,27 @@ import {
  * Tên tệp gọn từ URL lưu trữ. Tệp do hệ thống đặt tên bằng UUID thì hiển thị
  * nhãn thân thiện thay vì chuỗi mã khó hiểu.
  */
-function fileNameFromUrl(url: string): string {
+function fileNameFromUrl(
+  url: string,
+  defaultLabel: string,
+  pdfLabel: string,
+): string {
   try {
     const name = new URL(url).pathname.split("/").pop();
-    if (!name) return "CV đính kèm hồ sơ";
+    if (!name) return defaultLabel;
     const decoded = decodeURIComponent(name);
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-z0-9]+$/i.test(
       decoded,
     )
-      ? "CV đính kèm hồ sơ (PDF)"
+      ? pdfLabel
       : decoded;
   } catch {
-    return "CV đính kèm hồ sơ";
+    return defaultLabel;
   }
 }
 
 function CvListContent() {
+  const t = useTranslations("cvPage");
   const queryClient = useQueryClient();
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
@@ -98,17 +104,17 @@ function CvListContent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["cvs"] });
-      toast.success("Đã xóa CV.");
+      toast.success(t("deleteSuccessToast"));
     },
     onError: (error) => {
-      toast.error(getApiErrorMessage(error, "Không thể xóa CV."));
+      toast.error(getApiErrorMessage(error, t("deleteErrorToast")));
     },
   });
 
   const handleDelete = (cv: CvSummary) => {
     if (
       !window.confirm(
-        `Bạn có chắc muốn xóa CV "${cv.name}"? Thao tác này không thể hoàn tác.`,
+        t("deleteConfirm", { name: cv.name }),
       )
     ) {
       return;
@@ -120,10 +126,10 @@ function CvListContent() {
     setExportingId(cv.id);
     try {
       await downloadCvPdf(cv.id, cv.name);
-      toast.success("Đã xuất PDF.");
+      toast.success(t("exportSuccessToast"));
     } catch (error) {
       toast.error(
-        getApiErrorMessage(error, "Không thể xuất PDF. Vui lòng thử lại."),
+        getApiErrorMessage(error, t("exportErrorToast")),
       );
     } finally {
       setExportingId(null);
@@ -199,14 +205,13 @@ function CvListContent() {
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-sky px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-strong">
             <FileText className="h-3.5 w-3.5" />
-            Hồ sơ của bạn
+            {t("badge")}
           </span>
           <h1 className="mt-3 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            CV của tôi
+            {t("title")}
           </h1>
           <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted">
-            Tạo và quản lý nhiều CV cho từng vị trí ứng tuyển. Xuất PDF hoặc
-            dùng trực tiếp khi nộp hồ sơ.
+            {t("subtitle")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -215,14 +220,14 @@ function CvListContent() {
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand"
           >
             <LayoutTemplate className="h-4 w-4" />
-            45 mẫu CV
+            {t("templatesBtn")}
           </Link>
           <Link
             href="/cv/create"
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong"
           >
             <Plus className="h-4 w-4" />
-            Tạo CV mới
+            {t("createBtn")}
           </Link>
         </div>
       </div>
@@ -236,9 +241,9 @@ function CvListContent() {
             <ShieldCheck className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-bold text-ink">Kiểm tra chuẩn ATS</p>
+            <p className="text-sm font-bold text-ink">{t("atsTitle")}</p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted">
-              Tải CV lên để phát hiện từ khóa thiếu và gợi ý cải thiện.
+              {t("atsDesc")}
             </p>
           </div>
         </Link>
@@ -250,9 +255,9 @@ function CvListContent() {
             <FileSearch className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-bold text-ink">So khớp với việc làm</p>
+            <p className="text-sm font-bold text-ink">{t("matchTitle")}</p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted">
-              Tải CV lên để xem mức độ phù hợp và kỹ năng còn thiếu.
+              {t("matchDesc")}
             </p>
           </div>
         </Link>
@@ -264,9 +269,9 @@ function CvListContent() {
             <Mail className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-bold text-ink">AI viết thư xin việc</p>
+            <p className="text-sm font-bold text-ink">{t("coverTitle")}</p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted">
-              Tạo cover letter dựa trên CV tải lên và tin tuyển dụng.
+              {t("coverDesc")}
             </p>
           </div>
         </Link>
@@ -276,8 +281,7 @@ function CvListContent() {
         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800">
           <Wand2 className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            Trợ lý AI chưa được cấu hình trên máy chủ. Bạn vẫn có thể tạo và
-            chỉnh sửa CV hoàn toàn thủ công, xuất PDF và ứng tuyển bình thường.
+            {t("aiNotConfigured")}
           </span>
         </div>
       )}
@@ -291,15 +295,18 @@ function CvListContent() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="truncate text-sm font-bold text-ink">
-                  {fileNameFromUrl(resumeUrl)}
+                  {fileNameFromUrl(
+                    resumeUrl,
+                    t("attachedCvDefault"),
+                    t("attachedCvPdf"),
+                  )}
                 </p>
                 <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-success ring-1 ring-green-200">
-                  CV đã tải lên
+                  {t("uploadedTag")}
                 </span>
               </div>
               <p className="mt-0.5 text-xs leading-relaxed text-green-800">
-                Tệp PDF đính kèm trong Hồ sơ cá nhân, được dùng trực tiếp khi
-                nộp hồ sơ.
+                {t("uploadedDesc")}
               </p>
             </div>
           </div>
@@ -310,13 +317,13 @@ function CvListContent() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-lg bg-success px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700"
             >
-              Xem CV <ExternalLink className="h-3 w-3" />
+              {t("viewCv")} <ExternalLink className="h-3 w-3" />
             </a>
             <Link
               href="/candidate/profile"
               className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-white px-3 py-2 text-xs font-semibold text-green-800 transition hover:bg-green-50"
             >
-              Đổi trong Hồ sơ
+              {t("changeDeleteCv")}
             </Link>
             <button
               type="button"
@@ -335,14 +342,14 @@ function CvListContent() {
         </section>
       )}
 
-      {cvsQuery.isLoading && <LoadingState message="Đang tải danh sách CV..." />}
+      {cvsQuery.isLoading && <LoadingState message={t("loadingCvs")} />}
 
       {cvsQuery.isError && (
         <ErrorState
-          title="Không thể tải danh sách CV"
+          title={t("loadErrorTitle")}
           message={getApiErrorMessage(
             cvsQuery.error,
-            "Vui lòng thử lại sau.",
+            t("loadErrorMsg"),
           )}
           onRetry={() => cvsQuery.refetch()}
         />
@@ -357,18 +364,17 @@ function CvListContent() {
             <Sparkles className="h-8 w-8" />
           </span>
           <h2 className="mt-4 text-lg font-bold text-ink">
-            Bạn chưa có CV nào
+            {t("emptyTitle")}
           </h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted">
-            Bắt đầu với mẫu có sẵn, nhập thông tin của bạn và xuất PDF chỉ trong
-            vài phút. AI là tùy chọn, không bắt buộc.
+            {t("emptyDesc")}
           </p>
           <Link
             href="/cv/create"
             className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong"
           >
             <Plus className="h-4 w-4" />
-            Tạo CV đầu tiên
+            {t("createFirstBtn")}
           </Link>
         </div>
       )}
@@ -382,24 +388,23 @@ function CvListContent() {
               <Sparkles className="h-7 w-7" />
             </span>
             <h2 className="mt-3 text-base font-bold text-ink">
-              Chưa có CV nào tạo bằng trình soạn
+              {t("emptyBuilderTitle")}
             </h2>
             <p className="mx-auto mt-1 max-w-md text-sm text-muted">
-              Tệp bạn tải lên dùng để nộp hồ sơ nên không sửa trực tiếp được. Tạo
-              thêm một bản từ 45 mẫu để chỉnh sửa nội dung và xuất PDF.
+              {t("emptyBuilderDesc")}
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <Link
                 href="/cv/templates"
                 className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong"
               >
-                <LayoutTemplate className="h-4 w-4" /> Chọn mẫu CV
+                <LayoutTemplate className="h-4 w-4" /> {t("chooseTemplateBtn")}
               </Link>
               <Link
                 href="/cv/create"
                 className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand"
               >
-                <Plus className="h-4 w-4" /> Tạo CV mới
+                <Plus className="h-4 w-4" /> {t("createBtn")}
               </Link>
             </div>
           </div>
@@ -420,7 +425,7 @@ function CvListContent() {
                       {cv.name}
                     </h2>
                     <p className="mt-0.5 truncate text-xs text-muted">
-                      {cv.targetPosition || "Chưa chọn vị trí"}
+                      {cv.targetPosition || t("noTargetPosition")}
                     </p>
                   </div>
                   <span className="max-w-[45%] shrink-0 truncate rounded-full bg-sky px-2.5 py-0.5 text-[10px] font-bold text-brand-strong">
@@ -429,13 +434,13 @@ function CvListContent() {
                 </div>
 
                 <div className="mt-3 flex items-center gap-3 text-[11px] text-muted">
-                  <span>{cv.experienceCount} kinh nghiệm</span>
+                  <span>{t("expCount", { count: cv.experienceCount })}</span>
                   <span>•</span>
-                  <span>{cv.skillCount} kỹ năng</span>
+                  <span>{t("skillCount", { count: cv.skillCount })}</span>
                 </div>
 
                 <p className="mt-2 text-[11px] text-muted">
-                  Cập nhật {formatCvDateTime(cv.updatedAt)}
+                  {t("updatedAt", { time: formatCvDateTime(cv.updatedAt) })}
                 </p>
 
                 <div className="mt-4 flex items-center gap-2 border-t border-line pt-3">
@@ -443,7 +448,7 @@ function CvListContent() {
                     href={`/cv/${cv.id}/edit`}
                     className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong"
                   >
-                    <Pencil className="h-3.5 w-3.5" /> Chỉnh sửa
+                    <Pencil className="h-3.5 w-3.5" /> {t("editBtn")}
                   </Link>
                   <button
                     type="button"
@@ -479,7 +484,7 @@ function CvListContent() {
                     disabled={exportingId === cv.id}
                     title="Xuất PDF"
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-60"
-                    aria-label="Xuất PDF"
+                    aria-label={t("exportAria")}
                   >
                     {exportingId === cv.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -492,7 +497,7 @@ function CvListContent() {
                     onClick={() => handleDelete(cv)}
                     disabled={deleteMutation.isPending}
                     className="inline-flex items-center justify-center rounded-lg border border-line px-3 py-2 text-xs font-semibold text-muted transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60"
-                    aria-label="Xóa CV"
+                    aria-label={t("deleteAria")}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -504,25 +509,17 @@ function CvListContent() {
       )}
 
       <div className="rounded-xl border border-line bg-white p-5">
-        <p className="text-sm font-bold text-ink">Mẹo tạo CV hiệu quả</p>
+        <p className="text-sm font-bold text-ink">{t("tipsTitle")}</p>
         <ul className="mt-2 space-y-1 text-xs leading-relaxed text-ink-soft">
-          <li>
-            • Tạo một CV riêng cho từng vị trí, tập trung vào kỹ năng và thành
-            tích liên quan.
-          </li>
-          <li>
-            • Dùng số liệu cụ thể trong mô tả kinh nghiệm, ví dụ “tăng 40% tốc
-            độ tải trang”.
-          </li>
-          <li>
-            • Chạy kiểm tra ATS trước khi nộp để bổ sung từ khóa còn thiếu.
-          </li>
+          <li>{t("tip1")}</li>
+          <li>{t("tip2")}</li>
+          <li>{t("tip3")}</li>
         </ul>
         <Link
           href="/tools"
           className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
         >
-          Xem tất cả công cụ <ArrowRight className="h-3 w-3" />
+          {t("viewAllTools")} <ArrowRight className="h-3 w-3" />
         </Link>
       </div>
     </div>

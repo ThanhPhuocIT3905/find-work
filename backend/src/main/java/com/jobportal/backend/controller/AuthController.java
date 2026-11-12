@@ -1,5 +1,6 @@
 package com.jobportal.backend.controller;
 
+import com.jobportal.backend.dto.request.GoogleAuthRequest;
 import com.jobportal.backend.dto.request.ChangePasswordRequest;
 import com.jobportal.backend.dto.request.LoginRequest;
 import com.jobportal.backend.dto.request.RegisterRequest;
@@ -44,17 +45,21 @@ public class AuthController {
     @PutMapping("/me")
     public ResponseEntity<UserResponse> updateCurrentUser(
             @Valid @RequestBody UpdateProfileRequest request,
-            Principal principal
-    ) {
+            Principal principal) {
         return ResponseEntity.ok(authService.updateCurrentUser(request, principal));
     }
 
     @PutMapping("/password")
     public ResponseEntity<Map<String, String>> changePassword(
             @Valid @RequestBody ChangePasswordRequest request,
-            Principal principal
-    ) {
+            Principal principal) {
         authService.changePassword(request, principal);
         return ResponseEntity.ok(Map.of("message", "Đổi mật khẩu thành công"));
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<AuthResponse> loginWithGoogle(@Valid @RequestBody GoogleAuthRequest request) {
+        AuthResponse response = authService.loginWithGoogle(request);
+        return ResponseEntity.ok(response);
     }
 }

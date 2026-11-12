@@ -1,7 +1,10 @@
 package com.jobportal.backend.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,8 +32,15 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @RestControllerAdvice
+@RequiredArgsConstructor
 @Slf4j
 public class GlobalExceptionHandler {
+
+    private final MessageSource messageSource;
+
+    private String msg(String key, Object... args) {
+        return messageSource.getMessage(key, args, key, LocaleContextHolder.getLocale());
+    }
 
     private static final Map<String, String> FIELD_LABELS = Map.ofEntries(
             Map.entry("title", "Tiêu đề tin tuyển dụng"),
@@ -159,7 +169,7 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.FORBIDDEN,
                 "Forbidden",
-                "Bạn không có quyền thực hiện thao tác này",
+                msg("error.access_denied"),
                 request
         );
     }
@@ -170,7 +180,7 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.UNAUTHORIZED,
                 "Unauthorized",
-                "Email hoặc mật khẩu không chính xác",
+                msg("error.bad_credentials"),
                 request
         );
     }
@@ -181,7 +191,7 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.FORBIDDEN,
                 "Forbidden",
-                "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên",
+                msg("error.account_locked"),
                 request
         );
     }
@@ -192,7 +202,7 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.FORBIDDEN,
                 "Forbidden",
-                "Tài khoản của bạn chưa được kích hoạt hoặc đã bị khóa",
+                msg("error.account_disabled"),
                 request
         );
     }
@@ -203,7 +213,7 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.UNAUTHORIZED,
                 "Unauthorized",
-                "Phiên đăng nhập không hợp lệ hoặc đã hết hạn",
+                msg("error.auth_expired"),
                 request
         );
     }
@@ -231,7 +241,9 @@ public class GlobalExceptionHandler {
         body.put("timestamp", Instant.now());
         body.put("status", HttpStatus.BAD_REQUEST.value());
         body.put("error", "Validation Failed");
-        body.put("message", detailedMessage);
+        body.put("message", detailedMessage != null && !detailedMessage.isBlank()
+                ? detailedMessage
+                : errors.values().stream().findFirst().orElse(msg("error.validation_failed")));
         body.put("errors", errors);
         if (request != null) {
             body.put("path", request.getRequestURI());
@@ -245,7 +257,7 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
                 "Bad Request",
-                "Giá trị của tham số '" + ex.getName() + "' không hợp lệ",
+                msg("error.type_mismatch", ex.getName()),
                 request
         );
     }
@@ -256,7 +268,7 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
                 "Bad Request",
-                "Thiếu tham số bắt buộc: " + ex.getParameterName(),
+                msg("error.missing_param", ex.getParameterName()),
                 request
         );
     }
@@ -267,7 +279,7 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
                 "Bad Request",
-                "Dữ liệu gửi lên không đúng định dạng",
+                msg("error.unreadable_body"),
                 request
         );
     }
@@ -278,7 +290,7 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.PAYLOAD_TOO_LARGE,
                 "Payload Too Large",
-                "Tệp tải lên vượt quá dung lượng cho phép (tối đa 10MB)",
+                msg("error.max_upload_size"),
                 request
         );
     }
@@ -292,7 +304,7 @@ public class GlobalExceptionHandler {
         log.warn("Data integrity violation: {}", cause);
 
         Map<String, String> errors = new LinkedHashMap<>();
-        String friendlyMessage = "Dữ liệu bị trùng lặp hoặc vi phạm ràng buộc. Vui lòng kiểm tra lại.";
+        String friendlyMessage = msg("error.data_integrity");
 
         if (cause != null) {
             // 1. Lỗi NOT NULL: null value in column "xyz" of relation "..." violates not-null constraint
@@ -396,7 +408,7 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "Internal Server Error",
-                "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau",
+                msg("error.internal_server"),
                 request
         );
     }

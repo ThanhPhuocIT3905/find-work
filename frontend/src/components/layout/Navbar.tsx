@@ -52,10 +52,10 @@ const NAV_ITEMS = [
   { href: "/career-guide", key: "guide" },
 ] as const;
 
-function roleLabel(role?: string) {
-  if (role === "ROLE_RECRUITER") return "Nhà tuyển dụng";
-  if (role === "ROLE_ADMIN") return "Quản trị viên";
-  return "Ứng viên";
+function roleLabel(role: string | undefined, t: ReturnType<typeof useTranslations<"nav">>) {
+  if (role === "ROLE_RECRUITER") return t("roleRecruiter");
+  if (role === "ROLE_ADMIN") return t("roleAdmin");
+  return t("roleCandidate");
 }
 
 export function Navbar() {
@@ -228,7 +228,7 @@ export function Navbar() {
 
             <Link
               href="/contact"
-              aria-label="Liên hệ"
+              aria-label={t("contact")}
               className="hidden rounded-lg p-2 text-ink-soft transition hover:bg-slate-100 hover:text-brand lg:block"
             >
               <Mail className="h-5 w-5" />
@@ -238,7 +238,7 @@ export function Navbar() {
               href={employerHref}
               className="hidden rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand lg:block"
             >
-              Nhà tuyển dụng
+              {t("recruiter")}
             </Link>
 
             {!mounted || isLoading ? (
@@ -252,7 +252,7 @@ export function Navbar() {
                     className="hidden items-center gap-1 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(8,102,217,0.2)] transition hover:bg-brand-strong sm:flex"
                   >
                     <Plus className="h-4 w-4" />
-                    Đăng tin
+                    {t("postJob")}
                   </Link>
                 )}
 
@@ -301,7 +301,7 @@ export function Navbar() {
                           {user.email}
                         </p>
                         <span className="mt-1.5 inline-flex rounded-lg bg-sky px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-strong">
-                          {roleLabel(user.role)}
+                          {roleLabel(user.role, t)}
                         </span>
                       </div>
 
@@ -311,22 +311,22 @@ export function Navbar() {
                             <MenuLink
                               href="/candidate/profile"
                               icon={UserIcon}
-                              label="Hồ sơ của tôi"
+                              label={t("myProfile")}
                             />
                             <MenuLink
                               href="/cv"
                               icon={FileText}
-                              label="CV của tôi"
+                              label={t("myCv")}
                             />
                             <MenuLink
                               href="/saved-jobs"
                               icon={Bookmark}
-                              label={`Việc làm đã lưu${saved.length ? ` (${saved.length})` : ""}`}
+                              label={`${t("savedJobs")}${saved.length ? ` (${saved.length})` : ""}`}
                             />
                             <MenuLink
                               href="/candidate/applications"
                               icon={FileText}
-                              label="Việc đã nộp & Lịch phỏng vấn"
+                              label={t("appliedJobs")}
                             />
                           </>
                         )}
@@ -335,42 +335,42 @@ export function Navbar() {
                             <MenuLink
                               href="/recruiter/dashboard"
                               icon={LayoutDashboard}
-                              label="Tổng quan tuyển dụng"
+                              label={t("recruiterDashboard")}
                             />
                             <MenuLink
                               href="/recruiter/jobs"
                               icon={Briefcase}
-                              label="Quản lý tin tuyển dụng"
+                              label={t("manageJobs")}
                             />
                             <MenuLink
                               href="/recruiter/applications"
                               icon={Users}
-                              label="Quản lý ứng viên"
+                              label={t("manageCandidates")}
                             />
                             <MenuLink
                               href="/recruiter/candidates"
                               icon={Search}
-                              label="Tìm kiếm ứng viên"
+                              label={t("searchCandidates")}
                             />
                             <MenuLink
                               href="/recruiter/interviews"
                               icon={CalendarDays}
-                              label="Lịch phỏng vấn"
+                              label={t("interviews")}
                             />
                             <MenuLink
                               href="/recruiter/ai-tools"
                               icon={Sparkles}
-                              label="Công cụ AI tuyển dụng"
+                              label={t("recruiterAiTools")}
                             />
                             <MenuLink
                               href="/recruiter/company"
                               icon={Building2}
-                              label="Hồ sơ công ty"
+                              label={t("companyProfile")}
                             />
                             <MenuLink
                               href="/recruiter/settings"
                               icon={Settings}
-                              label="Cài đặt tài khoản"
+                              label={t("accountSettings")}
                             />
                           </>
                         )}
@@ -378,18 +378,18 @@ export function Navbar() {
                           <MenuLink
                             href="/admin/dashboard"
                             icon={LayoutDashboard}
-                            label="Trang quản trị"
+                            label={t("adminDashboard")}
                           />
                         )}
                         <MenuLink
                           href="/ai-assistant"
                           icon={Sparkles}
-                          label="Trợ lý AI"
+                          label={t("aiAssistant")}
                         />
                         <MenuLink
                           href="/jobs"
                           icon={Briefcase}
-                          label="Tìm việc làm"
+                          label={t("findJobs")}
                         />
                       </div>
 
@@ -401,7 +401,7 @@ export function Navbar() {
                           role="menuitem"
                         >
                           <LogOut className="h-4 w-4" />
-                          Đăng xuất
+                          {t("logout")}
                         </button>
                       </div>
                     </div>
@@ -414,20 +414,20 @@ export function Navbar() {
                   href="/login"
                   className="rounded-lg px-3 py-2 text-sm font-semibold text-ink-soft transition hover:bg-slate-100 hover:text-ink"
                 >
-                  Đăng nhập
+                  {t("login")}
                 </Link>
                 <Link
                   href="/register"
                   className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(8,102,217,0.2)] transition hover:bg-brand-strong"
                 >
-                  Đăng ký
+                  {t("register")}
                 </Link>
               </div>
             )}
 
             <Link
               href="/jobs"
-              aria-label="Tìm việc làm"
+              aria-label={t("findJobs")}
               className="rounded-lg p-2 text-brand md:hidden"
             >
               <Search className="h-5 w-5" />
@@ -462,7 +462,7 @@ export function Navbar() {
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 className="rounded-lg p-2 text-ink-soft hover:bg-sky"
-                aria-label="Đóng menu"
+                aria-label={t("closeMenu")}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -475,8 +475,8 @@ export function Navbar() {
                   <input
                     ref={searchRef}
                     type="search"
-                    placeholder="Tên vị trí, công ty..."
-                    aria-label="Từ khóa tìm việc"
+                    placeholder={t("searchPlaceholder")}
+                    aria-label={t("findJobs")}
                     className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
                   />
                 </label>
@@ -484,7 +484,7 @@ export function Navbar() {
                   type="submit"
                   className="h-10 rounded-lg bg-brand px-3 text-sm font-semibold text-white"
                 >
-                  Tìm
+                  {t("searchBtn")}
                 </button>
               </form>
 
@@ -520,7 +520,7 @@ export function Navbar() {
                           type="button"
                           onClick={() => setCvDrawerOpen((value) => !value)}
                           aria-expanded={cvDrawerOpen}
-                          aria-label="Mở mục Tạo CV"
+                          aria-label={t("cvMenu.expand")}
                           className="rounded-lg p-2 text-ink-soft transition hover:bg-slate-100"
                         >
                           <ChevronDown
@@ -535,7 +535,7 @@ export function Navbar() {
                       {cvDrawerOpen && (
                         <div className="mt-1 space-y-0.5 border-l border-line pb-1 pl-2">
                           <p className="px-2 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-brand">
-                            Mẫu CV theo style
+                            {t("cvMenu.groupStyles")}
                           </p>
                           {CV_MENU_STYLES.map((link) => (
                             <Link
@@ -544,11 +544,11 @@ export function Navbar() {
                               onClick={closeMenus}
                               className="block rounded-lg px-2 py-1.5 text-[13px] font-medium text-ink-soft transition hover:bg-slate-100 hover:text-brand"
                             >
-                              {link.label}
+                              {t(`cvMenu.${link.labelKey}`)}
                             </Link>
                           ))}
                           <p className="px-2 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-brand">
-                            Mẫu CV theo vị trí ứng tuyển
+                            {t("cvMenu.groupPositions")}
                           </p>
                           {CV_MENU_POSITIONS.map((link) => (
                             <Link
@@ -557,7 +557,7 @@ export function Navbar() {
                               onClick={closeMenus}
                               className="block rounded-lg px-2 py-1.5 text-[13px] font-medium text-ink-soft transition hover:bg-slate-100 hover:text-brand"
                             >
-                              {link.label}
+                              {t(`cvMenu.${link.labelKey}`)}
                             </Link>
                           ))}
                           <Link
@@ -565,19 +565,19 @@ export function Navbar() {
                             onClick={closeMenus}
                             className="block rounded-lg px-2 py-1.5 text-[13px] font-semibold text-brand"
                           >
-                            Tất cả 45 mẫu CV
+                            {t("cvMenu.allTemplatesShort")}
                           </Link>
                           <p className="px-2 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-brand">
-                            Công cụ CV
+                            {t("cvMenu.cvTools")}
                           </p>
                           {CV_MENU_ACCOUNT.map((link) => (
                             <Link
-                              key={`${link.href}-${link.label}`}
+                              key={`${link.href}-${link.labelKey}`}
                               href={link.href}
                               onClick={closeMenus}
                               className="block rounded-lg px-2 py-1.5 text-[13px] font-medium text-ink-soft transition hover:bg-slate-100 hover:text-brand"
                             >
-                              {link.label}
+                              {t(`cvMenu.${link.labelKey}`)}
                             </Link>
                           ))}
                         </div>
@@ -604,14 +604,14 @@ export function Navbar() {
                   onClick={closeMenus}
                   className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-soft transition hover:bg-slate-100"
                 >
-                  <Building2 className="h-4 w-4" /> Nhà tuyển dụng
+                  <Building2 className="h-4 w-4" /> {t("recruiter")}
                 </Link>
                 <Link
                   href="/ai-assistant"
                   onClick={closeMenus}
                   className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-soft transition hover:bg-slate-100"
                 >
-                  <Sparkles className="h-4 w-4 text-brand" /> Trợ lý AI
+                  <Sparkles className="h-4 w-4 text-brand" /> {t("aiAssistant")}
                 </Link>
               </nav>
 
@@ -621,7 +621,7 @@ export function Navbar() {
                   onClick={closeMenus}
                   className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-brand px-3 py-2.5 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(8,102,217,0.2)]"
                 >
-                  <Plus className="h-4 w-4" /> Đăng tin tuyển dụng
+                  <Plus className="h-4 w-4" /> {t("postJobFull")}
                 </Link>
               )}
 
@@ -631,7 +631,7 @@ export function Navbar() {
                   onClick={closeMenus}
                   className="mt-3 flex items-center justify-center gap-2 rounded-lg bg-sky px-3 py-2.5 text-sm font-semibold text-brand"
                 >
-                  <ShieldAlert className="h-4 w-4" /> Trang quản trị
+                  <ShieldAlert className="h-4 w-4" /> {t("adminDashboard")}
                 </Link>
               )}
             </div>
@@ -644,7 +644,7 @@ export function Navbar() {
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-danger hover:bg-rose-50"
                 >
                   <LogOut className="h-4 w-4" />
-                  Đăng xuất ({user.fullName})
+                  {t("logout")} ({user.fullName})
                 </button>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
@@ -653,14 +653,14 @@ export function Navbar() {
                     onClick={closeMenus}
                     className="rounded-xl border border-line px-3 py-2.5 text-center text-sm font-semibold text-ink-soft transition hover:bg-slate-50"
                   >
-                    Đăng nhập
+                    {t("login")}
                   </Link>
                   <Link
                     href="/register"
                     onClick={closeMenus}
                     className="rounded-xl bg-brand px-3 py-2.5 text-center text-sm font-semibold text-white shadow-[0_2px_8px_rgba(8,102,217,0.2)]"
                   >
-                    Đăng ký
+                    {t("register")}
                   </Link>
                 </div>
               )}

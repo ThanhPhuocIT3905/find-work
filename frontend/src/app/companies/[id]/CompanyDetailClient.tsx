@@ -3,12 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useLanguage } from "@/context/LanguageContext";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/axios";
 import type { Company, Job, PageResponse } from "@/types/job";
 import { idFromParam } from "@/lib/urls";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { formatDate, initials } from "@/lib/format";
+import { translateLocation } from "@/lib/job-categories";
 import { JobCard } from "@/components/jobs/JobCard";
 import { JobContent } from "@/components/jobs/JobContent";
 import { Pagination } from "@/components/ui/pagination";
@@ -38,6 +41,8 @@ import {
 const PAGE_SIZE = 6;
 
 export default function CompanyDetailClient() {
+  const t = useTranslations("companyDetail");
+  const { locale } = useLanguage();
   const params = useParams<{ id: string }>();
   const companyId = idFromParam(params.id);
   const [page, setPage] = useState(0);
@@ -69,18 +74,15 @@ export default function CompanyDetailClient() {
   });
 
   if (companyQuery.isLoading) {
-    return <LoadingState message="Đang tải thông tin công ty..." />;
+    return <LoadingState message={t("loading")} />;
   }
 
   if (companyQuery.isError || !companyQuery.data) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16">
         <ErrorState
-          title="Không tìm thấy công ty"
-          message={getApiErrorMessage(
-            companyQuery.error,
-            "Hồ sơ doanh nghiệp này không tồn tại hoặc đã bị gỡ.",
-          )}
+          title={t("notFoundTitle")}
+          message={getApiErrorMessage(companyQuery.error, t("notFoundDesc"))}
           onRetry={() => companyQuery.refetch()}
         />
         <div className="mt-4 text-center">
@@ -88,7 +90,7 @@ export default function CompanyDetailClient() {
             href="/companies"
             className="text-sm font-semibold text-brand hover:underline"
           >
-            ← Quay lại danh sách công ty
+            ← {t("companies")}
           </Link>
         </div>
       </div>
@@ -115,7 +117,7 @@ export default function CompanyDetailClient() {
 
   const infoRows = [
     {
-      label: "Ngành nghề",
+      label: t("industryLabel"),
       value: company.industry,
       icon: Building2,
     },
@@ -130,17 +132,17 @@ export default function CompanyDetailClient() {
       icon: Calendar,
     },
     {
-      label: "Địa điểm",
-      value: company.location,
+      label: t("locationLabel"),
+      value: company.location ? translateLocation(company.location, locale) : undefined,
       icon: MapPin,
     },
     {
-      label: "Mã số thuế",
+      label: t("taxCodeLabel"),
       value: company.taxCode,
       icon: Hash,
     },
     {
-      label: "Tham gia",
+      label: t("joinedLabel"),
       value: company.createdAt ? formatDate(company.createdAt) : undefined,
       icon: Calendar,
     },
@@ -152,11 +154,11 @@ export default function CompanyDetailClient() {
         {/* Breadcrumb */}
         <nav className="flex flex-wrap items-center gap-1 text-xs text-muted">
           <Link href="/" className="hover:text-brand">
-            Trang chủ
+            {t("home")}
           </Link>
           <ChevronRight className="h-3 w-3" />
           <Link href="/companies" className="hover:text-brand">
-            Công ty
+            {t("companies")}
           </Link>
           <ChevronRight className="h-3 w-3" />
           <span className="line-clamp-1 max-w-[320px] font-medium text-ink-soft">
@@ -191,7 +193,7 @@ export default function CompanyDetailClient() {
             <div className="absolute left-4 top-3.5 flex flex-wrap items-center gap-2 sm:left-6 sm:top-4">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/95 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand shadow-sm backdrop-blur-sm">
                 <Building2 className="h-3.5 w-3.5" />
-                Hồ sơ doanh nghiệp
+                {t("badge")}
               </span>
               {company.verified && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/95 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 shadow-sm">
@@ -227,7 +229,7 @@ export default function CompanyDetailClient() {
                   <div className="mb-1.5 flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                       <Briefcase className="h-3.5 w-3.5" />
-                      {totalElements} việc làm đang tuyển
+                      {t("activeJobsBadge", { count: totalElements })}
                     </span>
                     {company.companySize && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink-soft">
@@ -257,14 +259,14 @@ export default function CompanyDetailClient() {
                       <span className="inline-flex items-center gap-1 text-muted">
                         <MapPin className="h-3.5 w-3.5 shrink-0" />
                         <span className="line-clamp-1 max-w-md">
-                          {company.location}
+                          {company.location ? translateLocation(company.location, locale) : t("nationwide")}
                         </span>
                       </span>
                     )}
                     {company.createdAt && (
                       <span className="inline-flex items-center gap-1 text-muted">
                         <Calendar className="h-3.5 w-3.5 shrink-0" />
-                        Tham gia {formatDate(company.createdAt)}
+                        {t("joinedDate", { date: formatDate(company.createdAt) })}
                       </span>
                     )}
                   </div>
@@ -277,7 +279,7 @@ export default function CompanyDetailClient() {
                   href="#jobs"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong sm:text-sm"
                 >
-                  Xem việc làm đang tuyển
+                  {t("viewActiveJobs")}
                   <ArrowRight className="h-4 w-4" />
                 </a>
                 {company.website && (
@@ -288,7 +290,7 @@ export default function CompanyDetailClient() {
                     className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand sm:text-sm"
                   >
                     <Globe className="h-4 w-4" />
-                    Website
+                    {t("companyWebsite")}
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 )}
@@ -308,7 +310,7 @@ export default function CompanyDetailClient() {
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-white">
                     <Building2 className="h-3.5 w-3.5" />
                   </span>
-                  Giới thiệu công ty
+                  {t("aboutCompany")}
                 </h2>
               </div>
               <div className="p-5 sm:p-6">
@@ -320,7 +322,7 @@ export default function CompanyDetailClient() {
                       <Building2 className="h-5 w-5" />
                     </div>
                     <p className="mt-3 text-sm text-muted">
-                      Công ty chưa cập nhật mô tả chi tiết.
+                      {t("noDescription")}
                     </p>
                   </div>
                 )}
@@ -372,42 +374,41 @@ export default function CompanyDetailClient() {
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-white">
                       <Briefcase className="h-3.5 w-3.5" />
                     </span>
-                    Việc làm đang tuyển ({totalElements})
+                    {t("jobsAtCompany", { name: company.name })} ({totalElements})
                   </h2>
                   <p className="mt-1 text-xs text-muted">
-                    Các vị trí đang mở tuyển và nhận hồ sơ ứng tuyển tại doanh
-                    nghiệp.
+                    {t("jobsAtCompanyDesc")}
                   </p>
                 </div>
                 <Link
                   href="/jobs"
                   className="text-xs font-semibold text-brand hover:underline"
                 >
-                  Xem tất cả việc làm →
+                  {t("viewAllJobs")}
                 </Link>
               </div>
 
               {jobsQuery.isLoading ? (
-                <LoadingState message="Đang tải việc làm của công ty..." />
+                <LoadingState message={t("loadingJobs")} />
               ) : jobsQuery.isError ? (
                 <ErrorState
                   message={getApiErrorMessage(
                     jobsQuery.error,
-                    "Không thể tải việc làm của công ty.",
+                    t("loadJobsError"),
                   )}
                   onRetry={() => jobsQuery.refetch()}
                 />
               ) : jobs.length === 0 ? (
                 <EmptyState
                   icon={Users}
-                  title="Công ty chưa có tin tuyển dụng nào"
-                  description="Hiện tại doanh nghiệp chưa đăng tin đang mở. Hãy quay lại sau hoặc khám phá các việc làm khác."
+                  title={t("emptyJobsTitle")}
+                  description={t("emptyJobsDesc")}
                   action={
                     <Link
                       href="/jobs"
                       className="rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong"
                     >
-                      Khám phá việc làm
+                      {t("exploreJobs")}
                     </Link>
                   }
                 />
@@ -423,7 +424,7 @@ export default function CompanyDetailClient() {
                     totalPages={totalPages}
                     totalElements={totalElements}
                     pageSize={PAGE_SIZE}
-                    itemLabel="việc làm"
+                    itemLabel={t("itemLabel")}
                     onChange={(next) => {
                       setPage(next);
                       document
@@ -444,7 +445,7 @@ export default function CompanyDetailClient() {
                   <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand-soft text-brand">
                     <Info className="h-3.5 w-3.5" />
                   </span>
-                  Thông tin công ty
+                  {t("companyInfo")}
                 </h3>
               </div>
 
@@ -545,7 +546,7 @@ export default function CompanyDetailClient() {
                   href="#jobs"
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.20)] transition hover:bg-brand-strong"
                 >
-                  Xem việc làm đang tuyển
+                  {t("viewActiveJobs")}
                   <ArrowRight className="h-4 w-4" />
                 </a>
               </div>
@@ -556,19 +557,16 @@ export default function CompanyDetailClient() {
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-brand shadow-sm">
                   <Sparkles className="h-4 w-4" />
                 </span>
-                <h3 className="text-sm font-bold text-ink">
-                  Chuẩn bị hồ sơ thật tốt
-                </h3>
+                <h3 className="text-sm font-bold text-ink">{t("prepareCvTitle")}</h3>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-                Tạo CV chuyên nghiệp bằng AI hoặc tải CV có sẵn để phân tích mức
-                độ phù hợp với vị trí bạn muốn ứng tuyển.
+                {t("prepareCvDesc")}
               </p>
               <Link
                 href="/tools/ats-check"
                 className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
               >
-                Chấm điểm CV theo JD bằng AI
+                {t("createAiCv")}
                 <ArrowRight className="h-3 w-3" />
               </Link>
             </div>

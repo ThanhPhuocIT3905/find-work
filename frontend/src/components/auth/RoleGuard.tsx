@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "@/context/AuthContext";
 import type { Role } from "@/types/auth";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -15,12 +16,13 @@ interface RoleGuardProps {
 
 export function RoleGuard({ allow, children, loginRedirect }: RoleGuardProps) {
   const { user, isLoading } = useAuth();
+  const t = useTranslations("guard");
   const pathname = usePathname();
   const loginHref =
     loginRedirect ?? `/login?redirect=${encodeURIComponent(pathname || "/")}`;
 
   if (isLoading) {
-    return <LoadingState message="Đang kiểm tra quyền truy cập..." />;
+    return <LoadingState message={t("checking")} />;
   }
 
   if (!user) {
@@ -29,15 +31,15 @@ export function RoleGuard({ allow, children, loginRedirect }: RoleGuardProps) {
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-lg bg-sky text-brand">
           <LogIn className="h-7 w-7" />
         </div>
-        <h1 className="text-lg font-bold text-ink">Bạn cần đăng nhập</h1>
+        <h1 className="text-lg font-bold text-ink">{t("loginRequiredTitle")}</h1>
         <p className="mt-1 text-sm text-muted">
-          Vui lòng đăng nhập để tiếp tục sử dụng chức năng này.
+          {t("loginRequiredDesc")}
         </p>
         <Link
           href={loginHref}
           className="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-strong"
         >
-          Đăng nhập ngay
+          {t("loginNow")}
         </Link>
       </div>
     );
@@ -49,15 +51,15 @@ export function RoleGuard({ allow, children, loginRedirect }: RoleGuardProps) {
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
           <ShieldAlert className="h-7 w-7" />
         </div>
-        <h1 className="text-lg font-bold text-ink">Không có quyền truy cập</h1>
+        <h1 className="text-lg font-bold text-ink">{t("forbiddenTitle")}</h1>
         <p className="mt-1 text-sm text-muted">
-          Tài khoản của bạn không được phép sử dụng trang này.
+          {t("forbiddenDesc")}
         </p>
         <Link
           href="/"
           className="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-strong"
         >
-          Về trang chủ
+          {t("backHome")}
         </Link>
       </div>
     );

@@ -1,3 +1,6 @@
+"use client";
+
+import { useTranslations } from "next-intl";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -9,11 +12,14 @@ interface ErrorStateProps {
 }
 
 export function ErrorState({
-  title = "Không thể tải dữ liệu",
-  message = "Đã xảy ra lỗi khi kết nối tới máy chủ. Vui lòng thử lại.",
+  title,
+  message,
   onRetry,
   className,
 }: ErrorStateProps) {
+  const t = useTranslations("common");
+  const resolvedTitle = title ?? t("errorTitle");
+  const resolvedMessage = message ?? t("errorMessage");
   return (
     <div
       className={cn(
@@ -25,9 +31,9 @@ export function ErrorState({
         <AlertCircle className="h-6 w-6" />
       </div>
       <div className="space-y-1">
-        <h3 className="text-sm font-bold text-rose-800">{title}</h3>
+        <h3 className="text-sm font-bold text-rose-800">{resolvedTitle}</h3>
         <p className="mx-auto max-w-md text-xs leading-relaxed text-rose-600">
-          {message}
+          {resolvedMessage}
         </p>
       </div>
       {onRetry && (
@@ -37,7 +43,7 @@ export function ErrorState({
           className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-          Thử lại
+          {t("retry")}
         </button>
       )}
     </div>

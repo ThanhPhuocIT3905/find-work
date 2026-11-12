@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import api from "@/lib/axios";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -12,15 +13,10 @@ interface JobAlertFormProps {
   keyword?: string;
   location?: string;
   category?: string;
-  /** Hiển thị gọn trong khối CTA ở cuối trang. */
   compact?: boolean;
   className?: string;
 }
 
-/**
- * Form đăng ký nhận thông báo việc làm mới qua email.
- * Gửi tiêu chí tìm kiếm hiện tại lên backend để lưu vào bảng job_alerts.
- */
 export function JobAlertForm({
   keyword,
   location,
@@ -28,6 +24,7 @@ export function JobAlertForm({
   compact = false,
   className,
 }: JobAlertFormProps) {
+  const t = useTranslations("home");
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
 
@@ -44,13 +41,12 @@ export function JobAlertForm({
     onSuccess: () => {
       setDone(true);
       setEmail("");
-      toast.success("Đã đăng ký nhận thông báo việc làm.", {
-        description:
-          "Chúng tôi sẽ gửi email khi có tin tuyển dụng mới phù hợp với tiêu chí của bạn.",
+      toast.success(t("alertSuccessTitle"), {
+        description: t("alertSuccessDesc"),
       });
     },
     onError: (error) => {
-      toast.error(getApiErrorMessage(error, "Không thể đăng ký nhận thông báo."));
+      toast.error(getApiErrorMessage(error, t("alertError")));
     },
   });
 
@@ -58,7 +54,7 @@ export function JobAlertForm({
     event.preventDefault();
     const value = email.trim();
     if (!value) {
-      toast.error("Vui lòng nhập email của bạn.");
+      toast.error(t("alertEmailRequired"));
       return;
     }
     mutation.mutate(value);
@@ -85,8 +81,8 @@ export function JobAlertForm({
             setEmail(event.target.value);
             setDone(false);
           }}
-          placeholder="Nhập email của bạn"
-          aria-label="Email nhận thông báo việc làm"
+          placeholder={t("alertEmailPlaceholder")}
+          aria-label={t("alertEmailPlaceholder")}
           className="cl-input h-10 pl-9"
         />
       </label>
@@ -97,20 +93,20 @@ export function JobAlertForm({
       >
         {mutation.isPending ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" /> Đang gửi
+            <Loader2 className="h-4 w-4 animate-spin" /> {t("alertSending")}
           </>
         ) : done ? (
           <>
-            <CheckCircle2 className="h-4 w-4" /> Đã đăng ký
+            <CheckCircle2 className="h-4 w-4" /> {t("alertSubscribed")}
           </>
         ) : (
           <>
-            <Bell className="h-4 w-4" /> Đăng ký
+            <Bell className="h-4 w-4" /> {t("alertSubscribeBtn")}
           </>
         )}
       </button>
       {criteria && !compact && (
-        <span className="sr-only">Tiêu chí: {criteria}</span>
+        <span className="sr-only">{criteria}</span>
       )}
     </form>
   );

@@ -3,11 +3,14 @@
 import { Suspense, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useLanguage } from "@/context/LanguageContext";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/axios";
 import type { Company, PageResponse } from "@/types/job";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { initials } from "@/lib/format";
+import { translateLocation } from "@/lib/job-categories";
 import { Pagination } from "@/components/ui/pagination";
 import { companyPath } from "@/lib/urls";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -25,6 +28,8 @@ import {
 const PAGE_SIZE = 12;
 
 function CompaniesContent() {
+  const t = useTranslations("companies");
+  const { locale } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -77,14 +82,13 @@ function CompaniesContent() {
         <div className="cl-container relative py-9">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-sky px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-strong">
             <Building2 className="h-3.5 w-3.5" />
-            Danh bạ doanh nghiệp
+            {t("badge")}
           </span>
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            Nhà tuyển dụng hàng đầu
+            {t("title")}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-            Khám phá doanh nghiệp, văn hóa làm việc và các vị trí đang mở. Tìm
-            nơi làm việc phù hợp với định hướng nghề nghiệp của bạn.
+            {t("subtitle")}
           </p>
 
           <form
@@ -101,8 +105,8 @@ function CompaniesContent() {
                 ref={searchInputRef}
                 type="text"
                 defaultValue={keyword}
-                placeholder="Tìm theo tên công ty hoặc địa điểm..."
-                aria-label="Tìm công ty"
+                placeholder={t("searchPlaceholder")}
+                aria-label={t("searchAria")}
                 className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
               />
             </label>
@@ -110,7 +114,7 @@ function CompaniesContent() {
               type="submit"
               className="h-11 shrink-0 rounded-xl bg-brand px-5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong"
             >
-              Tìm công ty
+              {t("searchBtn")}
             </button>
           </form>
         </div>
@@ -120,17 +124,17 @@ function CompaniesContent() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
           <p className="text-sm text-ink-soft">
             {isLoading ? (
-              "Đang tải danh sách công ty..."
+              t("loading")
             ) : (
               <>
                 <strong className="font-bold text-ink">
-                  {totalElements.toLocaleString("vi-VN")}
+                  {totalElements.toLocaleString(locale === "en" ? "en-US" : "vi-VN")}
                 </strong>{" "}
-                công ty
+                {t("countSuffix")}
                 {keyword && (
                   <>
                     {" "}
-                    cho từ khóa{" "}
+                    {t("forKeyword")}{" "}
                     <span className="font-semibold text-brand">
                       “{keyword}”
                     </span>
@@ -145,7 +149,7 @@ function CompaniesContent() {
               onClick={clearSearch}
               className="text-xs font-semibold text-brand hover:underline"
             >
-              Xóa tìm kiếm
+              {t("clearSearch")}
             </button>
           )}
         </div>
@@ -155,24 +159,21 @@ function CompaniesContent() {
             <CardSkeletonGrid count={6} />
           ) : isError ? (
             <ErrorState
-              message={getApiErrorMessage(
-                error,
-                "Không thể tải danh sách công ty.",
-              )}
+              message={getApiErrorMessage(error, t("loadError"))}
               onRetry={() => refetch()}
             />
           ) : companies.length === 0 ? (
             <EmptyState
               icon={Building2}
-              title="Không tìm thấy công ty phù hợp"
-              description="Chưa có doanh nghiệp nào khớp với từ khóa tìm kiếm. Hãy thử tên công ty hoặc địa điểm khác."
+              title={t("emptyTitle")}
+              description={t("emptyDesc")}
               action={
                 <button
                   type="button"
                   onClick={clearSearch}
                   className="cl-btn cl-btn-outline"
                 >
-                  Xem tất cả công ty
+                  {t("viewAllBtn")}
                 </button>
               }
             />
@@ -188,7 +189,7 @@ function CompaniesContent() {
                 totalPages={totalPages}
                 totalElements={totalElements}
                 pageSize={PAGE_SIZE}
-                itemLabel="công ty"
+                itemLabel={t("itemLabel")}
                 onChange={(next) => {
                   const params = new URLSearchParams(searchParams.toString());
                   if (next > 0) params.set("page", String(next));
@@ -208,22 +209,26 @@ function CompaniesContent() {
 }
 
 function CompanyCard({ company }: { company: Company }) {
+  const t = useTranslations("companies");
+  const { locale } = useLanguage();
+  const coverImage = company.bannerUrl || company.coverUrl;
+
   return (
     <Link
       href={companyPath(company)}
-      className="cl-card cl-card-hover group flex flex-col overflow-hidden"
+      className="cl-card cl-card-hover group flex h-full flex-col overflow-hidden"
     >
-      <div className="relative flex h-24 items-center justify-center overflow-hidden bg-gradient-to-r from-brand/10 via-sky to-brand-soft">
-        {company.bannerUrl ? (
+      <div className="relative flex h-24 shrink-0 items-center justify-center overflow-hidden bg-sky">
+        {coverImage ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={company.bannerUrl}
+            src={coverImage}
             alt={company.name}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
             loading="lazy"
           />
         ) : (
-          <span className="text-3xl font-bold text-brand/20">
+          <span className="select-none text-3xl font-bold text-brand/20">
             {initials(company.name)}
           </span>
         )}
@@ -235,8 +240,8 @@ function CompanyCard({ company }: { company: Company }) {
         )}
       </div>
       <div className="flex flex-1 flex-col px-4 pb-4">
-        <div className="-mt-7 flex items-end gap-2.5">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-white bg-white p-1.5 shadow-sm">
+        <div className="flex items-start gap-3">
+          <span className="relative z-10 -mt-7 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-1.5 shadow-sm">
             {company.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -251,14 +256,17 @@ function CompanyCard({ company }: { company: Company }) {
               </span>
             )}
           </span>
-          <div className="min-w-0 pb-0.5">
-            <h2 className="line-clamp-2 text-sm font-bold leading-5 text-ink transition group-hover:text-brand">
+          <div className="min-w-0 flex-1 pt-2.5">
+            <h2
+              title={company.name}
+              className="line-clamp-2 text-sm font-bold leading-5 text-ink transition group-hover:text-brand"
+            >
               {company.name}
             </h2>
             <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
               <MapPin className="h-3.5 w-3.5 shrink-0" />
-              <span className="line-clamp-1">
-                {company.location || "Toàn quốc"}
+              <span className="truncate">
+                {company.location ? translateLocation(company.location, locale) : t("nationwide")}
               </span>
             </p>
           </div>
@@ -281,24 +289,24 @@ function CompanyCard({ company }: { company: Company }) {
           </div>
         )}
 
-        <p className="mt-2.5 line-clamp-3 flex-1 text-xs leading-5 text-muted">
+        <p className="mt-2.5 line-clamp-3 min-h-[60px] flex-1 text-xs leading-5 text-muted">
           {company.topJobTitles && company.topJobTitles.length > 0 ? (
             <>
-              <span className="font-semibold text-ink-soft">Đang tuyển: </span>
+              <span className="font-semibold text-ink-soft">{t("hiringLabel")} </span>
               {company.topJobTitles.join(", ")}
             </>
           ) : (
-            company.description || "Doanh nghiệp chưa cập nhật mô tả chi tiết."
+            company.description || t("noDescription")
           )}
         </p>
 
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-brand">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-2.5 text-xs">
+          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-brand">
             <Briefcase className="h-3.5 w-3.5" />
-            {company.activeJobCount ?? 0} việc làm
+            {t("jobsCount", { count: company.activeJobCount ?? 0 })}
           </span>
-          <span className="font-semibold text-ink-soft transition group-hover:text-brand">
-            Xem công ty →
+          <span className="shrink-0 whitespace-nowrap font-semibold text-ink-soft transition group-hover:text-brand">
+            {t("viewCompany")}
           </span>
         </div>
       </div>

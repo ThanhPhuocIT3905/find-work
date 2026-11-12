@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import api from "@/lib/axios";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "sonner";
@@ -19,6 +20,7 @@ const EMPTY_FORM: PasswordForm = {
 };
 
 export function ChangePasswordCard() {
+  const t = useTranslations("changePassword");
   const [form, setForm] = useState<PasswordForm>(EMPTY_FORM);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -34,19 +36,19 @@ export function ChangePasswordCard() {
     setError(null);
 
     if (!form.currentPassword) {
-      setError("Vui lòng nhập mật khẩu hiện tại.");
+      setError(t("errCurrentRequired"));
       return;
     }
     if (form.newPassword.length < 6) {
-      setError("Mật khẩu mới phải từ 6 ký tự trở lên.");
+      setError(t("errNewMin"));
       return;
     }
     if (form.newPassword === form.currentPassword) {
-      setError("Mật khẩu mới phải khác mật khẩu hiện tại.");
+      setError(t("errNewSame"));
       return;
     }
     if (form.newPassword !== form.confirmPassword) {
-      setError("Xác nhận mật khẩu không khớp.");
+      setError(t("errConfirmMismatch"));
       return;
     }
 
@@ -56,11 +58,11 @@ export function ChangePasswordCard() {
         currentPassword: form.currentPassword,
         newPassword: form.newPassword,
       });
-      toast.success("Đổi mật khẩu thành công.");
+      toast.success(t("successToast"));
       setForm(EMPTY_FORM);
     } catch (err) {
       setError(
-        getApiErrorMessage(err, "Không thể đổi mật khẩu. Vui lòng thử lại."),
+        getApiErrorMessage(err, t("errFallback")),
       );
     } finally {
       setLoading(false);
@@ -73,10 +75,10 @@ export function ChangePasswordCard() {
     <div className="rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 ">
       <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
         <KeyRound className="h-4 w-4 text-muted" />
-        Đổi mật khẩu
+        {t("title")}
       </h2>
       <p className="mt-1 text-xs text-muted">
-        Dùng mật khẩu mạnh từ 6 ký tự để bảo vệ tài khoản của bạn.
+        {t("subtitle")}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-3" noValidate>
@@ -85,7 +87,7 @@ export function ChangePasswordCard() {
             htmlFor="password-current"
             className="mb-1 block text-xs font-semibold text-ink-soft"
           >
-            Mật khẩu hiện tại
+            {t("currentLabel")}
           </label>
           <input
             id="password-current"
@@ -102,7 +104,7 @@ export function ChangePasswordCard() {
             htmlFor="password-new"
             className="mb-1 block text-xs font-semibold text-ink-soft"
           >
-            Mật khẩu mới
+            {t("newLabel")}
           </label>
           <input
             id="password-new"
@@ -119,7 +121,7 @@ export function ChangePasswordCard() {
             htmlFor="password-confirm"
             className="mb-1 block text-xs font-semibold text-ink-soft"
           >
-            Xác nhận mật khẩu mới
+            {t("confirmLabel")}
           </label>
           <input
             id="password-confirm"
@@ -144,7 +146,7 @@ export function ChangePasswordCard() {
             ) : (
               <Eye className="h-3.5 w-3.5" />
             )}
-            {showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+            {showPassword ? t("hidePassword") : t("showPassword")}
           </button>
           <button
             type="submit"
@@ -152,7 +154,7 @@ export function ChangePasswordCard() {
             className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong disabled:opacity-70"
           >
             {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            Cập nhật
+            {t("submit")}
           </button>
         </div>
       </form>
