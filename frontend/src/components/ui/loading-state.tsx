@@ -1,3 +1,6 @@
+"use client";
+
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -8,10 +11,12 @@ interface LoadingStateProps {
 }
 
 export function LoadingState({
-  message = "Đang tải dữ liệu...",
+  message,
   className,
   compact = false,
 }: LoadingStateProps) {
+  const t = useTranslations("common");
+  const resolvedMessage = message ?? t("loading");
   return (
     <div
       className={cn(
@@ -21,7 +26,7 @@ export function LoadingState({
       )}
     >
       <Loader2 className="h-7 w-7 animate-spin text-brand" />
-      <span className="text-xs font-medium">{message}</span>
+      <span className="text-xs font-medium">{resolvedMessage}</span>
     </div>
   );
 }

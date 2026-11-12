@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useLanguage } from "@/context/LanguageContext";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
@@ -13,7 +15,7 @@ import {
 } from "@/types/application";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
-  APPLICATION_STATUS_LABELS,
+  getApplicationStatusLabel,
   formatDate,
   formatDateTime,
   isJobExpired,
@@ -45,20 +47,31 @@ import {
   Loader2,
 } from "lucide-react";
 
-const STATUS_TABS: { value: ApplicationStatus | ""; label: string }[] = [
-  { value: "", label: "Tất cả" },
-  { value: "APPLIED", label: APPLICATION_STATUS_LABELS.APPLIED },
-  { value: "REVIEWING", label: APPLICATION_STATUS_LABELS.REVIEWING },
-  { value: "SHORTLISTED", label: APPLICATION_STATUS_LABELS.SHORTLISTED },
-  { value: "ACCEPTED", label: APPLICATION_STATUS_LABELS.ACCEPTED },
-  { value: "REJECTED", label: APPLICATION_STATUS_LABELS.REJECTED },
+const STATUS_VALUES: (ApplicationStatus | "")[] = [
+  "",
+  "APPLIED",
+  "REVIEWING",
+  "SHORTLISTED",
+  "ACCEPTED",
+  "REJECTED",
 ];
 
 const PAGE_SIZE = 10;
 
 function CandidateApplicationsContent() {
+  const t = useTranslations("applications");
+  const { locale } = useLanguage();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+
+  const statusTabs = useMemo(
+    () =>
+      STATUS_VALUES.map((value) => ({
+        value,
+        label: value ? getApplicationStatusLabel(value, locale) : t("all"),
+      })),
+    [locale, t],
+  );
 
   const [status, setStatus] = useState<ApplicationStatus | "">("");
   const [page, setPage] = useState(0);
@@ -89,16 +102,14 @@ function CandidateApplicationsContent() {
       await api.delete(`/candidate/applications/${applicationId}`);
     },
     onSuccess: () => {
-      toast.success("Đã rút hồ sơ ứng tuyển.");
+      toast.success(t("withdrawSuccess"));
       setWithdrawTarget(null);
       setDetail(null);
       queryClient.invalidateQueries({ queryKey: ["candidate-applications"] });
       queryClient.invalidateQueries({ queryKey: ["my-application"] });
     },
     onError: (error) => {
-      toast.error(
-        getApiErrorMessage(error, "Không thể rút hồ sơ. Vui lòng thử lại."),
-      );
+      toast.error(getApiErrorMessage(error, t("withdrawError")));
     },
   });
 
@@ -136,10 +147,10 @@ function CandidateApplicationsContent() {
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold text-ink sm:text-2xl">
             <Briefcase className="h-6 w-6 text-brand" />
-            Lịch sử ứng tuyển
+            {t("title")}
           </h1>
           <p className="mt-1 text-xs text-muted sm:text-sm">
-            Theo dõi tiến trình xét duyệt hồ sơ từ các nhà tuyển dụng.
+            {t("subtitle")}
           </p>
         </div>
 
@@ -149,8 +160,8 @@ function CandidateApplicationsContent() {
             type="text"
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
-            placeholder="Tìm theo vị trí hoặc công ty..."
-            aria-label="Tìm trong trang hiện tại"
+            placeholder={t("searchPlaceholder")}
+            aria-label={t("searchAria")}
             className="w-full rounded-xl border border-line bg-white py-2 pl-9 pr-3 text-sm focus:border-brand focus:ring-2 focus:ring-brand/10 focus:outline-none"
           />
         </div>
@@ -158,7 +169,7 @@ function CandidateApplicationsContent() {
 
       {/* Tabs trạng thái */}
       <div className="mb-5 flex gap-1.5 overflow-x-auto border-b border-line pb-2">
-        {STATUS_TABS.map((tab) => (
+        {statusTabs.map((tab) => (
           <button
             key={tab.value || "all"}
             type="button"
@@ -175,28 +186,20 @@ function CandidateApplicationsContent() {
       </div>
 
       {applicationsQuery.isLoading ? (
-        <LoadingState message="Đang tải lịch sử ứng tuyển..." />
+        <LoadingState message={t("loading")} />
       ) : applicationsQuery.isError ? (
         <ErrorState
           message={getApiErrorMessage(
             applicationsQuery.error,
-            "Không thể tải lịch sử ứng tuyển của bạn.",
+            t("loadError"),
           )}
           onRetry={() => applicationsQuery.refetch()}
         />
       ) : applications.length === 0 ? (
         <EmptyState
           icon={Inbox}
-          title={
-            status
-              ? "Không có hồ sơ ở trạng thái này"
-              : "Bạn chưa nộp hồ sơ vào công việc nào"
-          }
-          description={
-            status
-              ? "Hãy chọn trạng thái khác hoặc xem tất cả hồ sơ đã nộp."
-              : "Khám phá hàng ngàn cơ hội việc làm hấp dẫn đang mở tuyển trên FindWork."
-          }
+          title={status ? t("emptyStatusTitle") : t("emptyAllTitle")}
+          description={status ? t("emptyStatusDesc") : t("emptyAllDesc")}
           action={
             status ? (
               <button
@@ -204,14 +207,14 @@ function CandidateApplicationsContent() {
                 onClick={() => handleChangeStatus("")}
                 className="rounded-lg bg-sky px-4 py-2 text-xs font-semibold text-brand transition hover:bg-sky"
               >
-                Xem tất cả hồ sơ
+                {t("viewAllBtn")}
               </button>
             ) : (
               <Link
                 href="/jobs"
                 className="rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong"
               >
-                Tìm việc ngay
+                {t("findJobsBtn")}
               </Link>
             )
           }
@@ -219,19 +222,19 @@ function CandidateApplicationsContent() {
       ) : (
         <div className="space-y-4">
           <div className="text-sm text-muted">
-            Hiển thị{" "}
+            {t("showingPrefix")}{" "}
             <span className="font-bold text-ink">
               {visibleApplications.length}
             </span>{" "}
-            / <span className="font-bold text-ink">{totalElements}</span> hồ sơ
-            {keyword.trim() && " khớp từ khóa trên trang này"}
+            / <span className="font-bold text-ink">{totalElements}</span> {t("showingSuffix")}
+            {keyword.trim() && t("keywordMatch")}
           </div>
 
           {visibleApplications.length === 0 ? (
             <EmptyState
               icon={Search}
-              title="Không tìm thấy hồ sơ phù hợp"
-              description="Từ khóa chỉ tìm trong các hồ sơ của trang hiện tại. Hãy thử từ khóa khác."
+              title={t("noMatchTitle")}
+              description={t("noMatchDesc")}
             />
           ) : (
             <div className="space-y-3">
@@ -273,7 +276,7 @@ function CandidateApplicationsContent() {
                             )}
                             {expired && app.jobStatus === "ACTIVE" && (
                               <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
-                                <AlertTriangle className="h-3 w-3" /> Hết hạn
+                                <AlertTriangle className="h-3 w-3" /> {t("expired")}
                               </span>
                             )}
                           </div>
@@ -286,11 +289,11 @@ function CandidateApplicationsContent() {
                           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
                             <span className="flex items-center gap-1">
                               <Calendar className="h-3.5 w-3.5 text-muted" />
-                              Nộp ngày {formatDate(app.appliedAt)}
+                              {t("appliedDate", { date: formatDate(app.appliedAt) })}
                             </span>
                             {app.jobDeadline && (
                               <span className="flex items-center gap-1">
-                                Hạn nộp: {formatDate(app.jobDeadline)}
+                                {t("deadline", { date: formatDate(app.jobDeadline) })}
                               </span>
                             )}
                           </div>
@@ -305,7 +308,7 @@ function CandidateApplicationsContent() {
                           className="inline-flex items-center gap-1 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:bg-sky"
                         >
                           <Eye className="h-3.5 w-3.5" />
-                          Chi tiết
+                          {t("detailsBtn")}
                         </button>
                         <button
                           type="button"
@@ -313,7 +316,7 @@ function CandidateApplicationsContent() {
                           className="inline-flex items-center gap-1 rounded-lg border border-rose-100 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                          Rút đơn
+                          {t("withdrawBtn")}
                         </button>
                       </div>
                     </div>
@@ -321,7 +324,7 @@ function CandidateApplicationsContent() {
                     {app.coverLetter && (
                       <p className="mt-3 line-clamp-2 rounded-2xl border border-line bg-canvas px-3 py-2 text-xs text-ink-soft">
                         <span className="font-semibold text-ink-soft">
-                          Thư giới thiệu:{" "}
+                          {t("coverLetterLabel")}{" "}
                         </span>
                         {app.coverLetter}
                       </p>
@@ -337,7 +340,7 @@ function CandidateApplicationsContent() {
             totalPages={totalPages}
             totalElements={totalElements}
             pageSize={PAGE_SIZE}
-            itemLabel="hồ sơ"
+            itemLabel={t("itemLabel")}
             onChange={(next) => {
               setPage(next);
               window.scrollTo({ top: 0, behavior: "smooth" });
@@ -350,7 +353,7 @@ function CandidateApplicationsContent() {
       <Modal
         open={!!detail}
         onClose={() => setDetail(null)}
-        title="Chi tiết hồ sơ ứng tuyển"
+        title={t("modalTitle")}
         description={
           detail ? `${detail.jobTitle} — ${detail.companyName}` : undefined
         }
@@ -362,7 +365,7 @@ function CandidateApplicationsContent() {
               onClick={() => setDetail(null)}
               className="rounded-lg px-4 py-2 text-sm font-medium text-ink-soft transition hover:bg-sky"
             >
-              Đóng
+              {t("closeBtn")}
             </button>
             {detail && (
               <button
@@ -370,7 +373,7 @@ function CandidateApplicationsContent() {
                 onClick={() => setWithdrawTarget(detail)}
                 className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-700"
               >
-                Rút hồ sơ
+                {t("withdrawFullBtn")}
               </button>
             )}
           </>
@@ -387,7 +390,7 @@ function CandidateApplicationsContent() {
 
             <div className="rounded-2xl border border-line bg-canvas p-4">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
-                Tiến trình xét duyệt
+                {t("timelineTitle")}
               </p>
               <ApplicationTimeline
                 status={detail.status}
@@ -398,29 +401,29 @@ function CandidateApplicationsContent() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <InfoRow
                 icon={Briefcase}
-                label="Vị trí ứng tuyển"
+                label={t("jobPosition")}
                 value={detail.jobTitle}
               />
               <InfoRow
                 icon={Building2}
-                label="Công ty"
+                label={t("company")}
                 value={detail.companyName}
               />
               <InfoRow
                 icon={Calendar}
-                label="Ngày nộp"
+                label={t("submittedAt")}
                 value={formatDateTime(detail.appliedAt)}
               />
               <InfoRow
                 icon={Mail}
-                label="Liên hệ của bạn"
-                value={detail.candidateEmail || "Chưa cập nhật"}
+                label={t("yourContact")}
+                value={detail.candidateEmail || t("notUpdated")}
               />
             </div>
 
             <div>
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">
-                CV đã nộp
+                {t("submittedCv")}
               </p>
               {detail.resumeUrl ? (
                 <a
@@ -430,19 +433,19 @@ function CandidateApplicationsContent() {
                   className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
                 >
                   <FileText className="h-4 w-4" />
-                  Xem CV đã nộp
+                  {t("viewCvBtn")}
                   <ExternalLink className="h-3 w-3" />
                 </a>
               ) : (
                 <p className="text-xs italic text-muted">
-                  Không có CV đính kèm.
+                  {t("noCvAttached")}
                 </p>
               )}
             </div>
 
             <div>
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">
-                Thư giới thiệu
+                {t("coverLetterTitle")}
               </p>
               {detail.coverLetter ? (
                 <p className="whitespace-pre-wrap rounded-2xl border border-line bg-canvas p-3 text-xs leading-relaxed text-ink-soft">
@@ -450,7 +453,7 @@ function CandidateApplicationsContent() {
                 </p>
               ) : (
                 <p className="text-xs italic text-muted">
-                  Không có thư giới thiệu.
+                  {t("noCoverLetter")}
                 </p>
               )}
             </div>
@@ -459,7 +462,7 @@ function CandidateApplicationsContent() {
               href={jobPathFromTitle(detail.jobId, detail.jobTitle)}
               className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
             >
-              Xem lại tin tuyển dụng <ExternalLink className="h-3 w-3" />
+              {t("viewJobAgain")} <ExternalLink className="h-3 w-3" />
             </Link>
           </div>
         )}
@@ -469,7 +472,7 @@ function CandidateApplicationsContent() {
       <Modal
         open={!!withdrawTarget}
         onClose={() => setWithdrawTarget(null)}
-        title="Rút hồ sơ ứng tuyển?"
+        title={t("withdrawModalTitle")}
         description={
           withdrawTarget
             ? `${withdrawTarget.jobTitle} — ${withdrawTarget.companyName}`
@@ -484,7 +487,7 @@ function CandidateApplicationsContent() {
               disabled={withdrawMutation.isPending}
               className="rounded-lg px-4 py-2 text-sm font-medium text-ink-soft transition hover:bg-sky disabled:opacity-60"
             >
-              Hủy
+              {t("cancelBtn")}
             </button>
             <button
               type="button"
@@ -497,18 +500,14 @@ function CandidateApplicationsContent() {
               {withdrawMutation.isPending && (
                 <Loader2 className="h-4 w-4 animate-spin" />
               )}
-              Xác nhận rút
+              {t("confirmWithdrawBtn")}
             </button>
           </>
         }
       >
         <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>
-            Sau khi rút, hồ sơ sẽ bị xóa khỏi danh sách ứng viên của nhà tuyển
-            dụng và <strong>không thể khôi phục</strong>. Bạn có thể nộp lại nếu
-            tin vẫn còn mở.
-          </p>
+          <p>{t("withdrawWarning")}</p>
         </div>
       </Modal>
     </div>

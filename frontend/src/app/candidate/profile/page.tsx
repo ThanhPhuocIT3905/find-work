@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
@@ -54,6 +55,7 @@ function CandidateProfileForm({
 }: {
   initialProfile: SeekerProfile;
 }) {
+  const t = useTranslations("candidateProfile");
   const { user, updateUser } = useAuth();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -83,12 +85,12 @@ function CandidateProfileForm({
 
   const completion = useMemo(() => {
     const checks = [
-      { label: "Họ và tên", done: fullName.trim().length >= 2 },
-      { label: "Số điện thoại", done: PHONE_PATTERN.test(phone.trim()) },
-      { label: "Chức danh mong muốn", done: title.trim().length > 0 },
-      { label: "Giới thiệu bản thân", done: bio.trim().length >= 30 },
-      { label: "CV đính kèm", done: !!resumeUrl },
-      { label: "Kỹ năng (ít nhất 1)", done: mergedSkills.length > 0 },
+      { label: t("checkFullName"), done: fullName.trim().length >= 2 },
+      { label: t("checkPhone"), done: PHONE_PATTERN.test(phone.trim()) },
+      { label: t("checkTitle"), done: title.trim().length > 0 },
+      { label: t("checkBio"), done: bio.trim().length >= 30 },
+      { label: t("checkCv"), done: !!resumeUrl },
+      { label: t("checkSkills"), done: mergedSkills.length > 0 },
     ];
     const done = checks.filter((item) => item.done).length;
     return {
@@ -97,7 +99,7 @@ function CandidateProfileForm({
       total: checks.length,
       percent: Math.round((done / checks.length) * 100),
     };
-  }, [fullName, phone, title, bio, resumeUrl, mergedSkills.length]);
+  }, [fullName, phone, title, bio, resumeUrl, mergedSkills.length, t]);
 
   const buildPayload = (overrideResumeUrl?: string): SeekerProfileRequest => ({
     fullName: fullName.trim(),
@@ -110,19 +112,19 @@ function CandidateProfileForm({
 
   const validate = (payload: SeekerProfileRequest): FieldErrors => {
     const next: FieldErrors = {};
-    if (!payload.fullName) next.fullName = "Vui lòng nhập họ và tên.";
+    if (!payload.fullName) next.fullName = t("errFullNameRequired");
     else if (payload.fullName.length < 2)
-      next.fullName = "Họ tên phải có ít nhất 2 ký tự.";
+      next.fullName = t("errFullNameMin");
     else if (payload.fullName.length > 100)
-      next.fullName = "Họ tên tối đa 100 ký tự.";
+      next.fullName = t("errFullNameMax");
 
     if (payload.phone && !PHONE_PATTERN.test(payload.phone)) {
-      next.phone = "Số điện thoại không hợp lệ (9-20 ký tự số).";
+      next.phone = t("errPhoneInvalid");
     }
-    if (payload.title.length > 120) next.title = "Chức danh tối đa 120 ký tự.";
-    if (payload.bio.length > 2000) next.bio = "Giới thiệu tối đa 2000 ký tự.";
+    if (payload.title.length > 120) next.title = t("errTitleMax");
+    if (payload.bio.length > 2000) next.bio = t("errBioMax");
     if (payload.resumeUrl && !URL_PATTERN.test(payload.resumeUrl)) {
-      next.resumeUrl = "Đường dẫn CV phải bắt đầu bằng http:// hoặc https://.";
+      next.resumeUrl = t("errResumeUrlInvalid");
     }
     return next;
   };
@@ -143,13 +145,13 @@ function CandidateProfileForm({
         });
       }
       queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
-      toast.success("Đã lưu hồ sơ ứng viên thành công!");
+      toast.success(t("saveSuccessToast"));
     },
     onError: (error) => {
       toast.error(
         getApiErrorMessage(
           error,
-          "Không thể lưu hồ sơ. Vui lòng kiểm tra lại thông tin.",
+          t("saveErrorToast"),
         ),
       );
     },
@@ -185,11 +187,11 @@ function CandidateProfileForm({
     if (!file) return;
 
     if (file.type !== "application/pdf") {
-      toast.error("Vui lòng chỉ tải lên tệp định dạng PDF.");
+      toast.error(t("pdfOnlyToast"));
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      toast.error("Kích thước file không được vượt quá 10MB.");
+      toast.error(t("fileTooLarge10Toast"));
       return;
     }
 
@@ -212,7 +214,7 @@ function CandidateProfileForm({
       toast.error(
         getApiErrorMessage(
           error,
-          "Lỗi khi tải CV lên máy chủ. Vui lòng thử lại.",
+          t("uploadErrorToast"),
         ),
       );
     } finally {
@@ -240,11 +242,11 @@ function CandidateProfileForm({
     if (!file) return;
 
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      toast.error("Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP.");
+      toast.error(t("avatarTypeToast"));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Ảnh vượt quá 5MB. Vui lòng chọn ảnh nhỏ hơn.");
+      toast.error(t("avatarSizeToast"));
       return;
     }
 
@@ -257,10 +259,10 @@ function CandidateProfileForm({
         formData,
       );
       await saveAvatar(upload.data.fileUrl);
-      toast.success("Đã cập nhật ảnh đại diện.");
+      toast.success(t("avatarUpdatedToast"));
     } catch (error) {
       toast.error(
-        getApiErrorMessage(error, "Không tải được ảnh. Vui lòng thử lại."),
+        getApiErrorMessage(error, t("avatarUploadErrorToast")),
       );
     } finally {
       setIsAvatarUploading(false);
@@ -271,10 +273,10 @@ function CandidateProfileForm({
     setIsAvatarUploading(true);
     try {
       await saveAvatar("");
-      toast.success("Đã gỡ ảnh đại diện.");
+      toast.success(t("avatarRemovedToast"));
     } catch (error) {
       toast.error(
-        getApiErrorMessage(error, "Không gỡ được ảnh. Vui lòng thử lại."),
+        getApiErrorMessage(error, t("avatarRemoveErrorToast")),
       );
     } finally {
       setIsAvatarUploading(false);
@@ -287,7 +289,7 @@ function CandidateProfileForm({
     const nextErrors = validate(payload);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
-      toast.error("Vui lòng kiểm tra lại các trường được đánh dấu.");
+      toast.error(t("checkFieldsToast"));
       return;
     }
     updateProfileMutation.mutate(payload);
@@ -299,14 +301,13 @@ function CandidateProfileForm({
       <div className="mb-6">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-sky px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-strong">
           <User className="h-3.5 w-3.5" />
-          Tài khoản ứng viên
+          {t("badge")}
         </span>
         <h1 className="mt-3 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-          Hồ sơ ứng viên &amp; CV
+          {t("title")}
         </h1>
         <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
-          Hoàn thiện thông tin và đính kèm CV để nhà tuyển dụng dễ dàng liên hệ
-          với bạn.
+          {t("subtitle")}
         </p>
       </div>
 
@@ -318,11 +319,10 @@ function CandidateProfileForm({
             </span>
             <div>
               <p className="text-sm font-bold text-ink">
-                Bước 2/2 · Hoàn thiện hồ sơ ứng viên
+                {t("stepTitle")}
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
-                Hồ sơ đã hoàn thành {completion.percent}%. Bổ sung chức danh, kỹ
-                năng và CV để tăng cơ hội được nhà tuyển dụng liên hệ.
+                {t("stepDesc", { percent: completion.percent })}
               </p>
             </div>
           </div>
@@ -332,13 +332,13 @@ function CandidateProfileForm({
               className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Tạo CV AI
+              {t("createAiCv")}
             </Link>
             <Link
               href="/jobs"
               className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 py-2 text-xs font-semibold text-ink-soft transition hover:bg-sky"
             >
-              Tìm việc làm
+              {t("findJobs")}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -352,7 +352,7 @@ function CandidateProfileForm({
           <section className="space-y-5 rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 sm:p-6">
             <h2 className="flex items-center gap-2 border-b border-line pb-3 text-base font-bold text-ink">
               <Briefcase className="h-5 w-5 text-muted" />
-              Thông tin chung
+              {t("generalInfo")}
             </h2>
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -361,7 +361,7 @@ function CandidateProfileForm({
                   htmlFor="fullName"
                   className="mb-1 block text-sm font-medium text-ink-soft"
                 >
-                  Họ và tên <span className="text-rose-500">*</span>
+                  {t("fullNameLabel")} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   id="fullName"
@@ -373,7 +373,7 @@ function CandidateProfileForm({
                     if (errors.fullName)
                       setErrors((c) => ({ ...c, fullName: undefined }));
                   }}
-                  placeholder="Ví dụ: Nguyễn Văn A"
+                  placeholder={t("fullNamePlaceholder")}
                   aria-invalid={!!errors.fullName}
                   className={`w-full rounded-lg border px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand/20 focus:outline-none ${
                     errors.fullName
@@ -393,7 +393,7 @@ function CandidateProfileForm({
                   htmlFor="phone"
                   className="mb-1 block text-sm font-medium text-ink-soft"
                 >
-                  Số điện thoại liên hệ
+                  {t("phoneLabel")}
                 </label>
                 <div className="relative">
                   <Phone className="absolute left-3 top-3 h-4 w-4 text-muted" />
@@ -407,7 +407,7 @@ function CandidateProfileForm({
                       if (errors.phone)
                         setErrors((c) => ({ ...c, phone: undefined }));
                     }}
-                    placeholder="0912 345 678"
+                    placeholder={t("phonePlaceholder")}
                     aria-invalid={!!errors.phone}
                     className={`w-full rounded-lg border py-2.5 pl-10 pr-4 text-sm focus:ring-2 focus:ring-brand/20 focus:outline-none ${
                       errors.phone
@@ -428,7 +428,7 @@ function CandidateProfileForm({
                   htmlFor="title"
                   className="mb-1 block text-sm font-medium text-ink-soft"
                 >
-                  Chức danh mong muốn / Vị trí hiện tại
+                  {t("titleLabel")}
                 </label>
                 <input
                   id="title"
@@ -440,7 +440,7 @@ function CandidateProfileForm({
                     if (errors.title)
                       setErrors((c) => ({ ...c, title: undefined }));
                   }}
-                  placeholder="Ví dụ: Senior Java Backend Developer / Fullstack Engineer"
+                  placeholder={t("titlePlaceholder")}
                   aria-invalid={!!errors.title}
                   className={`w-full rounded-lg border px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand/20 focus:outline-none ${
                     errors.title
@@ -460,7 +460,7 @@ function CandidateProfileForm({
                   htmlFor="bio"
                   className="mb-1 block text-sm font-medium text-ink-soft"
                 >
-                  Giới thiệu bản thân
+                  {t("bioLabel")}
                 </label>
                 <textarea
                   id="bio"
@@ -472,7 +472,7 @@ function CandidateProfileForm({
                     if (errors.bio)
                       setErrors((c) => ({ ...c, bio: undefined }));
                   }}
-                  placeholder="Mô tả ngắn gọn kinh nghiệm làm việc, thế mạnh và định hướng nghề nghiệp của bạn..."
+                  placeholder={t("bioPlaceholder")}
                   aria-invalid={!!errors.bio}
                   className={`w-full resize-none rounded-lg border px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand/20 focus:outline-none ${
                     errors.bio ? "border-rose-400 bg-rose-50/40" : "border-line"
@@ -485,7 +485,7 @@ function CandidateProfileForm({
                     </p>
                   ) : (
                     <span className="text-[11px] text-muted">
-                      Nêu bật kinh nghiệm, thành tích và điểm mạnh nổi bật.
+                      {t("bioHint")}
                     </span>
                   )}
                   <span className="text-[11px] text-muted">
@@ -500,7 +500,7 @@ function CandidateProfileForm({
           <section className="space-y-4 rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 sm:p-6">
             <h2 className="flex items-center gap-2 border-b border-line pb-3 text-base font-bold text-ink">
               <Sparkles className="h-5 w-5 text-amber-500" />
-              Kỹ năng chuyên môn
+              {t("skillsSection")}
             </h2>
 
             <div>
@@ -508,11 +508,11 @@ function CandidateProfileForm({
                 htmlFor="skill-input"
                 className="mb-1 block text-sm font-medium text-ink-soft"
               >
-                Nhập kỹ năng và nhấn{" "}
+                {t("skillsInputLabelPre")}
                 <kbd className="rounded border bg-sky px-1.5 py-0.5 text-xs">
                   Enter
-                </kbd>{" "}
-                hoặc dấu phẩy
+                </kbd>
+                {t("skillsInputLabelPost")}
               </label>
               <input
                 id="skill-input"
@@ -539,7 +539,7 @@ function CandidateProfileForm({
                   });
                   setSkillInput("");
                 }}
-                placeholder="Java, Spring Boot, React, Docker..."
+                placeholder={t("skillsPlaceholder")}
                 className="w-full rounded-lg border border-line px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand/20 focus:outline-none"
               />
             </div>
@@ -555,7 +555,7 @@ function CandidateProfileForm({
                     type="button"
                     onClick={() => handleRemoveSkill(skill)}
                     className="rounded-full p-0.5 transition hover:bg-line hover:text-rose-600"
-                    aria-label={`Xóa kỹ năng ${skill}`}
+                    aria-label={t("removeSkillAria", { skill })}
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -563,7 +563,7 @@ function CandidateProfileForm({
               ))}
               {mergedSkills.length === 0 && (
                 <p className="text-xs italic text-muted">
-                  Chưa có kỹ năng nào được thêm.
+                  {t("noSkills")}
                 </p>
               )}
             </div>
@@ -573,7 +573,7 @@ function CandidateProfileForm({
           <section className="space-y-4 rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 sm:p-6">
             <h2 className="flex items-center gap-2 border-b border-line pb-3 text-base font-bold text-ink">
               <FileText className="h-5 w-5 text-emerald-600" />
-              File CV / Resume (PDF)
+              {t("cvSection")}
             </h2>
 
             <input
@@ -589,7 +589,7 @@ function CandidateProfileForm({
                 <div className="flex flex-col items-center justify-center gap-2 py-4">
                   <Loader2 className="h-8 w-8 animate-spin text-brand" />
                   <p className="text-sm font-medium text-ink-soft">
-                    Đang tải CV lên máy chủ...
+                    {t("uploadingCv")}
                   </p>
                 </div>
               ) : resumeUrl ? (
@@ -598,15 +598,15 @@ function CandidateProfileForm({
                     <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-emerald-900">
-                        CV hiện tại đã sẵn sàng
+                        {t("cvReady")}
                       </p>
                       <p className="text-xs text-emerald-700">
-                        Tệp PDF đã lưu và cũng hiển thị trong{" "}
+                        {t("cvSavedDesc")}
                         <Link
                           href="/cv"
                           className="font-semibold underline underline-offset-2"
                         >
-                          CV của tôi
+                          {t("myCvsLink")}
                         </Link>
                         .
                       </p>
@@ -619,14 +619,14 @@ function CandidateProfileForm({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700"
                     >
-                      Xem CV <ExternalLink className="h-3 w-3" />
+                      {t("viewCv")} <ExternalLink className="h-3 w-3" />
                     </a>
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-sky"
                     >
-                      Tải CV khác
+                      {t("uploadAnotherCv")}
                     </button>
                   </div>
                 </div>
@@ -634,17 +634,17 @@ function CandidateProfileForm({
                 <div className="py-4">
                   <Upload className="mx-auto mb-2 h-10 w-10 text-muted" />
                   <p className="text-sm font-medium text-ink-soft">
-                    Tải lên tệp CV của bạn
+                    {t("uploadCvTitle")}
                   </p>
                   <p className="mb-4 mt-1 text-xs text-muted">
-                    Hỗ trợ định dạng PDF (dung lượng tối đa 10MB)
+                    {t("uploadCvHint")}
                   </p>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     className="rounded-lg bg-sky px-4 py-2 text-sm font-medium text-brand transition hover:bg-sky"
                   >
-                    Chọn file từ máy tính
+                    {t("chooseFile")}
                   </button>
                 </div>
               )}
@@ -661,7 +661,7 @@ function CandidateProfileForm({
               href="/candidate/applications"
               className="rounded-lg border border-line px-5 py-2.5 text-center text-sm font-semibold text-ink-soft transition hover:bg-sky"
             >
-              Việc đã nộp
+              {t("appliedJobs")}
             </Link>
             <button
               type="submit"
@@ -671,7 +671,7 @@ function CandidateProfileForm({
               {updateProfileMutation.isPending && (
                 <Loader2 className="h-4 w-4 animate-spin" />
               )}
-              Lưu thay đổi hồ sơ
+              {t("saveChanges")}
             </button>
           </div>
         </form>
@@ -687,7 +687,7 @@ function CandidateProfileForm({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={avatarUrl}
-                      alt={fullName || user?.fullName || "Ảnh đại diện"}
+                      alt={fullName || user?.fullName || t("avatarAlt")}
                       className="h-full w-full object-cover"
                     />
                   ) : (
@@ -699,8 +699,8 @@ function CandidateProfileForm({
                   onClick={() => avatarInputRef.current?.click()}
                   disabled={isAvatarUploading}
                   className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-brand text-white shadow-sm transition hover:bg-brand-strong disabled:opacity-70"
-                  aria-label="Đổi ảnh đại diện"
-                  title="Đổi ảnh đại diện"
+                  aria-label={t("changeAvatarAria")}
+                  title={t("changeAvatarAria")}
                 >
                   {isAvatarUploading ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -718,7 +718,7 @@ function CandidateProfileForm({
               </div>
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-ink">
-                  {fullName || user?.fullName || "Ứng viên"}
+                  {fullName || user?.fullName || t("defaultCandidateName")}
                 </p>
                 <p className="flex items-center gap-1 truncate text-xs text-muted">
                   <Mail className="h-3 w-3" />
@@ -735,7 +735,7 @@ function CandidateProfileForm({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[11px] font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-60"
               >
                 <Upload className="h-3 w-3" />
-                {avatarUrl ? "Đổi ảnh đại diện" : "Tải ảnh đại diện"}
+                {avatarUrl ? t("changeAvatar") : t("uploadAvatar")}
               </button>
               {avatarUrl && (
                 <button
@@ -744,18 +744,18 @@ function CandidateProfileForm({
                   disabled={isAvatarUploading}
                   className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium text-muted transition hover:text-rose-600 disabled:opacity-60"
                 >
-                  <X className="h-3 w-3" /> Gỡ ảnh
+                  <X className="h-3 w-3" /> {t("removeAvatar")}
                 </button>
               )}
             </div>
             <p className="mt-1.5 text-[10px] text-muted">
-              JPG, PNG hoặc WEBP, tối đa 5MB.
+              {t("avatarHint")}
             </p>
 
             <div className="mt-4">
               <div className="mb-1.5 flex items-center justify-between text-xs">
                 <span className="font-semibold text-ink-soft">
-                  Mức độ hoàn thiện
+                  {t("completionLabel")}
                 </span>
                 <span className="font-bold text-brand">
                   {completion.percent}%
@@ -798,18 +798,18 @@ function CandidateProfileForm({
           <div className="rounded-2xl border border-line bg-canvas p-5">
             <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
               <Lightbulb className="h-4 w-4" />
-              Mẹo tăng tỷ lệ được gọi phỏng vấn
+              {t("tipsTitle")}
             </h3>
             <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink-soft">
-              <li>• Đặt chức danh rõ ràng, đúng vị trí bạn muốn ứng tuyển.</li>
-              <li>• Liệt kê kỹ năng theo công nghệ cụ thể (Java, React...).</li>
-              <li>• Cập nhật CV PDF mới nhất trước khi nộp hồ sơ.</li>
+              <li>{t("tip1")}</li>
+              <li>{t("tip2")}</li>
+              <li>{t("tip3")}</li>
             </ul>
             <Link
               href="/jobs"
               className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
             >
-              Tìm việc phù hợp <ArrowRight className="h-3 w-3" />
+              {t("findMatchingJobs")} <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
         </aside>
@@ -819,6 +819,7 @@ function CandidateProfileForm({
 }
 
 function CandidateProfileContent() {
+  const t = useTranslations("candidateProfile");
   const { user } = useAuth();
   const profileQuery = useQuery<SeekerProfile>({
     queryKey: ["candidate-profile", user?.id],
@@ -831,17 +832,17 @@ function CandidateProfileContent() {
   });
 
   if (profileQuery.isLoading) {
-    return <LoadingState message="Đang tải hồ sơ ứng viên..." />;
+    return <LoadingState message={t("loadingProfile")} />;
   }
 
   if (profileQuery.isError) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
         <ErrorState
-          title="Không thể tải hồ sơ"
+          title={t("loadErrorTitle")}
           message={getApiErrorMessage(
             profileQuery.error,
-            "Không thể tải hồ sơ ứng viên của bạn.",
+            t("loadErrorMsg"),
           )}
           onRetry={() => profileQuery.refetch()}
         />
@@ -855,8 +856,8 @@ function CandidateProfileContent() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
         <ErrorState
-          title="Không tìm thấy hồ sơ"
-          message="Hồ sơ ứng viên chưa được khởi tạo. Vui lòng thử tải lại trang."
+          title={t("notFoundTitle")}
+          message={t("notFoundMsg")}
           onRetry={() => profileQuery.refetch()}
         />
       </div>

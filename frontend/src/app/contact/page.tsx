@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { PageHero } from "@/components/layout/PageHero";
 import { toast } from "sonner";
 import {
@@ -16,33 +17,37 @@ import {
   Users,
 } from "lucide-react";
 
-const TOPICS = [
-  "Hỗ trợ ứng viên",
-  "Hỗ trợ nhà tuyển dụng",
-  "Báo cáo tin tuyển dụng",
-  "Góp ý sản phẩm",
-  "Khác",
-];
+const TOPIC_KEYS = [
+  "topicCandidate",
+  "topicRecruiter",
+  "topicReport",
+  "topicFeedback",
+  "topicOther",
+] as const;
 
 export default function ContactPage() {
+  const t = useTranslations("contactPage");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [topic, setTopic] = useState(TOPICS[0]);
+  const [topicKey, setTopicKey] = useState<(typeof TOPIC_KEYS)[number]>(
+    TOPIC_KEYS[0],
+  );
   const [message, setMessage] = useState("");
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
 
     if (!fullName.trim() || !email.trim() || !message.trim()) {
-      toast.error("Vui lòng điền đầy đủ họ tên, email và nội dung cần hỗ trợ.");
+      toast.error(t("validationErrorToast"));
       return;
     }
 
-    const subject = `[FindWork] ${topic} — ${fullName.trim()}`;
+    const topicLabel = t(topicKey);
+    const subject = `${t("mailSubjectPrefix")} ${topicLabel} — ${fullName.trim()}`;
     const body = [
-      `Họ tên: ${fullName.trim()}`,
-      `Email liên hệ: ${email.trim()}`,
-      `Chủ đề: ${topic}`,
+      `${t("mailBodyName")} ${fullName.trim()}`,
+      `${t("mailBodyEmail")} ${email.trim()}`,
+      `${t("mailBodyTopic")} ${topicLabel}`,
       "",
       message.trim(),
     ].join("\n");
@@ -50,25 +55,24 @@ export default function ContactPage() {
     window.location.href = `mailto:contact@findwork.vn?subject=${encodeURIComponent(
       subject,
     )}&body=${encodeURIComponent(body)}`;
-    toast.success("Đã mở ứng dụng email để gửi yêu cầu hỗ trợ.");
+    toast.success(t("mailOpenedToast"));
   };
 
   return (
     <div className="cl-container space-y-6 py-6">
       <PageHero
-        eyebrow="Liên hệ & hỗ trợ"
-        title="Chúng tôi luôn sẵn sàng lắng nghe"
-        description="Gửi câu hỏi, góp ý hoặc báo cáo vấn đề cho FindWork. Đội ngũ hỗ trợ sẽ phản hồi qua email trong thời gian sớm nhất."
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        description={t("description")}
         icon={MessageSquare}
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Form */}
         <section className="lg:col-span-2 rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-6 sm:p-8">
-          <h2 className="text-lg font-bold text-ink">Gửi yêu cầu hỗ trợ</h2>
+          <h2 className="text-lg font-bold text-ink">{t("formTitle")}</h2>
           <p className="mt-1 text-xs text-muted">
-            Điền thông tin bên dưới, chúng tôi sẽ phản hồi qua email bạn cung
-            cấp.
+            {t("formSubtitle")}
           </p>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
@@ -78,14 +82,14 @@ export default function ContactPage() {
                   htmlFor="full-name"
                   className="mb-1 block text-sm font-medium text-ink-soft"
                 >
-                  Họ và tên <span className="text-rose-500">*</span>
+                  {t("fullNameLabel")} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   id="full-name"
                   type="text"
                   value={fullName}
                   onChange={(event) => setFullName(event.target.value)}
-                  placeholder="Nguyễn Văn A"
+                  placeholder={t("fullNamePlaceholder")}
                   required
                   className="w-full rounded-lg border border-line px-3.5 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/10 focus:outline-none focus:ring-2 focus:ring-brand/10"
                 />
@@ -95,14 +99,14 @@ export default function ContactPage() {
                   htmlFor="email"
                   className="mb-1 block text-sm font-medium text-ink-soft"
                 >
-                  Email <span className="text-rose-500">*</span>
+                  {t("emailLabel")} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   id="email"
                   type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="ban@example.com"
+                  placeholder={t("emailPlaceholder")}
                   required
                   className="w-full rounded-lg border border-line px-3.5 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/10 focus:outline-none focus:ring-2 focus:ring-brand/10"
                 />
@@ -114,17 +118,19 @@ export default function ContactPage() {
                 htmlFor="topic"
                 className="mb-1 block text-sm font-medium text-ink-soft"
               >
-                Chủ đề
+                {t("topicLabel")}
               </label>
               <select
                 id="topic"
-                value={topic}
-                onChange={(event) => setTopic(event.target.value)}
+                value={topicKey}
+                onChange={(event) =>
+                  setTopicKey(event.target.value as (typeof TOPIC_KEYS)[number])
+                }
                 className="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/10 focus:outline-none focus:ring-2 focus:ring-brand/10"
               >
-                {TOPICS.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
+                {TOPIC_KEYS.map((key) => (
+                  <option key={key} value={key}>
+                    {t(key)}
                   </option>
                 ))}
               </select>
@@ -135,7 +141,7 @@ export default function ContactPage() {
                 htmlFor="message"
                 className="mb-1 block text-sm font-medium text-ink-soft"
               >
-                Nội dung <span className="text-rose-500">*</span>
+                {t("messageLabel")} <span className="text-rose-500">*</span>
               </label>
               <textarea
                 id="message"
@@ -143,26 +149,26 @@ export default function ContactPage() {
                 maxLength={3000}
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
-                placeholder="Mô tả chi tiết câu hỏi hoặc vấn đề bạn gặp phải..."
+                placeholder={t("messagePlaceholder")}
                 required
                 className="w-full resize-none rounded-lg border border-line px-3.5 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/10 focus:outline-none focus:ring-2 focus:ring-brand/10"
               />
               <p className="mt-1 text-right text-[11px] text-muted">
-                {message.length}/3000 ký tự
+                {t("charCount", { count: message.length })}
               </p>
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="flex items-center gap-1.5 text-[11px] text-muted">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                Thông tin của bạn chỉ dùng để phản hồi yêu cầu này.
+                {t("privacyHint")}
               </p>
               <button
                 type="submit"
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong"
               >
                 <Send className="h-4 w-4" />
-                Gửi yêu cầu
+                {t("submitBtn")}
               </button>
             </div>
           </form>
@@ -171,7 +177,7 @@ export default function ContactPage() {
         {/* Thông tin liên hệ */}
         <aside className="space-y-4">
           <div className="cl-card p-6">
-            <h2 className="text-sm font-bold text-ink">Thông tin liên hệ</h2>
+            <h2 className="text-sm font-bold text-ink">{t("contactInfoTitle")}</h2>
             <ul className="mt-4 space-y-3 text-sm text-ink-soft">
               <li>
                 <a
@@ -183,7 +189,7 @@ export default function ContactPage() {
                   </span>
                   <span>
                     <span className="block text-xs font-semibold text-ink">
-                      Email
+                      {t("infoEmailLabel")}
                     </span>
                     <span className="text-xs text-muted">
                       contact@findwork.vn
@@ -201,7 +207,7 @@ export default function ContactPage() {
                   </span>
                   <span>
                     <span className="block text-xs font-semibold text-ink">
-                      Điện thoại
+                      {t("infoPhoneLabel")}
                     </span>
                     <span className="text-xs text-muted">(028) 1234 5678</span>
                   </span>
@@ -213,9 +219,9 @@ export default function ContactPage() {
                 </span>
                 <span>
                   <span className="block text-xs font-semibold text-ink">
-                    Địa chỉ
+                    {t("infoAddressLabel")}
                   </span>
-                  <span className="text-xs text-muted">Đà Nẵng, Việt Nam</span>
+                  <span className="text-xs text-muted">{t("infoAddressValue")}</span>
                 </span>
               </li>
               <li className="flex items-start gap-3 p-2">
@@ -224,10 +230,10 @@ export default function ContactPage() {
                 </span>
                 <span>
                   <span className="block text-xs font-semibold text-ink">
-                    Giờ hỗ trợ
+                    {t("infoHoursLabel")}
                   </span>
                   <span className="text-xs text-muted">
-                    Thứ 2 – Thứ 6, 8:00 – 17:30
+                    {t("infoHoursValue")}
                   </span>
                 </span>
               </li>
@@ -239,17 +245,16 @@ export default function ContactPage() {
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky text-brand">
                 <HelpCircle className="h-4 w-4" />
               </span>
-              Câu hỏi thường gặp
+              {t("faqTitle")}
             </h3>
             <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">
-              Nhiều thắc mắc đã được giải đáp trong trung tâm hỗ trợ. Hãy kiểm
-              tra trước khi gửi yêu cầu để tiết kiệm thời gian.
+              {t("faqDesc")}
             </p>
             <Link
               href="/faq"
               className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
             >
-              Xem câu hỏi thường gặp →
+              {t("faqLink")}
             </Link>
           </div>
 
@@ -258,11 +263,10 @@ export default function ContactPage() {
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky text-brand">
                 <Users className="h-4 w-4" />
               </span>
-              Dành cho nhà tuyển dụng
+              {t("recruiterTitle")}
             </h3>
             <p className="mt-1.5 text-xs leading-relaxed text-muted">
-              Cần tư vấn về đăng tin, quản lý hồ sơ hoặc gói dịch vụ? Chọn chủ
-              đề “Hỗ trợ nhà tuyển dụng” trong biểu mẫu để được ưu tiên xử lý.
+              {t("recruiterDesc")}
             </p>
           </div>
         </aside>

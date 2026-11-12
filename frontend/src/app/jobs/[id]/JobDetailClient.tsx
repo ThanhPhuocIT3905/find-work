@@ -2,6 +2,8 @@
 
 import { Suspense, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useLanguage } from "@/context/LanguageContext";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/axios";
 import { Job, PageResponse } from "@/types/job";
@@ -16,10 +18,11 @@ import {
   formatSalary,
   formatDate,
   isJobOpen,
-  JOB_TYPE_LABELS,
+  getJobTypeLabel,
   daysUntil,
   initials,
 } from "@/lib/format";
+import { translateCategory, translateLocation } from "@/lib/job-categories";
 import { JobStatusBadge } from "@/components/ui/status-badge";
 import { Modal } from "@/components/ui/modal";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -55,6 +58,8 @@ import { coverLetterApi } from "@/lib/cover-letters";
 import { companyPath, idFromParam } from "@/lib/urls";
 
 function JobDetailContent() {
+  const t = useTranslations("jobDetail");
+  const { locale } = useLanguage();
   const params = useParams<{ id: string }>();
   // URL có thể là /jobs/<slug>-<uuid>; API vẫn cần uuid.
   const jobId = idFromParam(params.id);
@@ -167,7 +172,7 @@ function JobDetailContent() {
       return res.data;
     },
     onSuccess: () => {
-      toast.success("Nộp hồ sơ ứng tuyển thành công!");
+      toast.success(t("applySuccessToast"));
       setIsApplyModalOpen(false);
       setCoverLetter("");
       queryClient.invalidateQueries({ queryKey: ["my-application", jobId] });
@@ -175,20 +180,18 @@ function JobDetailContent() {
       queryClient.invalidateQueries({ queryKey: ["job-detail", jobId] });
     },
     onError: (error) => {
-      toast.error(
-        getApiErrorMessage(error, "Ứng tuyển thất bại. Vui lòng thử lại."),
-      );
+      toast.error(getApiErrorMessage(error, t("applyErrorToast")));
     },
   });
 
   const openApplyModal = () => {
     if (!user) {
-      toast.error("Vui lòng đăng nhập tài khoản Ứng viên để nộp đơn!");
+      toast.error(t("loginRequiredToast"));
       router.push(`/login?redirect=${encodeURIComponent(`/jobs/${params.id}`)}`);
       return;
     }
     if (!isCandidate) {
-      toast.error("Chỉ tài khoản Ứng viên mới có thể nộp hồ sơ!");
+      toast.error(t("candidateOnlyToast"));
       return;
     }
     setResumeUrl(profileQuery.data?.resumeUrl || "");
@@ -205,7 +208,7 @@ function JobDetailContent() {
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
-      toast.error("CV không được vượt quá 10MB.");
+      toast.error(t("fileTooLargeToast"));
       return;
     }
 
@@ -221,11 +224,9 @@ function JobDetailContent() {
         },
       );
       setResumeUrl(res.data.fileUrl);
-      toast.success("Tải CV lên thành công!");
+      toast.success(t("uploadSuccessToast"));
     } catch (error) {
-      toast.error(
-        getApiErrorMessage(error, "Tải CV thất bại. Vui lòng thử lại."),
-      );
+      toast.error(getApiErrorMessage(error, t("uploadErrorToast")));
     } finally {
       setUploading(false);
       event.target.value = "";
@@ -235,7 +236,7 @@ function JobDetailContent() {
   const handleUseCv = async () => {
     const cv = cvsQuery.data?.find((item) => item.id === selectedCvId);
     if (!cv) {
-      toast.error("Vui lòng chọn CV bạn muốn dùng.");
+      toast.error(t("selectCvFirstToast"));
       return;
     }
 
@@ -257,14 +258,9 @@ function JobDetailContent() {
         { headers: { "Content-Type": "multipart/form-data" } },
       );
       setResumeUrl(upload.data.fileUrl);
-      toast.success(`Đã đính kèm CV "${cv.name}".`);
+      toast.success(t("cvAttachedToast", { name: cv.name }));
     } catch (error) {
-      toast.error(
-        getApiErrorMessage(
-          error,
-          "Không thể dùng CV này. Vui lòng thử lại hoặc tải CV từ máy.",
-        ),
-      );
+      toast.error(getApiErrorMessage(error, t("cvAttachErrorToast")));
     } finally {
       setCvExporting(false);
     }
@@ -273,9 +269,7 @@ function JobDetailContent() {
   const handleApply = (event: React.FormEvent) => {
     event.preventDefault();
     if (!resumeUrl.trim() && !profileQuery.data?.resumeUrl) {
-      toast.error(
-        "Vui lòng tải lên CV hoặc cập nhật CV trong hồ sơ trước khi ứng tuyển.",
-      );
+      toast.error(t("cvMissingToast"));
       return;
     }
     applyMutation.mutate();
@@ -284,16 +278,14 @@ function JobDetailContent() {
   const handleToggleSaved = () => {
     if (!job) return;
     const nowSaved = toggleSaved(job);
-    toast.success(
-      nowSaved ? "Đã lưu tin tuyển dụng." : "Đã bỏ lưu tin tuyển dụng.",
-    );
+    toast.success(nowSaved ? t("savedToast") : t("unsavedToast"));
   };
 
   const handleShare = async () => {
     const url = window.location.href;
     const shareData = {
-      title: job?.title ? `${job.title} — ${companyName}` : "Tin tuyển dụng",
-      text: job?.title ? `Cơ hội việc làm: ${job.title}` : undefined,
+      title: job?.title ? `${job.title} — ${companyName}` : t("jobs"),
+      text: job?.title ? `${job.title}` : undefined,
       url,
     };
 
@@ -303,33 +295,28 @@ function JobDetailContent() {
         return;
       }
       await navigator.clipboard.writeText(url);
-      toast.success("Đã sao chép liên kết tin tuyển dụng.");
+      toast.success(t("shareCopiedToast"));
     } catch (error) {
       if ((error as Error)?.name === "AbortError") return;
       try {
         await navigator.clipboard.writeText(url);
-        toast.success("Đã sao chép liên kết tin tuyển dụng.");
+        toast.success(t("shareCopiedToast"));
       } catch {
-        toast.error(
-          "Không thể chia sẻ. Vui lòng sao chép liên kết trên thanh địa chỉ.",
-        );
+        toast.error(t("shareErrorToast"));
       }
     }
   };
 
   if (jobQuery.isLoading || authLoading) {
-    return <LoadingState message="Đang nạp chi tiết việc làm..." />;
+    return <LoadingState message={t("loading")} />;
   }
 
   if (jobQuery.isError || !job) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16">
         <ErrorState
-          title="Không tìm thấy việc làm"
-          message={getApiErrorMessage(
-            jobQuery.error,
-            "Tin tuyển dụng này không tồn tại, đã bị đóng hoặc bạn không có quyền xem.",
-          )}
+          title={t("notFoundTitle")}
+          message={getApiErrorMessage(jobQuery.error, t("notFoundDesc"))}
           onRetry={() => jobQuery.refetch()}
         />
         <div className="mt-4 text-center">
@@ -337,14 +324,14 @@ function JobDetailContent() {
             href="/jobs"
             className="text-sm font-semibold text-brand hover:underline"
           >
-            ← Quay lại danh sách việc làm
+            {t("backToJobs")}
           </Link>
         </div>
       </div>
     );
   }
 
-  const companyName = job.company?.name || "Doanh nghiệp tuyển dụng";
+  const companyName = job.company?.name || t("defaultCompany");
   const open = isJobOpen(job);
   const remainingDays = daysUntil(job.deadline);
   const applied = !!existingApplication;
@@ -357,11 +344,11 @@ function JobDetailContent() {
       {/* Breadcrumb */}
       <nav className="flex flex-wrap items-center gap-1 text-xs text-muted">
         <Link href="/" className="hover:text-brand">
-          Trang chủ
+          {t("home")}
         </Link>
         <ChevronRight className="h-3 w-3" />
         <Link href="/jobs" className="hover:text-brand">
-          Việc làm
+          {t("jobs")}
         </Link>
         <ChevronRight className="h-3 w-3" />
         <span className="line-clamp-1 max-w-[280px] font-medium text-ink-soft">
@@ -375,18 +362,17 @@ function JobDetailContent() {
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
             <p className="font-semibold">
-              Tin tuyển dụng này hiện không nhận hồ sơ
+              {t("closedTitle")}
             </p>
             <p className="text-xs text-amber-700">
               {job.status === "CLOSED"
-                ? "Nhà tuyển dụng đã đóng tin này."
+                ? t("closedReason")
                 : job.status === "EXPIRED" ||
                     remainingDays === null ||
                     remainingDays < 0
-                  ? "Tin đã hết hạn nộp hồ sơ."
-                  : "Tin đang ở trạng thái tạm dừng."}{" "}
-              Bạn vẫn có thể tham khảo nội dung và xem các việc làm tương tự bên
-              dưới.
+                  ? t("expiredReason")
+                  : t("pausedReason")}{" "}
+              {t("closedDesc")}
             </p>
           </div>
         </div>
@@ -430,7 +416,7 @@ function JobDetailContent() {
                   href={`/jobs?category=${encodeURIComponent(job.category)}`}
                   className="inline-flex items-center rounded-full bg-sky px-2.5 py-0.5 text-[11px] font-semibold text-brand-strong transition hover:bg-sky"
                 >
-                  {job.category}
+                  {translateCategory(job.category, locale)}
                 </Link>
               )}
             </div>
@@ -438,15 +424,15 @@ function JobDetailContent() {
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted">
               <span className="flex items-center gap-1 text-sm font-semibold text-ink">
                 <DollarSign className="h-4 w-4" />
-                {formatSalary(job)}
+                {formatSalary(job, locale)}
               </span>
               <span className="flex items-center gap-1">
                 <MapPin className="h-4 w-4 text-muted" />
-                {job.location || "Toàn quốc"}
+                {job.location ? translateLocation(job.location, locale) : t("nationwide")}
               </span>
               <span className="flex items-center gap-1">
                 <Briefcase className="h-4 w-4 text-muted" />
-                {JOB_TYPE_LABELS[job.jobType] ?? job.jobType}
+                {getJobTypeLabel(job.jobType, locale)}
               </span>
               {job.experience && (
                 <span className="flex items-center gap-1">
@@ -463,19 +449,19 @@ function JobDetailContent() {
               <span className="flex items-center gap-1">
                 <Clock className="h-4 w-4 text-muted" />
                 {job.deadline
-                  ? `Hạn nộp: ${formatDate(job.deadline)}`
-                  : "Tuyển liên tục"}
+                  ? t("deadlineLabel", { date: formatDate(job.deadline) })
+                  : t("continuousHiring")}
               </span>
               {typeof job.applicationCount === "number" &&
                 job.applicationCount > 0 && (
                   <span className="flex items-center gap-1">
                     <Users className="h-4 w-4 text-muted" />
-                    {job.applicationCount} ứng viên
+                    {t("applicantsCount", { count: job.applicationCount })}
                   </span>
                 )}
               <span className="flex items-center gap-1">
                 <CalendarDays className="h-4 w-4 text-muted" />
-                Đăng {formatDate(job.createdAt)}
+                {t("postedDate", { date: formatDate(job.createdAt) })}
               </span>
             </div>
           </div>
@@ -486,13 +472,13 @@ function JobDetailContent() {
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
                 <CheckCircle2 className="h-4 w-4" />
-                Đã ứng tuyển
+                {t("appliedBadge")}
               </div>
               <Link
                 href="/candidate/applications"
                 className="text-center text-xs font-semibold text-brand hover:underline"
               >
-                Theo dõi trạng thái hồ sơ →
+                {t("trackApplication")}
               </Link>
             </div>
           ) : (
@@ -502,7 +488,7 @@ function JobDetailContent() {
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(8,102,217,0.24)] transition hover:bg-brand-strong disabled:cursor-not-allowed disabled:bg-slate-300"
             >
               <Send className="h-4 w-4" />
-              {open ? "Ứng tuyển ngay" : "Đã hết hạn ứng tuyển"}
+              {open ? t("applyNowBtn") : t("expiredBtn")}
             </button>
           )}
           <div className="mt-2 grid grid-cols-2 gap-2">
@@ -519,7 +505,7 @@ function JobDetailContent() {
               <Bookmark
                 className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`}
               />
-              {saved ? "Đã lưu" : "Lưu tin"}
+              {saved ? t("savedBtn") : t("saveBtn")}
             </button>
             <button
               type="button"
@@ -527,11 +513,11 @@ function JobDetailContent() {
               className="flex items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-2 py-2 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand"
             >
               <Share2 className="h-3.5 w-3.5" />
-              Chia sẻ
+              {t("shareBtn")}
             </button>
           </div>
           <p className="mt-2 text-center text-[11px] text-muted">
-            Đăng ngày {formatDate(job.createdAt)}
+            {t("postedDay", { date: formatDate(job.createdAt) })}
           </p>
         </div>
       </div>
@@ -540,20 +526,20 @@ function JobDetailContent() {
         {/* Nội dung chi tiết */}
         <div className="space-y-5 lg:col-span-2">
           <section className="cl-card p-6 sm:p-7">
-            <SectionHeading icon={FileText} title="Mô tả công việc" />
+            <SectionHeading icon={FileText} title={t("jobDescTitle")} />
             <JobContent text={job.description} className="mt-4" />
           </section>
 
           {job.requirements && (
             <section className="cl-card p-6 sm:p-7">
-              <SectionHeading icon={CheckCircle2} title="Yêu cầu ứng viên" />
+              <SectionHeading icon={CheckCircle2} title={t("requirementsTitle")} />
               <JobContent text={job.requirements} className="mt-4" />
             </section>
           )}
 
           {job.benefits && (
             <section className="cl-card p-6 sm:p-7">
-              <SectionHeading icon={Sparkles} title="Quyền lợi ứng viên" />
+              <SectionHeading icon={Sparkles} title={t("benefitsTitle")} />
               <JobContent text={job.benefits} className="mt-4" />
             </section>
           )}
@@ -564,23 +550,23 @@ function JobDetailContent() {
             job.quantity ||
             job.workMode) && (
             <section className="cl-card p-6 sm:p-7">
-              <SectionHeading icon={Briefcase} title="Thông tin chung" />
+              <SectionHeading icon={Briefcase} title={t("generalInfoTitle")} />
               <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {job.experience && (
-                  <InfoTile label="Kinh nghiệm" value={job.experience} />
+                  <InfoTile label={t("experienceLabel")} value={job.experience} />
                 )}
-                {job.level && <InfoTile label="Cấp bậc" value={job.level} />}
+                {job.level && <InfoTile label={t("levelLabel")} value={job.level} />}
                 {job.education && (
-                  <InfoTile label="Học vấn" value={job.education} />
+                  <InfoTile label={t("educationLabel")} value={job.education} />
                 )}
                 {job.quantity && (
                   <InfoTile
-                    label="Số lượng tuyển"
-                    value={`${job.quantity} người`}
+                    label={t("quantityLabel")}
+                    value={t("quantityValue", { count: job.quantity })}
                   />
                 )}
                 {job.workMode && (
-                  <InfoTile label="Hình thức làm việc" value={job.workMode} />
+                  <InfoTile label={t("workModeLabel")} value={job.workMode} />
                 )}
               </dl>
             </section>
@@ -588,7 +574,7 @@ function JobDetailContent() {
 
           {job.skills && job.skills.length > 0 && (
             <section className="cl-card p-6 sm:p-7">
-              <SectionHeading icon={Wand2} title="Kỹ năng yêu cầu" />
+              <SectionHeading icon={Wand2} title={t("skillsTitle")} />
               <div className="mt-4 flex flex-wrap gap-2">
                 {job.skills.map((skill) => (
                   <Link
@@ -606,7 +592,7 @@ function JobDetailContent() {
           {/* Việc làm tương tự */}
           {similarJobs.length > 0 && (
             <section className="space-y-4">
-              <h2 className="text-lg font-bold text-ink">Việc làm tương tự</h2>
+              <h2 className="text-lg font-bold text-ink">{t("similarJobsTitle")}</h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {similarJobs.map((item) => (
                   <JobCard key={item.id} job={item} variant="box" />
@@ -619,7 +605,7 @@ function JobDetailContent() {
         {/* Sidebar công ty */}
         <aside className="space-y-5 self-start lg:sticky lg:top-24">
           <div className="cl-card space-y-4 p-5">
-            <h3 className="text-sm font-bold text-ink">Thông tin công ty</h3>
+            <h3 className="text-sm font-bold text-ink">{t("companyInfoTitle")}</h3>
 
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-1 text-sm font-bold text-brand">
@@ -650,15 +636,14 @@ function JobDetailContent() {
                 {job.company?.location && (
                   <p className="flex items-center gap-1 truncate text-xs text-muted">
                     <MapPin className="h-3 w-3 shrink-0" />
-                    <span className="truncate">{job.company.location}</span>
+                    <span className="truncate">{translateLocation(job.company.location, locale)}</span>
                   </p>
                 )}
               </div>
             </div>
 
             <p className="line-clamp-4 text-xs leading-relaxed text-ink-soft">
-              {job.company?.description ||
-                "Công ty chưa cập nhật mô tả chi tiết."}
+              {job.company?.description || t("noCompanyDesc")}
             </p>
 
             {job.company?.id && (
@@ -666,7 +651,7 @@ function JobDetailContent() {
                 className="flex items-center justify-center gap-1.5 rounded-xl border border-brand/25 bg-sky px-3 py-2 text-xs font-semibold text-brand-strong transition hover:border-brand/50 hover:bg-brand-soft"
               >
                 <Building2 className="h-3.5 w-3.5" />
-                Xem trang công ty
+                {t("viewCompanyPage")}
                 <ArrowRight className="h-3 w-3" />
               </Link>
             )}
@@ -679,7 +664,7 @@ function JobDetailContent() {
                 className="flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
               >
                 <Globe className="h-3.5 w-3.5" />
-                Website công ty
+                {t("companyWebsite")}
                 <ExternalLink className="h-3 w-3" />
               </a>
             )}
@@ -690,19 +675,19 @@ function JobDetailContent() {
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky text-brand">
                 <FileText className="h-4 w-4" />
               </span>
-              Mẹo ứng tuyển
+              {t("tipsTitle")}
             </h3>
             <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-ink-soft">
-              <li>• Cập nhật CV và kỹ năng trong hồ sơ trước khi ứng tuyển.</li>
-              <li>• Viết thư giới thiệu ngắn gọn, nêu rõ điểm mạnh phù hợp.</li>
-              <li>• Theo dõi trạng thái hồ sơ tại mục “Việc đã nộp”.</li>
+              <li>{t("tip1")}</li>
+              <li>{t("tip2")}</li>
+              <li>{t("tip3")}</li>
             </ul>
             {isCandidate && (
               <Link
                 href="/candidate/profile"
                 className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
               >
-                Cập nhật hồ sơ
+                {t("updateProfileLink")}
                 <ArrowRight className="h-3 w-3" />
               </Link>
             )}
@@ -717,7 +702,7 @@ function JobDetailContent() {
             type="button"
             onClick={handleToggleSaved}
             aria-pressed={saved}
-            aria-label={saved ? "Bỏ lưu tin tuyển dụng" : "Lưu tin tuyển dụng"}
+            aria-label={saved ? t("unsaveAria") : t("saveAria")}
             className={`flex h-11 w-14 shrink-0 flex-col items-center justify-center rounded-xl border text-[10px] font-semibold transition ${
               saved
                 ? "border-amber-200 bg-amber-50 text-amber-700"
@@ -725,16 +710,16 @@ function JobDetailContent() {
             }`}
           >
             <Bookmark className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
-            {saved ? "Đã lưu" : "Lưu"}
+            {saved ? t("savedBtn") : t("saveShort")}
           </button>
           <button
             type="button"
             onClick={handleShare}
-            aria-label="Chia sẻ tin tuyển dụng"
+            aria-label={t("shareAria")}
             className="flex h-11 w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-white text-[10px] font-semibold text-ink-soft transition hover:bg-sky"
           >
             <Share2 className="h-4 w-4" />
-            Chia sẻ
+            {t("shareBtn")}
           </button>
           {applied ? (
             <Link
@@ -742,7 +727,7 @@ function JobDetailContent() {
               className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-700"
             >
               <CheckCircle2 className="h-4 w-4" />
-              Đã ứng tuyển
+              {t("appliedBadge")}
             </Link>
           ) : (
             <button
@@ -752,7 +737,7 @@ function JobDetailContent() {
               className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-strong disabled:cursor-not-allowed disabled:bg-slate-300"
             >
               <Send className="h-4 w-4" />
-              {open ? "Ứng tuyển ngay" : "Đã hết hạn"}
+              {open ? t("applyNowBtn") : t("expiredShort")}
             </button>
           )}
         </div>
@@ -762,7 +747,7 @@ function JobDetailContent() {
       <Modal
         open={isApplyModalOpen}
         onClose={() => setIsApplyModalOpen(false)}
-        title="Nộp đơn ứng tuyển"
+        title={t("applyModalTitle")}
         description={`${job.title} — ${companyName}`}
         size="md"
         footer={
@@ -772,7 +757,7 @@ function JobDetailContent() {
               onClick={() => setIsApplyModalOpen(false)}
               className="rounded-xl px-4 py-2 text-sm font-medium text-ink-soft transition hover:bg-sky"
             >
-              Hủy
+              {t("cancelBtn")}
             </button>
             <button
               type="submit"
@@ -783,7 +768,7 @@ function JobDetailContent() {
               {applyMutation.isPending && (
                 <Loader2 className="h-4 w-4 animate-spin" />
               )}
-              {applyMutation.isPending ? "Đang gửi..." : "Gửi hồ sơ"}
+              {applyMutation.isPending ? t("submittingBtn") : t("submitBtn")}
             </button>
           </>
         }
@@ -798,15 +783,14 @@ function JobDetailContent() {
             <div className="flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
-                Hệ thống sẽ dùng CV trong hồ sơ của bạn nếu bạn không chọn CV
-                khác.{" "}
+                {t("profileCvNotice")}{" "}
                 <a
                   href={profileQuery.data.resumeUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="font-semibold underline"
                 >
-                  Xem CV hiện tại
+                  {t("viewCurrentCv")}
                 </a>
               </span>
             </div>
@@ -816,19 +800,19 @@ function JobDetailContent() {
           <div className="rounded-xl border border-line bg-white p-4">
             <p className="mb-3 flex items-center gap-1.5 text-sm font-bold text-ink">
               <FileText className="h-4 w-4 text-brand" />
-              Chọn CV để ứng tuyển
+              {t("chooseCvTitle")}
             </p>
 
             {isCandidate && (
               <>
                 {cvsQuery.isLoading ? (
-                  <p className="text-xs text-muted">Đang tải danh sách CV...</p>
+                  <p className="text-xs text-muted">{t("loadingCvs")}</p>
                 ) : cvsQuery.data && cvsQuery.data.length > 0 ? (
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <select
                       value={selectedCvId}
                       onChange={(event) => setSelectedCvId(event.target.value)}
-                      aria-label="Chọn CV trên FindWork"
+                      aria-label={t("selectCvAria")}
                       className="min-w-0 flex-1 rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-2 text-xs text-ink focus:border-brand focus:ring-2 focus:ring-brand/10 focus:outline-none"
                     >
                       {cvsQuery.data.map((cv) => (
@@ -849,33 +833,33 @@ function JobDetailContent() {
                       ) : (
                         <FileText className="h-3.5 w-3.5" />
                       )}
-                      {cvExporting ? "Đang xuất PDF..." : "Dùng CV này"}
+                      {cvExporting ? t("exportingPdf") : t("useThisCv")}
                     </button>
                   </div>
                 ) : (
                   <p className="text-xs text-muted">
-                    Bạn chưa có CV nào.{" "}
+                    {t("noCvPrefix")}{" "}
                     <Link
                       href="/cv/create"
                       className="font-semibold text-brand hover:underline"
                     >
-                      Tạo CV ngay
+                      {t("createCvNow")}
                     </Link>{" "}
-                    hoặc tải CV từ máy tính bên dưới.
+                    {t("orUploadBelow")}
                   </p>
                 )}
                 <Link
                   href="/tools/cover-letter"
                   className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
                 >
-                  <Wand2 className="h-3 w-3" /> Gợi ý thư giới thiệu bằng AI
+                  <Wand2 className="h-3 w-3" /> {t("aiCoverLetterLink")}
                 </Link>
               </>
             )}
 
             {!isCandidate && (
               <p className="text-xs text-muted">
-                Vui lòng đăng nhập tài khoản ứng viên để chọn CV.
+                {t("loginCandidateNotice")}
               </p>
             )}
 
@@ -884,7 +868,7 @@ function JobDetailContent() {
               <label
                 className="mb-1 block font-medium text-ink-soft"
               >
-                Hoặc tải CV từ máy tính
+                {t("uploadFromPcLabel")}
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -905,10 +889,10 @@ function JobDetailContent() {
                   ) : (
                     <Upload className="h-3.5 w-3.5" />
                   )}
-                  {uploading ? "Đang tải lên..." : "Tải CV từ máy tính"}
+                  {uploading ? t("uploading") : t("uploadBtn")}
                 </button>
                 <span className="text-[11px] text-muted">
-                  Tối đa 10MB (PDF, DOC, DOCX)
+                  {t("uploadHint")}
                 </span>
               </div>
             </div>
@@ -921,7 +905,7 @@ function JobDetailContent() {
                 htmlFor="select-cover-letter"
                 className="mb-1 block font-medium text-ink-soft"
               >
-                Chọn thư xin việc đã lưu
+                {t("selectSavedLetterLabel")}
               </label>
               <select
                 id="select-cover-letter"
@@ -935,7 +919,7 @@ function JobDetailContent() {
                 }}
                 className="cl-input text-xs"
               >
-                <option value="">— Chọn một thư đã lưu —</option>
+                <option value="">{t("selectSavedLetterDefault")}</option>
                 {coverLettersQuery.data.map((letter) => (
                   <option key={letter.id} value={letter.id}>
                     {letter.title} ({letter.position} — {letter.companyName})
@@ -943,8 +927,7 @@ function JobDetailContent() {
                 ))}
               </select>
               <p className="mt-1 text-[11px] text-muted">
-                Chọn thư sẽ điền nội dung vào ô bên dưới. Bạn có thể chỉnh sửa
-                trước khi nộp.
+                {t("selectSavedLetterHint")}
               </p>
             </div>
           )}
@@ -955,19 +938,19 @@ function JobDetailContent() {
               htmlFor="cover-letter"
               className="mb-1 block font-medium text-ink-soft"
             >
-              Thư giới thiệu
+              {t("coverLetterLabel")}
             </label>
             <textarea
               id="cover-letter"
               rows={5}
               maxLength={5000}
-              placeholder="Giới thiệu ngắn gọn lý do bạn phù hợp với vị trí này..."
+              placeholder={t("coverLetterPlaceholder")}
               value={coverLetter}
               onChange={(e) => setCoverLetter(e.target.value)}
               className="w-full resize-none rounded-xl border border-line p-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/10 focus:outline-none"
             />
             <p className="mt-1 text-right text-[11px] text-muted">
-              {coverLetter.length}/5000 ký tự
+              {t("charCount", { count: coverLetter.length })}
             </p>
           </div>
 
@@ -975,25 +958,20 @@ function JobDetailContent() {
           <div className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">
             <p className="mb-1.5 flex items-center gap-1.5 font-bold">
               <AlertTriangle className="h-4 w-4" />
-              Lưu ý về an toàn khi ứng tuyển
+              {t("safetyTitle")}
             </p>
             <p className="leading-relaxed">
-              Hệ thống khuyên tất cả các bạn hãy luôn cẩn trọng trong quá trình
-              tìm việc và chủ động nghiên cứu về thông tin công ty, vị trí
-              việc làm trước khi ứng tuyển. Ứng viên cần có trách nhiệm với
-              hành vi ứng tuyển của mình. Nếu bạn gặp phải tin tuyển dụng hoặc
-              nhận được liên lạc đáng ngờ của nhà tuyển dụng, hãy báo cáo ngay
-              để được hỗ trợ kịp thời.
+              {t("safetyDesc")}
             </p>
             <p className="mt-1.5 leading-relaxed">
-              <span className="font-semibold">Tìm hiểu thêm:</span>{" "}
+              <span className="font-semibold">{t("learnMore")}</span>{" "}
               <a
                 href="https://blog.topcv.vn/huong-dan-tim-viec-an-toan-trong-ky-nguyen-so/"
                 target="_blank"
                 rel="noreferrer"
                 className="underline text-brand hover:text-brand-strong"
               >
-                Kinh nghiệm phòng tránh lừa đảo
+                {t("scamGuide")}
               </a>
             </p>
           </div>

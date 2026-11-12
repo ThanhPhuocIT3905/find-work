@@ -41,6 +41,20 @@ export const JOB_STATUS_LABELS: Record<JobStatus, string> = {
   EXPIRED: "Hết hạn",
 };
 
+export const JOB_STATUS_LABELS_EN: Record<JobStatus, string> = {
+  DRAFT: "Draft",
+  ACTIVE: "Active",
+  CLOSED: "Closed",
+  EXPIRED: "Expired",
+};
+
+export function getJobStatusLabel(status: JobStatus, locale?: "vi" | "en"): string {
+  const lang = getActiveLocale(locale);
+  return lang === "en"
+    ? JOB_STATUS_LABELS_EN[status] || status
+    : JOB_STATUS_LABELS[status] || status;
+}
+
 export const JOB_STATUS_STYLES: Record<JobStatus, string> = {
   DRAFT: "bg-slate-100 text-slate-600 border-slate-200",
   ACTIVE: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -55,6 +69,24 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   ACCEPTED: "Trúng tuyển",
   REJECTED: "Chưa phù hợp",
 };
+
+export const APPLICATION_STATUS_LABELS_EN: Record<ApplicationStatus, string> = {
+  APPLIED: "Applied",
+  REVIEWING: "Reviewing",
+  SHORTLISTED: "Shortlisted",
+  ACCEPTED: "Accepted",
+  REJECTED: "Rejected",
+};
+
+export function getApplicationStatusLabel(
+  status: ApplicationStatus,
+  locale?: "vi" | "en",
+): string {
+  const lang = getActiveLocale(locale);
+  return lang === "en"
+    ? APPLICATION_STATUS_LABELS_EN[status] || status
+    : APPLICATION_STATUS_LABELS[status] || status;
+}
 
 export const APPLICATION_STATUS_STYLES: Record<ApplicationStatus, string> = {
   APPLIED: "bg-blue-50 text-blue-700 border-blue-200",

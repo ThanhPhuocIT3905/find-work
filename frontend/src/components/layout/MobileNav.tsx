@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "@/context/AuthContext";
 import { useSavedJobs } from "@/lib/saved-jobs";
 import { useMounted } from "@/lib/use-mounted";
@@ -31,48 +32,50 @@ interface MobileNavItem {
 function getItems(
   role: string | undefined,
   savedCount: number,
+  t: ReturnType<typeof useTranslations<"nav">>,
 ): MobileNavItem[] {
   if (role === "ROLE_CANDIDATE") {
     return [
-      { href: "/", label: "Trang chủ", icon: Home },
-      { href: "/jobs", label: "Tìm việc", icon: Search },
-      { href: "/cv", label: "CV", icon: FileText },
+      { href: "/", label: t("mobile.home"), icon: Home },
+      { href: "/jobs", label: t("mobile.findJobs"), icon: Search },
+      { href: "/cv", label: t("mobile.cv"), icon: FileText },
       {
         href: "/saved-jobs",
-        label: "Đã lưu",
+        label: t("mobile.saved"),
         icon: Bookmark,
         badge: savedCount,
       },
-      { href: "/candidate/profile", label: "Hồ sơ", icon: User },
+      { href: "/candidate/profile", label: t("mobile.profile"), icon: User },
     ];
   }
   if (role === "ROLE_RECRUITER") {
     return [
-      { href: "/recruiter/dashboard", label: "Tổng quan", icon: LayoutDashboard },
-      { href: "/recruiter/jobs", label: "Tin tuyển", icon: Briefcase },
-      { href: "/recruiter/applications", label: "Ứng viên", icon: Users },
-      { href: "/recruiter/interviews", label: "Phỏng vấn", icon: CalendarDays },
-      { href: "/recruiter/company", label: "Công ty", icon: Building2 },
+      { href: "/recruiter/dashboard", label: t("mobile.overview"), icon: LayoutDashboard },
+      { href: "/recruiter/jobs", label: t("mobile.jobs"), icon: Briefcase },
+      { href: "/recruiter/applications", label: t("mobile.candidates"), icon: Users },
+      { href: "/recruiter/interviews", label: t("mobile.interviews"), icon: CalendarDays },
+      { href: "/recruiter/company", label: t("mobile.company"), icon: Building2 },
     ];
   }
   if (role === "ROLE_ADMIN") {
     return [
-      { href: "/", label: "Trang chủ", icon: Home },
-      { href: "/jobs", label: "Tìm việc", icon: Search },
-      { href: "/companies", label: "Công ty", icon: Building2 },
-      { href: "/admin/dashboard", label: "Quản trị", icon: LayoutDashboard },
+      { href: "/", label: t("mobile.home"), icon: Home },
+      { href: "/jobs", label: t("mobile.findJobs"), icon: Search },
+      { href: "/companies", label: t("mobile.company"), icon: Building2 },
+      { href: "/admin/dashboard", label: t("mobile.admin"), icon: LayoutDashboard },
     ];
   }
   return [
-    { href: "/", label: "Trang chủ", icon: Home },
-    { href: "/jobs", label: "Tìm việc", icon: Search },
-    { href: "/companies", label: "Công ty", icon: Building2 },
-    { href: "/career-guide", label: "Cẩm nang", icon: BookOpen },
-    { href: "/login", label: "Đăng nhập", icon: LogIn },
+    { href: "/", label: t("mobile.home"), icon: Home },
+    { href: "/jobs", label: t("mobile.findJobs"), icon: Search },
+    { href: "/companies", label: t("mobile.company"), icon: Building2 },
+    { href: "/career-guide", label: t("mobile.guide"), icon: BookOpen },
+    { href: "/login", label: t("mobile.login"), icon: LogIn },
   ];
 }
 
 export function MobileNav() {
+  const t = useTranslations("nav");
   const pathname = usePathname();
   const { user } = useAuth();
   const { saved } = useSavedJobs();
@@ -90,7 +93,7 @@ export function MobileNav() {
 
   if (hidden) return null;
 
-  const items = getItems(mounted ? user?.role : undefined, saved.length);
+  const items = getItems(mounted ? user?.role : undefined, saved.length, t);
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";

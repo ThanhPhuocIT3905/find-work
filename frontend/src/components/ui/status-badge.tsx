@@ -1,7 +1,10 @@
+"use client";
+
+import { useLanguage } from "@/context/LanguageContext";
 import {
-  APPLICATION_STATUS_LABELS,
+  getApplicationStatusLabel,
   APPLICATION_STATUS_STYLES,
-  JOB_STATUS_LABELS,
+  getJobStatusLabel,
   JOB_STATUS_STYLES,
 } from "@/lib/format";
 import type { ApplicationStatus } from "@/types/application";
@@ -16,6 +19,7 @@ export function JobStatusBadge({
   status,
   className,
 }: BadgeProps & { status: JobStatus }) {
+  const { locale } = useLanguage();
   return (
     <span
       className={cn(
@@ -25,7 +29,7 @@ export function JobStatusBadge({
       )}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
-      {JOB_STATUS_LABELS[status] ?? status}
+      {getJobStatusLabel(status, locale)}
     </span>
   );
 }
@@ -34,6 +38,7 @@ export function ApplicationStatusBadge({
   status,
   className,
 }: BadgeProps & { status: ApplicationStatus }) {
+  const { locale } = useLanguage();
   return (
     <span
       className={cn(
@@ -42,7 +47,7 @@ export function ApplicationStatusBadge({
         className,
       )}
     >
-      {APPLICATION_STATUS_LABELS[status] ?? status}
+      {getApplicationStatusLabel(status, locale)}
     </span>
   );
 }

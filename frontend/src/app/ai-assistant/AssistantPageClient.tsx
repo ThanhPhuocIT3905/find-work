@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useAuth } from "@/context/AuthContext";
 import { AssistantChat } from "@/components/assistant/AssistantChat";
 import {
@@ -19,109 +20,47 @@ import {
 
 const CAPABILITIES: Record<
   string,
-  { icon: typeof Sparkles; title: string; description: string }[]
+  { icon: typeof Sparkles; titleKey: string; descKey: string }[]
 > = {
   ROLE_CANDIDATE: [
-    {
-      icon: Briefcase,
-      title: "Tìm việc bằng câu tự nhiên",
-      description: "Lọc theo vị trí, địa điểm, mức lương ngay trong cuộc trò chuyện.",
-    },
-    {
-      icon: FileText,
-      title: "Đọc và cải thiện CV",
-      description: "Gợi ý nội dung, kỹ năng còn thiếu dựa trên CV thật của bạn.",
-    },
-    {
-      icon: Target,
-      title: "Theo dõi ứng tuyển",
-      description: "Giải thích trạng thái hồ sơ và bước tiếp theo cần làm.",
-    },
-    {
-      icon: Mic,
-      title: "Chuẩn bị phỏng vấn",
-      description: "Gợi ý câu hỏi và cách trả lời theo đúng vị trí ứng tuyển.",
-    },
+    { icon: Briefcase, titleKey: "c1Title", descKey: "c1Desc" },
+    { icon: FileText, titleKey: "c2Title", descKey: "c2Desc" },
+    { icon: Target, titleKey: "c3Title", descKey: "c3Desc" },
+    { icon: Mic, titleKey: "c4Title", descKey: "c4Desc" },
   ],
   ROLE_RECRUITER: [
-    {
-      icon: FileText,
-      title: "Soạn JD nhanh",
-      description: "Tạo mô tả công việc, kỹ năng và quyền lợi từ yêu cầu ngắn.",
-    },
-    {
-      icon: BarChart3,
-      title: "Đọc số liệu tuyển dụng",
-      description: "Tin nào nhiều ứng viên, tin nào đang ế — trả lời từ dữ liệu thật.",
-    },
-    {
-      icon: Users,
-      title: "Phân tích ứng viên",
-      description: "Tổng hợp hồ sơ và trạng thái xử lý của từng tin tuyển dụng.",
-    },
-    {
-      icon: Target,
-      title: "Gợi ý cải thiện tin",
-      description: "Chỉ ra điểm chưa ổn trong JD và cách thu hút ứng viên.",
-    },
+    { icon: FileText, titleKey: "r1Title", descKey: "r1Desc" },
+    { icon: BarChart3, titleKey: "r2Title", descKey: "r2Desc" },
+    { icon: Users, titleKey: "r3Title", descKey: "r3Desc" },
+    { icon: Target, titleKey: "r4Title", descKey: "r4Desc" },
   ],
   ROLE_ADMIN: [
-    {
-      icon: BarChart3,
-      title: "Thống kê tuyển dụng",
-      description: "Tổng hợp tin đang tuyển, đơn ứng tuyển và ngành nổi bật.",
-    },
-    {
-      icon: Users,
-      title: "Số liệu người dùng",
-      description: "Ứng viên, nhà tuyển dụng và tài khoản bị khóa.",
-    },
-    {
-      icon: ShieldCheck,
-      title: "Hỗ trợ quản trị",
-      description: "Tra cứu nhanh tình hình hệ thống trước khi ra quyết định.",
-    },
-    {
-      icon: Target,
-      title: "Phát hiện bất thường",
-      description: "Gợi ý các tin cần kiểm tra dựa trên dữ liệu hiện có.",
-    },
+    { icon: BarChart3, titleKey: "a1Title", descKey: "a1Desc" },
+    { icon: Users, titleKey: "a2Title", descKey: "a2Desc" },
+    { icon: ShieldCheck, titleKey: "a3Title", descKey: "a3Desc" },
+    { icon: Target, titleKey: "a4Title", descKey: "a4Desc" },
   ],
   GUEST: [
-    {
-      icon: Briefcase,
-      title: "Khám phá việc làm",
-      description: "Tìm hiểu cách trợ lý hỗ trợ tìm việc theo nhu cầu.",
-    },
-    {
-      icon: FileText,
-      title: "Tư vấn CV",
-      description: "Đăng nhập để trợ lý đọc CV và gợi ý cải thiện cụ thể.",
-    },
-    {
-      icon: Target,
-      title: "Định hướng nghề nghiệp",
-      description: "Gợi ý hướng đi dựa trên kỹ năng và dữ liệu tuyển dụng.",
-    },
-    {
-      icon: ShieldCheck,
-      title: "Riêng tư & an toàn",
-      description: "Chỉ truy cập dữ liệu của chính tài khoản đang đăng nhập.",
-    },
+    { icon: Briefcase, titleKey: "g1Title", descKey: "g1Desc" },
+    { icon: FileText, titleKey: "g2Title", descKey: "g2Desc" },
+    { icon: Target, titleKey: "g3Title", descKey: "g3Desc" },
+    { icon: ShieldCheck, titleKey: "g4Title", descKey: "g4Desc" },
   ],
 };
 
-const ROLE_LABEL: Record<string, string> = {
-  ROLE_CANDIDATE: "Ứng viên",
-  ROLE_RECRUITER: "Nhà tuyển dụng",
-  ROLE_ADMIN: "Quản trị viên",
-  GUEST: "Khách",
+const ROLE_LABEL_KEYS: Record<string, string> = {
+  ROLE_CANDIDATE: "roleCandidate",
+  ROLE_RECRUITER: "roleRecruiter",
+  ROLE_ADMIN: "roleAdmin",
+  GUEST: "roleGuest",
 };
 
 export function AssistantPageClient() {
+  const t = useTranslations("assistantPage");
   const { user, isLoading } = useAuth();
   const role = user?.role ?? "GUEST";
   const capabilities = CAPABILITIES[role] ?? CAPABILITIES.GUEST;
+  const roleLabelKey = ROLE_LABEL_KEYS[role] ?? "roleGuest";
 
   return (
     <div className="bg-canvas">
@@ -134,17 +73,16 @@ export function AssistantPageClient() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-[22px] font-extrabold tracking-tight text-ink sm:text-[26px]">
-                  FindWork AI Assistant
+                  {t("title")}
                 </h1>
                 {!isLoading && (
                   <span className="rounded-full bg-sky px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-brand-strong">
-                    {ROLE_LABEL[role]}
+                    {t(roleLabelKey)}
                   </span>
                 )}
               </div>
               <p className="mt-1 max-w-[560px] text-[13px] leading-relaxed text-ink-soft">
-                Trợ lý tuyển dụng và phát triển sự nghiệp — hiểu hồ sơ của bạn và kết
-                nối trực tiếp với việc làm, CV, ứng tuyển trên FindWork.
+                {t("subtitle")}
               </p>
             </div>
           </div>
@@ -152,15 +90,15 @@ export function AssistantPageClient() {
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-ink-soft">
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-              Dữ liệu thật
+              {t("badgeRealData")}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5">
               <Lock className="h-3.5 w-3.5 text-brand" />
-              Riêng tư
+              {t("badgePrivate")}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-brand" />
-              Có xác nhận
+              {t("badgeConfirm")}
             </span>
           </div>
         </div>
@@ -173,18 +111,18 @@ export function AssistantPageClient() {
           <aside className="space-y-4">
             <div className="rounded-2xl border border-line bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
               <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted">
-                Trợ lý có thể làm
+                {t("capabilitiesTitle")}
               </p>
               <ul className="mt-3 space-y-3">
                 {capabilities.map((item) => (
-                  <li key={item.title} className="flex gap-2.5">
+                  <li key={item.titleKey} className="flex gap-2.5">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky text-brand">
                       <item.icon className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[12.5px] font-semibold text-ink">{item.title}</p>
+                      <p className="text-[12.5px] font-semibold text-ink">{t(item.titleKey)}</p>
                       <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                        {item.description}
+                        {t(item.descKey)}
                       </p>
                     </div>
                   </li>
@@ -194,7 +132,7 @@ export function AssistantPageClient() {
 
             <div className="rounded-2xl border border-line bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
               <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted">
-                Đi nhanh
+                {t("quickLinksTitle")}
               </p>
               <div className="mt-2.5 space-y-1">
                 {quickLinks(role).map((link) => (
@@ -203,7 +141,7 @@ export function AssistantPageClient() {
                     href={link.href}
                     className="group flex items-center justify-between rounded-lg px-2 py-2 text-[12.5px] font-medium text-ink-soft transition hover:bg-sky hover:text-brand-strong"
                   >
-                    {link.label}
+                    {t(link.labelKey)}
                     <ArrowUpRight className="h-3.5 w-3.5 text-slate-300 transition group-hover:text-brand" />
                   </Link>
                 ))}
@@ -211,8 +149,7 @@ export function AssistantPageClient() {
             </div>
 
             <p className="px-1 text-[10.5px] leading-relaxed text-muted">
-              Trợ lý chỉ truy cập dữ liệu của tài khoản đang đăng nhập. Các thao tác
-              quan trọng như đăng tin hay ứng tuyển luôn cần bạn xác nhận.
+              {t("privacyNote")}
             </p>
           </aside>
         </div>
@@ -224,21 +161,21 @@ export function AssistantPageClient() {
 function quickLinks(role: string) {
   if (role === "ROLE_RECRUITER") {
     return [
-      { href: "/recruiter/jobs", label: "Quản lý tin tuyển dụng" },
-      { href: "/recruiter/ai-tools", label: "Công cụ AI tuyển dụng" },
-      { href: "/recruiter/company", label: "Hồ sơ công ty" },
+      { href: "/recruiter/jobs", labelKey: "qlRecruiterJobs" },
+      { href: "/recruiter/ai-tools", labelKey: "qlRecruiterAi" },
+      { href: "/recruiter/company", labelKey: "qlRecruiterCompany" },
     ];
   }
   if (role === "ROLE_ADMIN") {
     return [
-      { href: "/admin/dashboard", label: "Bảng điều khiển" },
-      { href: "/admin/jobs", label: "Quản lý tin tuyển dụng" },
-      { href: "/admin/users", label: "Quản lý người dùng" },
+      { href: "/admin/dashboard", labelKey: "qlAdminDash" },
+      { href: "/admin/jobs", labelKey: "qlAdminJobs" },
+      { href: "/admin/users", labelKey: "qlAdminUsers" },
     ];
   }
   return [
-    { href: "/jobs", label: "Tìm việc làm" },
-    { href: "/cv", label: "CV của tôi" },
-    { href: "/tools", label: "Công cụ AI & nghề nghiệp" },
+    { href: "/jobs", labelKey: "qlJobs" },
+    { href: "/cv", labelKey: "qlCv" },
+    { href: "/tools", labelKey: "qlTools" },
   ];
 }

@@ -22,29 +22,42 @@ import {
 
 interface CvMenuLink {
   href: string;
-  label: string;
+  labelKey:
+    | "styleSimple"
+    | "styleImpressive"
+    | "stylePro"
+    | "styleHarvard"
+    | "posSales"
+    | "posDev"
+    | "posAccountant"
+    | "posMarketing"
+    | "manageCv"
+    | "uploadCv"
+    | "cvGuide"
+    | "manageCoverLetter"
+    | "coverLetterTemplates";
   icon: typeof Box;
 }
 
 export const CV_MENU_STYLES: CvMenuLink[] = [
   {
     href: "/cv/templates?style=don-gian",
-    label: "Mẫu CV Đơn giản",
+    labelKey: "styleSimple",
     icon: Box,
   },
   {
     href: "/cv/templates?style=an-tuong",
-    label: "Mẫu CV Ấn tượng",
+    labelKey: "styleImpressive",
     icon: Star,
   },
   {
     href: "/cv/templates?style=chuyen-nghiep",
-    label: "Mẫu CV Chuyên nghiệp",
+    labelKey: "stylePro",
     icon: FileBadge,
   },
   {
     href: "/cv/templates?style=harvard",
-    label: "Mẫu CV Harvard",
+    labelKey: "styleHarvard",
     icon: PenLine,
   },
 ];
@@ -52,42 +65,42 @@ export const CV_MENU_STYLES: CvMenuLink[] = [
 export const CV_MENU_POSITIONS: CvMenuLink[] = [
   {
     href: "/cv/templates?position=kinh-doanh",
-    label: "Nhân viên kinh doanh",
+    labelKey: "posSales",
     icon: Briefcase,
   },
   {
     href: "/cv/templates?position=lap-trinh-vien",
-    label: "Lập trình viên",
+    labelKey: "posDev",
     icon: Briefcase,
   },
   {
     href: "/cv/templates?position=ke-toan",
-    label: "Nhân viên kế toán",
+    labelKey: "posAccountant",
     icon: Briefcase,
   },
   {
     href: "/cv/templates?position=marketing",
-    label: "Chuyên viên marketing",
+    labelKey: "posMarketing",
     icon: Briefcase,
   },
 ];
 
 export const CV_MENU_ACCOUNT: CvMenuLink[] = [
-  { href: "/cv", label: "Quản lý CV", icon: FileStack },
-  { href: "/tools/ats-check", label: "Tải CV lên", icon: Upload },
+  { href: "/cv", labelKey: "manageCv", icon: FileStack },
+  { href: "/tools/ats-check", labelKey: "uploadCv", icon: Upload },
   {
     href: "/career-guide/cach-viet-cv-an-tuong",
-    label: "Hướng dẫn viết CV",
+    labelKey: "cvGuide",
     icon: BookOpen,
   },
   {
     href: "/tools/cover-letter",
-    label: "Quản lý Cover Letter",
+    labelKey: "manageCoverLetter",
     icon: FileSignature,
   },
   {
     href: "/tools/cover-letter#mau-cover-letter",
-    label: "Mẫu Cover Letter",
+    labelKey: "coverLetterTemplates",
     icon: PenTool,
   },
 ];
@@ -111,6 +124,7 @@ function GroupLabel({
 }
 
 function MenuLinkItem({ item }: { item: CvMenuLink }) {
+  const t = useTranslations("nav");
   const Icon = item.icon;
   return (
     <Link
@@ -119,7 +133,7 @@ function MenuLinkItem({ item }: { item: CvMenuLink }) {
       className="group flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] font-medium text-ink-soft transition-colors duration-150 hover:bg-sky hover:text-brand-strong focus-visible:bg-sky focus-visible:text-brand-strong focus-visible:outline-none"
     >
       <Icon className="h-4 w-4 shrink-0 text-muted transition-colors duration-150 group-hover:text-brand" />
-      <span className="truncate">{item.label}</span>
+      <span className="truncate">{t(`cvMenu.${item.labelKey}`)}</span>
     </Link>
   );
 }
@@ -196,13 +210,13 @@ export function CvMegaMenu({ active }: { active: boolean }) {
             />
             <div className="grid grid-cols-[1.1fr_1fr] p-1.5">
               <div className="p-1">
-                <GroupLabel href="/cv/templates">Mẫu CV theo style</GroupLabel>
+                <GroupLabel href="/cv/templates">{t("cvMenu.groupStyles")}</GroupLabel>
                 {CV_MENU_STYLES.map((item) => (
                   <MenuLinkItem key={item.href} item={item} />
                 ))}
 
                 <GroupLabel href="/cv/templates">
-                  Mẫu CV theo vị trí ứng tuyển
+                  {t("cvMenu.groupPositions")}
                 </GroupLabel>
                 {CV_MENU_POSITIONS.map((item) => (
                   <MenuLinkItem key={item.href} item={item} />
@@ -211,7 +225,7 @@ export function CvMegaMenu({ active }: { active: boolean }) {
 
               <div className="rounded-xl border border-line/70 bg-canvas/70 p-1.5">
                 {CV_MENU_ACCOUNT.map((item) => (
-                  <MenuLinkItem key={`${item.href}-${item.label}`} item={item} />
+                  <MenuLinkItem key={`${item.href}-${item.labelKey}`} item={item} />
                 ))}
               </div>
             </div>
@@ -222,13 +236,13 @@ export function CvMegaMenu({ active }: { active: boolean }) {
                 className="group inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-brand transition-colors duration-150 hover:bg-white hover:text-brand-strong"
               >
                 <LayoutTemplate className="h-3.5 w-3.5" />
-                Xem tất cả 45 mẫu CV
+                {t("cvMenu.viewAllTemplates")}
               </Link>
               <Link
                 href="/cv/create"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(8,102,217,0.24)] transition-colors duration-150 hover:bg-brand-strong"
               >
-                Tạo CV mới <ArrowRight className="h-3.5 w-3.5" />
+                {t("cvMenu.createNewCv")} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>

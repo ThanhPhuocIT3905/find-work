@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useLanguage } from "@/context/LanguageContext";
 import { toast } from "sonner";
 import type { Job } from "@/types/job";
 import {
   daysUntil,
   formatSalaryShort,
+  getJobTypeLabel,
   initials,
   isNewJob,
   timeAgo,
-  JOB_TYPE_SHORT_LABELS,
 } from "@/lib/format";
+import { translateCategory, translateLocation } from "@/lib/job-categories";
 import { useSavedJobs } from "@/lib/saved-jobs";
 import { companyPath, jobPath } from "@/lib/urls";
 import { Briefcase, Clock3, Heart, MapPin } from "lucide-react";
@@ -20,7 +23,10 @@ import { Briefcase, Clock3, Heart, MapPin } from "lucide-react";
  * Ưu tiên khả năng quét nhanh: vị trí, công ty, địa điểm, hình thức, lương.
  */
 export function JobResultItem({ job }: { job: Job }) {
-  const companyName = job.company?.name || "Doanh nghiệp tuyển dụng";
+  const tCard = useTranslations("jobCard");
+  const tJobs = useTranslations("jobsPage");
+  const { locale } = useLanguage();
+  const companyName = job.company?.name || tCard("defaultCompany");
   const { isSaved, toggle } = useSavedJobs();
   const saved = isSaved(job.id);
   const isNew = isNewJob(job.createdAt);
@@ -28,20 +34,18 @@ export function JobResultItem({ job }: { job: Job }) {
   const deadlineSoon =
     daysLeft !== null && daysLeft >= 0 && daysLeft <= 7
       ? daysLeft === 0
-        ? "Hạn cuối hôm nay"
-        : `Còn ${daysLeft} ngày`
+        ? tJobs("deadlineToday")
+        : tJobs("daysLeft", { days: daysLeft })
       : null;
   const skills = job.skills?.filter(Boolean) ?? [];
   const visibleSkills = skills.slice(0, 3);
-  const salary = `${formatSalaryShort(job)}${
+  const salary = `${formatSalaryShort(job, locale)}${
     job.currency && job.currency !== "VND" ? ` ${job.currency}` : ""
   }`;
 
   const handleToggleSaved = () => {
     const nowSaved = toggle(job);
-    toast.success(
-      nowSaved ? "Đã lưu tin tuyển dụng." : "Đã bỏ lưu tin tuyển dụng.",
-    );
+    toast.success(nowSaved ? tCard("savedToast") : tCard("unsavedToast"));
   };
 
   return (
@@ -80,7 +84,7 @@ export function JobResultItem({ job }: { job: Job }) {
               </Link>
               {isNew && (
                 <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
-                  Mới
+                  {tJobs("newBadge")}
                 </span>
               )}
             </div>
@@ -103,16 +107,16 @@ export function JobResultItem({ job }: { job: Job }) {
               <span className="flex min-w-0 items-center gap-1">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
                 <span className="line-clamp-1">
-                  {job.location || "Toàn quốc"}
+                  {job.location ? translateLocation(job.location, locale) : tCard("nationwide")}
                 </span>
               </span>
               <span className="flex items-center gap-1">
                 <Briefcase className="h-3.5 w-3.5 shrink-0" />
-                {JOB_TYPE_SHORT_LABELS[job.jobType] ?? job.jobType}
+                {getJobTypeLabel(job.jobType, locale)}
               </span>
               <span className="flex items-center gap-1">
                 <Clock3 className="h-3.5 w-3.5 shrink-0" />
-                {timeAgo(job.createdAt) || "Mới đăng"}
+                {timeAgo(job.createdAt, locale) || tCard("justPosted")}
               </span>
             </div>
 
@@ -120,7 +124,7 @@ export function JobResultItem({ job }: { job: Job }) {
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {job.category && (
                   <span className="rounded-md border border-line bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink-soft">
-                    {job.category}
+                    {translateCategory(job.category, locale)}
                   </span>
                 )}
                 {visibleSkills.map((skill) => (
@@ -157,9 +161,9 @@ export function JobResultItem({ job }: { job: Job }) {
             <button
               type="button"
               onClick={handleToggleSaved}
-              aria-label={saved ? "Bỏ lưu tin tuyển dụng" : "Lưu tin tuyển dụng"}
+              aria-label={saved ? tCard("unsaveJob") : tCard("saveJob")}
               aria-pressed={saved}
-              title={saved ? "Bỏ lưu tin" : "Lưu tin để xem sau"}
+              title={saved ? tCard("unsaveTitle") : tCard("saveTitle")}
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition ${
                 saved
                   ? "border-rose-200 bg-rose-50 text-rose-600"
@@ -172,7 +176,7 @@ export function JobResultItem({ job }: { job: Job }) {
               href={jobPath(job)}
               className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg bg-brand px-3 text-xs font-semibold text-white transition hover:bg-brand-strong"
             >
-              Xem chi tiết
+              {tJobs("viewDetails")}
             </Link>
           </div>
         </div>
