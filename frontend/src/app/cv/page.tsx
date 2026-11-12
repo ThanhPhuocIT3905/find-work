@@ -14,6 +14,7 @@ import type { AiStatus, Cv, CvSummary } from "@/types/cv";
 import { toast } from "sonner";
 import {
   ArrowRight,
+  CheckCircle2,
   Copy,
   Download,
   ExternalLink,
@@ -54,6 +55,8 @@ function CvListContent() {
   const queryClient = useQueryClient();
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [syncingId, setSyncingId] = useState<string | null>(null);
+  const [clearingResume, setClearingResume] = useState(false);
 
   const cvsQuery = useQuery<CvSummary[]>({
     queryKey: ["cvs"],
@@ -145,6 +148,48 @@ function CvListContent() {
       );
     } finally {
       setDuplicatingId(null);
+    }
+  };
+
+  const handleSyncToProfile = async (cv: CvSummary) => {
+    setSyncingId(cv.id);
+    try {
+      await api.post(`/cv/${cv.id}/sync-profile`);
+      await queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
+      toast.success(
+        `Đã đồng bộ CV "${cv.name}" lên Cloudflare R2 làm CV chính của Hồ sơ cá nhân!`,
+      );
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(
+          error,
+          "Không thể đồng bộ CV sang hồ sơ. Vui lòng thử lại.",
+        ),
+      );
+    } finally {
+      setSyncingId(null);
+    }
+  };
+
+  const handleClearProfileResume = async () => {
+    if (
+      !window.confirm(
+        "Bạn có chắc muốn gỡ tệp PDF đính kèm khỏi Hồ sơ cá nhân?",
+      )
+    ) {
+      return;
+    }
+    setClearingResume(true);
+    try {
+      await api.delete("/candidate/profile/resume");
+      await queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
+      toast.success("Đã gỡ tệp CV đính kèm khỏi hồ sơ.");
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(error, "Không thể gỡ CV đính kèm. Vui lòng thử lại."),
+      );
+    } finally {
+      setClearingResume(false);
     }
   };
 
@@ -258,7 +303,7 @@ function CvListContent() {
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap shrink-0 items-center gap-2">
             <a
               href={resumeUrl}
               target="_blank"
@@ -271,8 +316,21 @@ function CvListContent() {
               href="/candidate/profile"
               className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-white px-3 py-2 text-xs font-semibold text-green-800 transition hover:bg-green-50"
             >
-              Đổi / xóa CV
+              Đổi trong Hồ sơ
             </Link>
+            <button
+              type="button"
+              onClick={() => void handleClearProfileResume()}
+              disabled={clearingResume}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-60"
+            >
+              {clearingResume ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" />
+              )}
+              Xóa CV đính kèm
+            </button>
           </div>
         </section>
       )}
@@ -387,6 +445,20 @@ function CvListContent() {
                   >
                     <Pencil className="h-3.5 w-3.5" /> Chỉnh sửa
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => void handleSyncToProfile(cv)}
+                    disabled={syncingId === cv.id}
+                    title="Đặt làm CV chính của Hồ sơ cá nhân (lưu lên Cloudflare R2)"
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-60"
+                  >
+                    {syncingId === cv.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    )}
+                    Đặt làm CV hồ sơ
+                  </button>
                   <button
                     type="button"
                     onClick={() => void handleDuplicate(cv)}

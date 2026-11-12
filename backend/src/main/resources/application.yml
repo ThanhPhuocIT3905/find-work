@@ -2,7 +2,7 @@ server:
   port: ${SERVER_PORT:8080}
   shutdown: graceful
 
-# Cấu hình Cloudflare R2 Storage (ưu tiên số 1 cho lưu trữ CV, Avatar, Logo, Banner)
+# Cấu hình Cloudflare R2 Storage (lưu trữ CV, Avatar, Logo, Banner)
 r2:
   access-key-id: ${R2_ACCESS_KEY_ID:}
   secret-access-key: ${R2_SECRET_ACCESS_KEY:}
@@ -10,12 +10,6 @@ r2:
   bucket: ${R2_BUCKET:viufilm-media}
   public-url: ${R2_PUBLIC_URL:}
   prefix: ${R2_KEY_PREFIX:findwork}
-
-# Cấu hình Supabase Storage (dự phòng khi chưa cấu hình R2)
-supabase:
-  url: ${SUPABASE_URL:https://iruomuoqayiqtwygswzx.supabase.co}
-  key: ${SUPABASE_SERVICE_KEY:}
-  bucket: ${SUPABASE_BUCKET:findwork-uploads}
 
 spring:
   # Cho phép nạp biến môi trường / API key AI từ file backend/.env

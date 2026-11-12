@@ -10,6 +10,7 @@ import java.util.UUID;
 public interface SeekerProfileService {
     SeekerProfileResponse getProfile(Principal principal);
     SeekerProfileResponse createOrUpdateProfile(SeekerProfileRequest request, Principal principal);
+    SeekerProfileResponse clearResume(Principal principal);
     SeekerProfileResponse getProfileByUserId(UUID userId);
 
     /**

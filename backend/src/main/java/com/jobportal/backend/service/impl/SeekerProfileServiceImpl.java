@@ -189,6 +189,23 @@ public class SeekerProfileServiceImpl implements SeekerProfileService {
     }
 
     @Override
+    @Transactional
+    public SeekerProfileResponse clearResume(Principal principal) {
+        User user = getUser(principal);
+        SeekerProfile profile = profileRepository.findByUserId(user.getId())
+                .orElseGet(() -> SeekerProfile.builder()
+                        .user(user)
+                        .fullName(user.getFullName())
+                        .phone(user.getPhone())
+                        .skills(new ArrayList<>())
+                        .build());
+        profile.setResumeUrl(null);
+        SeekerProfile saved = profileRepository.saveAndFlush(profile);
+        ProfileDetails details = loadDetails(saved.getId());
+        return toResponse(saved, details);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public SeekerProfileResponse getProfileByUserId(UUID userId) {
         SeekerProfile profile = profileRepository.findByUserId(userId)

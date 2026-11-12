@@ -65,6 +65,10 @@ function JobDetailContent() {
 
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
   const [resumeUrl, setResumeUrl] = useState("");
+  const [uploadedFileName, setUploadedFileName] = useState("");
+  const [cvSource, setCvSource] = useState<"template" | "upload" | "profile">(
+    "template",
+  );
   const [coverLetter, setCoverLetter] = useState("");
   const [uploading, setUploading] = useState(false);
   const [selectedCvId, setSelectedCvId] = useState("");
@@ -159,11 +163,33 @@ function JobDetailContent() {
 
   const applyMutation = useMutation({
     mutationFn: async () => {
-      const res = await api.post<Application>("/candidate/applications", {
+      const payload: {
+        jobId: string;
+        cvId?: string;
+        resumeUrl?: string;
+        coverLetter: string;
+      } = {
         jobId,
-        resumeUrl: resumeUrl.trim(),
         coverLetter: coverLetter.trim(),
-      });
+      };
+
+      if (cvSource === "template" && selectedCvId) {
+        payload.cvId = selectedCvId;
+        if (resumeUrl.trim()) {
+          payload.resumeUrl = resumeUrl.trim();
+        }
+      } else if (cvSource === "upload" && resumeUrl.trim()) {
+        payload.resumeUrl = resumeUrl.trim();
+      } else if (profileQuery.data?.resumeUrl) {
+        payload.resumeUrl = profileQuery.data.resumeUrl.trim();
+      } else if (selectedCvId) {
+        payload.cvId = selectedCvId;
+      }
+
+      const res = await api.post<Application>(
+        "/candidate/applications",
+        payload,
+      );
       return res.data;
     },
     onSuccess: () => {
@@ -172,6 +198,7 @@ function JobDetailContent() {
       setCoverLetter("");
       queryClient.invalidateQueries({ queryKey: ["my-application", jobId] });
       queryClient.invalidateQueries({ queryKey: ["candidate-applications"] });
+      queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
       queryClient.invalidateQueries({ queryKey: ["job-detail", jobId] });
     },
     onError: (error) => {
@@ -191,9 +218,18 @@ function JobDetailContent() {
       toast.error("Chỉ tài khoản Ứng viên mới có thể nộp hồ sơ!");
       return;
     }
-    setResumeUrl(profileQuery.data?.resumeUrl || "");
-    if (!selectedCvId && cvsQuery.data?.length) {
-      setSelectedCvId(cvsQuery.data[0].id);
+    setUploadedFileName("");
+    if (cvsQuery.data && cvsQuery.data.length > 0) {
+      const defaultCvId = selectedCvId || cvsQuery.data[0].id;
+      setSelectedCvId(defaultCvId);
+      setCvSource("template");
+      setResumeUrl("");
+    } else if (profileQuery.data?.resumeUrl) {
+      setCvSource("profile");
+      setResumeUrl(profileQuery.data.resumeUrl);
+    } else {
+      setCvSource("upload");
+      setResumeUrl("");
     }
     setSelectedCoverLetterId("");
     setCoverLetter("");
@@ -213,7 +249,7 @@ function JobDetailContent() {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      const res = await api.post<{ fileUrl: string }>(
+      const res = await api.post<{ fileUrl: string; fileName?: string }>(
         "/storage/upload?folder=resumes",
         formData,
         {
@@ -221,7 +257,9 @@ function JobDetailContent() {
         },
       );
       setResumeUrl(res.data.fileUrl);
-      toast.success("Tải CV lên thành công!");
+      setUploadedFileName(file.name);
+      setCvSource("upload");
+      toast.success("Đã tải CV lên Cloudflare R2 thành công!");
     } catch (error) {
       toast.error(
         getApiErrorMessage(error, "Tải CV thất bại. Vui lòng thử lại."),
@@ -241,28 +279,20 @@ function JobDetailContent() {
 
     setCvExporting(true);
     try {
-      // Xuất PDF từ hệ thống rồi tải lên storage để dùng làm hồ sơ ứng tuyển.
-      const pdf = await api.get<Blob>(`/cv/${cv.id}/export`, {
-        responseType: "blob",
-        timeout: 60000,
-      });
-      const file = new File([pdf.data], `${sanitizeFileName(cv.name)}.pdf`, {
-        type: "application/pdf",
-      });
-      const formData = new FormData();
-      formData.append("file", file);
-      const upload = await api.post<{ fileUrl: string }>(
-        "/storage/upload?folder=resumes",
-        formData,
-        { headers: { "Content-Type": "multipart/form-data" } },
+      const res = await api.post<{ fileUrl: string }>(
+        `/cv/${cv.id}/sync-profile`,
       );
-      setResumeUrl(upload.data.fileUrl);
-      toast.success(`Đã đính kèm CV "${cv.name}".`);
+      setResumeUrl(res.data.fileUrl);
+      setCvSource("template");
+      queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
+      toast.success(
+        `Đã chọn & đồng bộ CV "${cv.name}" lên Cloudflare R2 để ứng tuyển!`,
+      );
     } catch (error) {
       toast.error(
         getApiErrorMessage(
           error,
-          "Không thể dùng CV này. Vui lòng thử lại hoặc tải CV từ máy.",
+          "Không thể xuất CV này. Vui lòng thử lại hoặc tải CV từ máy.",
         ),
       );
     } finally {
@@ -272,9 +302,14 @@ function JobDetailContent() {
 
   const handleApply = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!resumeUrl.trim() && !profileQuery.data?.resumeUrl) {
+    const hasTemplateCv = cvSource === "template" && !!selectedCvId;
+    const hasUploadedCv = cvSource === "upload" && !!resumeUrl.trim();
+    const hasProfileCv =
+      cvSource === "profile" && !!profileQuery.data?.resumeUrl;
+
+    if (!hasTemplateCv && !hasUploadedCv && !hasProfileCv) {
       toast.error(
-        "Vui lòng tải lên CV hoặc cập nhật CV trong hồ sơ trước khi ứng tuyển.",
+        "Vui lòng chọn CV từ mẫu, tải lên CV hoặc cập nhật CV trong hồ sơ trước khi ứng tuyển.",
       );
       return;
     }
@@ -793,28 +828,89 @@ function JobDetailContent() {
           onSubmit={handleApply}
           className="space-y-4 text-sm"
         >
-          {/* Thông báo dùng CV hồ sơ nếu đã có */}
-          {profileQuery.data?.resumeUrl && (
-            <div className="flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>
-                Hệ thống sẽ dùng CV trong hồ sơ của bạn nếu bạn không chọn CV
-                khác.{" "}
-                <a
-                  href={profileQuery.data.resumeUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-semibold underline"
-                >
-                  Xem CV hiện tại
-                </a>
-              </span>
-            </div>
-          )}
+          {/* Trạng thái CV đang được chọn để gửi đi */}
+          {(() => {
+            const selectedTemplateCv = cvsQuery.data?.find(
+              (item) => item.id === selectedCvId,
+            );
+            if (cvSource === "template" && selectedTemplateCv) {
+              return (
+                <div className="flex items-start justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    <div>
+                      <p className="font-bold text-emerald-900">
+                        Sẽ nộp bằng CV tạo từ mẫu:{" "}
+                        <span className="underline">
+                          {selectedTemplateCv.name}
+                          {selectedTemplateCv.targetPosition
+                            ? ` — ${selectedTemplateCv.targetPosition}`
+                            : ""}
+                        </span>
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-emerald-700">
+                        Khi bấm &ldquo;Gửi hồ sơ&rdquo;, hệ thống sẽ tự động
+                        xuất bản PDF mới nhất của CV này lên Cloudflare R2 và
+                        gửi cho Nhà tuyển dụng.
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    href={`/cv/${selectedTemplateCv.id}`}
+                    className="shrink-0 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                  >
+                    Sửa CV
+                  </Link>
+                </div>
+              );
+            }
+            if (cvSource === "upload" && resumeUrl) {
+              return (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <span>
+                      Sẽ nộp bằng file tải từ máy:{" "}
+                      <strong>{uploadedFileName || "CV PDF đã tải lên"}</strong>
+                    </span>
+                  </div>
+                  <a
+                    href={resumeUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="shrink-0 font-semibold underline"
+                  >
+                    Xem file
+                  </a>
+                </div>
+              );
+            }
+            if (profileQuery.data?.resumeUrl) {
+              return (
+                <div className="flex items-start justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>
+                      Đang dùng CV đính kèm trong hồ sơ cá nhân.{" "}
+                      <a
+                        href={profileQuery.data.resumeUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-semibold underline"
+                      >
+                        Xem CV hiện tại
+                      </a>
+                    </span>
+                  </div>
+                </div>
+              );
+            }
+            return null;
+          })()}
 
           {/* Phần chọn CV */}
-          <div className="rounded-xl border border-line bg-white p-4">
-            <p className="mb-3 flex items-center gap-1.5 text-sm font-bold text-ink">
+          <div className="rounded-xl border border-line bg-white p-4 space-y-3">
+            <p className="flex items-center gap-1.5 text-sm font-bold text-ink">
               <FileText className="h-4 w-4 text-brand" />
               Chọn CV để ứng tuyển
             </p>
@@ -824,37 +920,62 @@ function JobDetailContent() {
                 {cvsQuery.isLoading ? (
                   <p className="text-xs text-muted">Đang tải danh sách CV...</p>
                 ) : cvsQuery.data && cvsQuery.data.length > 0 ? (
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <select
-                      value={selectedCvId}
-                      onChange={(event) => setSelectedCvId(event.target.value)}
-                      aria-label="Chọn CV trên FindWork"
-                      className="min-w-0 flex-1 rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-2 text-xs text-ink focus:border-brand focus:ring-2 focus:ring-brand/10 focus:outline-none"
-                    >
-                      {cvsQuery.data.map((cv) => (
-                        <option key={cv.id} value={cv.id}>
-                          {cv.name}
-                          {cv.targetPosition ? ` — ${cv.targetPosition}` : ""}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={handleUseCv}
-                      disabled={cvExporting || !selectedCvId}
-                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong disabled:opacity-60"
-                    >
-                      {cvExporting ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <FileText className="h-3.5 w-3.5" />
-                      )}
-                      {cvExporting ? "Đang xuất PDF..." : "Dùng CV này"}
-                    </button>
+                  <div
+                    onClick={() => setCvSource("template")}
+                    className={`cursor-pointer rounded-xl border p-3 transition ${
+                      cvSource === "template"
+                        ? "border-brand bg-sky/40 ring-1 ring-brand/20"
+                        : "border-line bg-white hover:border-brand/40"
+                    }`}
+                  >
+                    <label className="mb-2 flex cursor-pointer items-center gap-2 text-xs font-bold text-ink">
+                      <input
+                        type="radio"
+                        name="cvSource"
+                        checked={cvSource === "template"}
+                        onChange={() => setCvSource("template")}
+                        className="h-3.5 w-3.5 accent-brand"
+                      />
+                      1. Dùng CV đã tạo bằng mẫu trên FindWork (Khuyên dùng)
+                    </label>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <select
+                        value={selectedCvId}
+                        onChange={(event) => {
+                          setSelectedCvId(event.target.value);
+                          setCvSource("template");
+                          setResumeUrl("");
+                        }}
+                        aria-label="Chọn CV trên FindWork"
+                        className="min-w-0 flex-1 rounded-xl border border-line bg-white p-2 text-xs text-ink shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus:border-brand focus:ring-2 focus:ring-brand/10 focus:outline-none"
+                      >
+                        {cvsQuery.data.map((cv) => (
+                          <option key={cv.id} value={cv.id}>
+                            {cv.name}
+                            {cv.targetPosition ? ` — ${cv.targetPosition}` : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={handleUseCv}
+                        disabled={cvExporting || !selectedCvId}
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong disabled:opacity-60"
+                      >
+                        {cvExporting ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <FileText className="h-3.5 w-3.5" />
+                        )}
+                        {cvExporting
+                          ? "Đang đồng bộ..."
+                          : "Đồng bộ làm CV hồ sơ"}
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <p className="text-xs text-muted">
-                    Bạn chưa có CV nào.{" "}
+                    Bạn chưa có CV nào tạo bằng mẫu.{" "}
                     <Link
                       href="/cv/create"
                       className="font-semibold text-brand hover:underline"
@@ -864,9 +985,49 @@ function JobDetailContent() {
                     hoặc tải CV từ máy tính bên dưới.
                   </p>
                 )}
+
+                {profileQuery.data?.resumeUrl && (
+                  <div
+                    onClick={() => {
+                      setCvSource("profile");
+                      setResumeUrl(profileQuery.data?.resumeUrl || "");
+                    }}
+                    className={`cursor-pointer rounded-xl border p-3 transition ${
+                      cvSource === "profile"
+                        ? "border-brand bg-sky/40 ring-1 ring-brand/20"
+                        : "border-line bg-white hover:border-brand/40"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-ink">
+                        <input
+                          type="radio"
+                          name="cvSource"
+                          checked={cvSource === "profile"}
+                          onChange={() => {
+                            setCvSource("profile");
+                            setResumeUrl(profileQuery.data?.resumeUrl || "");
+                          }}
+                          className="h-3.5 w-3.5 accent-brand"
+                        />
+                        2. Dùng tệp PDF đang đính kèm trong Hồ sơ cá nhân
+                      </label>
+                      <a
+                        href={profileQuery.data.resumeUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-xs font-semibold text-brand hover:underline"
+                      >
+                        Xem PDF
+                      </a>
+                    </div>
+                  </div>
+                )}
+
                 <Link
                   href="/tools/cover-letter"
-                  className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
                 >
                   <Wand2 className="h-3 w-3" /> Gợi ý thư giới thiệu bằng AI
                 </Link>
@@ -879,12 +1040,10 @@ function JobDetailContent() {
               </p>
             )}
 
-            {/* Tải CV từ máy tính (thay thế ô nhập URL thô) */}
-            <div className="mt-4 pt-4 border-t border-line">
-              <label
-                className="mb-1 block font-medium text-ink-soft"
-              >
-                Hoặc tải CV từ máy tính
+            {/* Tải CV từ máy tính (lưu lên Cloudflare R2) */}
+            <div className="pt-3 border-t border-line">
+              <label className="mb-1.5 block text-xs font-bold text-ink-soft">
+                Hoặc tải file CV mới từ máy tính (lưu trên Cloudflare R2)
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 <input

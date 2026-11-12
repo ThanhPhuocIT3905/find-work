@@ -11,6 +11,7 @@ import com.jobportal.backend.repository.JobRepository;
 import com.jobportal.backend.repository.SeekerProfileRepository;
 import com.jobportal.backend.repository.UserRepository;
 import com.jobportal.backend.service.ApplicationService;
+import com.jobportal.backend.service.CvService;
 import com.jobportal.backend.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -40,6 +41,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final UserRepository userRepository;
     private final CompanyRepository companyRepository;
     private final SeekerProfileRepository seekerProfileRepository;
+    private final CvService cvService;
     private final NotificationService notificationService;
 
     @Override
@@ -69,7 +71,7 @@ public class ApplicationServiceImpl implements ApplicationService {
             throw new IllegalArgumentException("Bạn đã nộp hồ sơ ứng tuyển cho vị trí này rồi!");
         }
 
-        String resumeUrl = resolveResumeUrl(request.resumeUrl(), candidate);
+        String resumeUrl = resolveResumeUrl(request.cvId(), request.resumeUrl(), candidate);
         String coverLetter = StringUtils.hasText(request.coverLetter())
                 ? request.coverLetter().trim()
                 : null;
@@ -236,7 +238,18 @@ public class ApplicationServiceImpl implements ApplicationService {
         return ApplicationResponse.fromEntity(updated);
     }
 
-    private String resolveResumeUrl(String requestedResumeUrl, User candidate) {
+    private String resolveResumeUrl(UUID cvId, String requestedResumeUrl, User candidate) {
+        if (cvId != null) {
+            String exportedUrl = cvService.exportPdfToStorage(cvId, candidate).fileUrl();
+            seekerProfileRepository.findByUserId(candidate.getId()).ifPresent(profile -> {
+                if (!StringUtils.hasText(profile.getResumeUrl())
+                        || profile.getResumeUrl().contains("supabase.co")) {
+                    profile.setResumeUrl(exportedUrl);
+                    seekerProfileRepository.save(profile);
+                }
+            });
+            return exportedUrl;
+        }
         if (StringUtils.hasText(requestedResumeUrl)) {
             return requestedResumeUrl.trim();
         }
@@ -245,7 +258,7 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .filter(StringUtils::hasText)
                 .map(String::trim)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Vui lòng tải lên CV hoặc cập nhật CV trong hồ sơ trước khi ứng tuyển"));
+                        "Vui lòng chọn CV từ mẫu, tải lên CV hoặc cập nhật CV trong hồ sơ trước khi ứng tuyển"));
     }
 
     private User getUser(Principal principal) {

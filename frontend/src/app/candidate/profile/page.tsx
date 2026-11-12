@@ -19,6 +19,7 @@ import { JOB_CATEGORIES } from "@/lib/job-categories";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { initials } from "@/lib/format";
 import type { User as AccountUser } from "@/types/auth";
+import type { CvSummary } from "@/types/cv";
 import { toast } from "sonner";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -189,7 +190,19 @@ function CandidateProfileForm({
   const [isDraggingCv, setIsDraggingCv] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "");
   const [isAvatarUploading, setIsAvatarUploading] = useState(false);
+  const [selectedTemplateCvId, setSelectedTemplateCvId] = useState("");
+  const [isSyncingCv, setIsSyncingCv] = useState(false);
+  const [isClearingResume, setIsClearingResume] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
+
+  const cvsQuery = useQuery<CvSummary[]>({
+    queryKey: ["cvs"],
+    queryFn: async () => {
+      const res = await api.get<CvSummary[]>("/cv");
+      return res.data;
+    },
+    retry: false,
+  });
 
   const parsedSkills = useMemo(() => splitSkills(skillsText), [skillsText]);
 
@@ -533,7 +546,7 @@ function CandidateProfileForm({
       setResumeUrl(res.data.fileUrl);
       setErrors((current) => ({ ...current, resumeUrl: undefined }));
       toast.success(
-        "Đã tải file CV lên! Nhấn 'Lưu thay đổi hồ sơ' ở cuối trang để lưu lại.",
+        "Đã tải file CV lên Cloudflare R2! Nhấn 'Lưu thay đổi hồ sơ' ở cuối trang để lưu lại.",
       );
     } catch (error) {
       toast.error(
@@ -545,6 +558,59 @@ function CandidateProfileForm({
     } finally {
       setIsUploading(false);
       event.target.value = "";
+    }
+  };
+
+  const handleSyncTemplateCvToProfile = async () => {
+    const targetId = selectedTemplateCvId || cvsQuery.data?.[0]?.id;
+    if (!targetId) {
+      toast.error("Bạn chưa có CV nào trong mục 'CV của tôi'.");
+      return;
+    }
+    setIsSyncingCv(true);
+    try {
+      const res = await api.post<FileUploadResponse>(
+        `/cv/${targetId}/sync-profile`,
+      );
+      setResumeUrl(res.data.fileUrl);
+      setSavedProfile((prev) => ({ ...prev, resumeUrl: res.data.fileUrl }));
+      await queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
+      toast.success(
+        "Đã xuất PDF từ mẫu CV lên Cloudflare R2 và đặt làm CV chính của Hồ sơ!",
+      );
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(
+          error,
+          "Không thể đồng bộ CV từ mẫu. Vui lòng thử lại.",
+        ),
+      );
+    } finally {
+      setIsSyncingCv(false);
+    }
+  };
+
+  const handleClearResumeFromProfile = async () => {
+    if (
+      !window.confirm(
+        "Bạn có chắc muốn gỡ tệp CV PDF hiện tại khỏi Hồ sơ cá nhân?",
+      )
+    ) {
+      return;
+    }
+    setIsClearingResume(true);
+    try {
+      await api.delete("/candidate/profile/resume");
+      setResumeUrl("");
+      setSavedProfile((prev) => ({ ...prev, resumeUrl: "" }));
+      await queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
+      toast.success("Đã gỡ tệp CV PDF khỏi hồ sơ cá nhân.");
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(error, "Không thể gỡ CV. Vui lòng thử lại."),
+      );
+    } finally {
+      setIsClearingResume(false);
     }
   };
 
@@ -1534,10 +1600,68 @@ function CandidateProfileForm({
 
           {/* 6. File CV / Resume (PDF) */}
           <section className="space-y-4 rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-6">
-            <h2 className="flex items-center gap-2 border-b border-line pb-3 text-base font-bold text-ink">
-              <FileText className="h-5 w-5 text-emerald-600" />
-              File CV / Resume (PDF)
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+              <h2 className="flex items-center gap-2 text-base font-bold text-ink">
+                <FileText className="h-5 w-5 text-emerald-600" />
+                File CV / Resume (PDF — Lưu trữ trên Cloudflare R2)
+              </h2>
+              <Link
+                href="/cv"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+              >
+                Quản lý mẫu CV tại CV của tôi <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            {/* Đồng bộ trực tiếp với CV đã tạo theo mẫu */}
+            {cvsQuery.data && cvsQuery.data.length > 0 && (
+              <div className="rounded-xl border border-brand/25 bg-sky/40 p-4">
+                <p className="text-xs font-bold text-ink">
+                  Đồng bộ với CV đã tạo bằng mẫu trên FindWork
+                </p>
+                <p className="mt-0.5 text-[11px] text-ink-soft">
+                  Chọn một CV bạn đã tạo trong{" "}
+                  <Link href="/cv" className="font-semibold text-brand underline">
+                    CV của tôi
+                  </Link>{" "}
+                  để xuất PDF lên Cloudflare R2 và đặt làm CV mặc định của hồ sơ:
+                </p>
+                <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <select
+                    value={selectedTemplateCvId || cvsQuery.data[0].id}
+                    onChange={(e) => setSelectedTemplateCvId(e.target.value)}
+                    aria-label="Chọn CV mẫu để đồng bộ vào hồ sơ"
+                    className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                  >
+                    {cvsQuery.data.map((cv) => (
+                      <option key={cv.id} value={cv.id}>
+                        {cv.name}
+                        {cv.targetPosition ? ` — ${cv.targetPosition}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => void handleSyncTemplateCvToProfile()}
+                    disabled={isSyncingCv}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong disabled:opacity-60"
+                  >
+                    {isSyncingCv ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    )}
+                    {isSyncingCv ? "Đang đồng bộ..." : "Dùng CV mẫu này"}
+                  </button>
+                  <Link
+                    href={`/cv/${selectedTemplateCvId || cvsQuery.data[0].id}/edit`}
+                    className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg border border-brand/30 bg-white px-3 py-2 text-xs font-semibold text-brand transition hover:bg-sky"
+                  >
+                    Chỉnh sửa mẫu
+                  </Link>
+                </div>
+              </div>
+            )}
 
             <input
               type="file"
@@ -1552,7 +1676,7 @@ function CandidateProfileForm({
                 <div className="flex flex-col items-center justify-center gap-2 py-4">
                   <Loader2 className="h-8 w-8 animate-spin text-brand" />
                   <p className="text-sm font-medium text-ink-soft">
-                    Đang tải CV lên máy chủ...
+                    Đang tải CV lên Cloudflare R2...
                   </p>
                 </div>
               ) : resumeUrl ? (
@@ -1561,10 +1685,10 @@ function CandidateProfileForm({
                     <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-emerald-900">
-                        CV hiện tại đã sẵn sàng
+                        CV hiện tại đã sẵn sàng (Cloudflare R2)
                       </p>
                       <p className="text-xs text-emerald-700">
-                        Tệp PDF đã lưu và cũng hiển thị trong{" "}
+                        Tệp PDF đã lưu và đồng bộ với{" "}
                         <Link
                           href="/cv"
                           className="font-semibold underline underline-offset-2"
@@ -1575,7 +1699,7 @@ function CandidateProfileForm({
                       </p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex flex-wrap shrink-0 items-center gap-2">
                     <a
                       href={resumeUrl}
                       target="_blank"
@@ -1591,13 +1715,26 @@ function CandidateProfileForm({
                     >
                       Tải CV khác
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleClearResumeFromProfile()}
+                      disabled={isClearingResume}
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-60"
+                    >
+                      {isClearingResume ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" />
+                      )}
+                      Xóa CV
+                    </button>
                   </div>
                 </div>
               ) : (
                 <div className="py-4">
                   <Upload className="mx-auto mb-2 h-10 w-10 text-muted" />
                   <p className="text-sm font-medium text-ink-soft">
-                    Tải lên tệp CV của bạn
+                    Tải lên tệp CV của bạn (Lưu trữ trên Cloudflare R2)
                   </p>
                   <p className="mb-4 mt-1 text-xs text-muted">
                     Hỗ trợ định dạng PDF (dung lượng tối đa 10MB)

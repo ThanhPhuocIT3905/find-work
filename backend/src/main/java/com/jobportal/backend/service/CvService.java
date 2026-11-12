@@ -5,6 +5,8 @@ import com.jobportal.backend.dto.response.CvResponse;
 import com.jobportal.backend.dto.response.CvSummaryResponse;
 import com.jobportal.backend.dto.response.CvTemplateResponse;
 import com.jobportal.backend.dto.response.CvVersionResponse;
+import com.jobportal.backend.dto.response.FileUploadResponse;
+import com.jobportal.backend.entity.User;
 
 import java.security.Principal;
 import java.util.List;
@@ -27,4 +29,8 @@ public interface CvService {
     List<CvVersionResponse> versions(UUID id, Principal principal);
 
     byte[] exportPdf(UUID id, Principal principal);
+
+    FileUploadResponse syncToProfile(UUID id, Principal principal);
+
+    FileUploadResponse exportPdfToStorage(UUID id, User owner);
 }

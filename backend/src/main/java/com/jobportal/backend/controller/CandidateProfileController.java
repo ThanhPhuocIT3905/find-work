@@ -42,4 +42,10 @@ public class CandidateProfileController {
     ) {
         return ResponseEntity.ok(profileService.autofillFromCv(file, principal));
     }
+
+    // Xóa file CV PDF đính kèm khỏi hồ sơ cá nhân
+    @DeleteMapping("/resume")
+    public ResponseEntity<SeekerProfileResponse> clearResume(Principal principal) {
+        return ResponseEntity.ok(profileService.clearResume(principal));
+    }
 }

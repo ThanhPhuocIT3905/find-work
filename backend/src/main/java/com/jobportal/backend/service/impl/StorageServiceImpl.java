@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -76,19 +75,9 @@ public class StorageServiceImpl implements StorageService {
     @Value("${r2.prefix:findwork}")
     private String r2Prefix;
 
-    @Value("${supabase.url:}")
-    private String supabaseUrl;
-
-    @Value("${supabase.key:}")
-    private String supabaseKey;
-
-    @Value("${supabase.bucket:findwork-uploads}")
-    private String supabaseBucket;
-
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
             .build();
-    private final RestClient restClient = RestClient.create();
     private final Path localCacheRoot =
             Path.of(System.getProperty("java.io.tmpdir"), "findwork-cloud-cache");
 
@@ -101,10 +90,8 @@ public class StorageServiceImpl implements StorageService {
         if (isR2Configured()) {
             log.info("Cấu hình lưu trữ Cloud: Cloudflare R2 đang hoạt động (bucket={}, endpoint={}, prefix={})",
                     r2Bucket, r2Endpoint, r2Prefix);
-        } else if (StringUtils.hasText(supabaseUrl) && StringUtils.hasText(supabaseKey)) {
-            log.info("Cấu hình lưu trữ Cloud: Supabase Storage dự phòng (bucket={})", supabaseBucket);
         } else {
-            log.warn("Chưa cấu hình Cloudflare R2 hoặc Supabase Storage — sử dụng bộ nhớ cục bộ dự phòng.");
+            log.warn("Chưa cấu hình Cloudflare R2 — sử dụng bộ nhớ cục bộ dự phòng.");
         }
     }
 
@@ -124,25 +111,8 @@ public class StorageServiceImpl implements StorageService {
             throw new IllegalArgumentException("Kích thước file không được vượt quá 10MB");
         }
 
-        String safeFolder = sanitizeFolder(folder);
         String originalFilename = StringUtils.cleanPath(
                 Objects.requireNonNullElse(file.getOriginalFilename(), "file"));
-        String extension = extractExtension(originalFilename);
-
-        Set<String> allowed = ALLOWED_EXTENSIONS.getOrDefault(safeFolder, ALLOWED_EXTENSIONS.get("general"));
-        if (!allowed.contains(extension)) {
-            throw new IllegalArgumentException(
-                    "Định dạng file không được hỗ trợ. Chỉ chấp nhận: " + String.join(", ", allowed));
-        }
-
-        String contentType = file.getContentType() != null
-                ? file.getContentType()
-                : guessContentType(extension);
-        if (!isAllowedContentType(safeFolder, contentType)) {
-            throw new IllegalArgumentException("Loại nội dung file không hợp lệ");
-        }
-
-        String fileName = UUID.randomUUID() + extension;
         byte[] fileBytes;
         try {
             fileBytes = file.getBytes();
@@ -151,43 +121,54 @@ public class StorageServiceImpl implements StorageService {
             throw new IllegalArgumentException("Không thể đọc file tải lên");
         }
 
+        return uploadBytes(fileBytes, originalFilename, file.getContentType(), folder);
+    }
+
+    @Override
+    public FileUploadResponse uploadBytes(
+            byte[] fileBytes, String originalFilename, String rawContentType, String folder) {
+        if (fileBytes == null || fileBytes.length == 0) {
+            throw new IllegalArgumentException("File tải lên không được rỗng");
+        }
+        if (fileBytes.length > MAX_FILE_SIZE) {
+            throw new IllegalArgumentException("Kích thước file không được vượt quá 10MB");
+        }
+
+        String safeFolder = sanitizeFolder(folder);
+        String cleanOriginal = StringUtils.cleanPath(
+                Objects.requireNonNullElse(originalFilename, "file.pdf"));
+        String extension = extractExtension(cleanOriginal);
+        if (extension.isEmpty() && "resumes".equals(safeFolder)) {
+            extension = ".pdf";
+        }
+
+        Set<String> allowed = ALLOWED_EXTENSIONS.getOrDefault(safeFolder, ALLOWED_EXTENSIONS.get("general"));
+        if (!allowed.contains(extension)) {
+            throw new IllegalArgumentException(
+                    "Định dạng file không được hỗ trợ. Chỉ chấp nhận: " + String.join(", ", allowed));
+        }
+
+        String contentType = StringUtils.hasText(rawContentType)
+                ? rawContentType
+                : guessContentType(extension);
+        if (!isAllowedContentType(safeFolder, contentType)) {
+            throw new IllegalArgumentException("Loại nội dung file không hợp lệ");
+        }
+
+        String fileName = UUID.randomUUID() + extension;
+
         // Lưu bản cache cục bộ để phục vụ cực nhanh
         saveToLocalCache(safeFolder, fileName, fileBytes);
 
-        // 1. Ưu tiên tải lên Cloudflare R2 nếu đã cấu hình trong .env
+        // Tải lên Cloudflare R2
         if (isR2Configured()) {
             uploadToCloudflareR2(safeFolder, fileName, fileBytes, contentType);
             String publicUrl = buildServedFileUrl(safeFolder, fileName);
-            return new FileUploadResponse(originalFilename, publicUrl, contentType, file.getSize());
-        }
-
-        // 2. Dự phòng Supabase Storage nếu không cấu hình R2
-        if (StringUtils.hasText(supabaseUrl) && StringUtils.hasText(supabaseKey)) {
-            String uniqueFileName = safeFolder + "/" + fileName;
-            String uploadUrl = String.format("%s/storage/v1/object/%s/%s",
-                    supabaseUrl.replaceAll("/+$", ""), supabaseBucket, uniqueFileName);
-            try {
-                restClient.post()
-                        .uri(uploadUrl)
-                        .header("Authorization", "Bearer " + supabaseKey)
-                        .header("apiKey", supabaseKey)
-                        .contentType(MediaType.parseMediaType(contentType))
-                        .body(fileBytes)
-                        .retrieve()
-                        .toBodilessEntity();
-
-                String publicUrl = String.format(
-                        "%s/storage/v1/object/public/%s/%s",
-                        supabaseUrl.replaceAll("/+$", ""), supabaseBucket, uniqueFileName);
-                return new FileUploadResponse(originalFilename, publicUrl, contentType, file.getSize());
-            } catch (Exception e) {
-                log.warn("Lỗi tải lên Supabase Storage ({}), chuyển sang URL phục vụ trực tiếp: {}",
-                        e.getMessage(), fileName);
-            }
+            return new FileUploadResponse(cleanOriginal, publicUrl, contentType, fileBytes.length);
         }
 
         String fallbackUrl = buildBackendFileGatewayUrl(safeFolder, fileName);
-        return new FileUploadResponse(originalFilename, fallbackUrl, contentType, file.getSize());
+        return new FileUploadResponse(cleanOriginal, fallbackUrl, contentType, fileBytes.length);
     }
 
     @Override

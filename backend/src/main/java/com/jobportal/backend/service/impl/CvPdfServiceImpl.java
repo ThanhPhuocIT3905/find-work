@@ -565,7 +565,7 @@ public class CvPdfServiceImpl implements CvPdfService {
             /* ---------- 25 mẫu bổ sung: header ---------- */
             case "aurora", "ocean", "plum", "denim" -> { // split: avatar trái, tên giữa, liên hệ phải
                 sb.append("<div class=\"hdr-split\" style=\"background:")
-                        .append(s.secondary()).append(";\"><div class=\"hdr-table\"><tr><td class=\"hdr-avatar\">");
+                        .append(s.secondary()).append(";\"><table class=\"hdr-table\"><tr><td class=\"hdr-avatar\">");
                 appendAvatar(sb, info, "avatar-lg", accent);
                 sb.append("</td><td style=\"text-align:center;\"><h1 class=\"name\">").append(name)
                         .append("</h1><p class=\"position\">").append(position).append("</p></td><td class=\"hdr-avatar\"></td></tr></table>");
@@ -591,7 +591,7 @@ public class CvPdfServiceImpl implements CvPdfService {
             }
             case "sunset", "sand", "olive", "orchid" -> { // right: tên trái, avatar phải
                 sb.append("<div class=\"hdr-right\" style=\"background:")
-                        .append(s.secondary()).append(";\"><table class=\"hdr-table\"><tr><td><h1 class=\"name\" style=\"color:\"")
+                        .append(s.secondary()).append(";\"><table class=\"hdr-table\"><tr><td><h1 class=\"name\" style=\"color:")
                         .append(accent).append(";\">").append(name).append("</h1><p class=\"position\">")
                         .append(position).append("</p></td><td class=\"hdr-avatar\">");
                 appendAvatar(sb, info, "avatar-lg", accent);
@@ -608,7 +608,7 @@ public class CvPdfServiceImpl implements CvPdfService {
                 sb.append("<div class=\"hdr-band\" style=\"background:")
                         .append(s.secondary()).append(";\"><table class=\"hdr-table\"><tr><td class=\"hdr-avatar\">");
                 appendAvatar(sb, info, "avatar-lg", accent);
-                sb.append("</td><td style=\"text-align:center;\"><h1 class=\"name\" style=\"color:\"")
+                sb.append("</td><td style=\"text-align:center;\"><h1 class=\"name\" style=\"color:")
                         .append(accent).append(";\">").append(name).append("</h1><p class=\"position\">")
                         .append(position).append("</p></td><td class=\"hdr-avatar\"></td></tr></table></div>");
             }
@@ -794,30 +794,31 @@ public class CvPdfServiceImpl implements CvPdfService {
     }
 
     private void appendHeading(StringBuilder sb, String title, String kind, Spec s, boolean dark, int index) {
+        String safeTitle = text(title);
         String accent = s.accent();
         String color = dark ? "#ffffff" : accent;
         switch (kind) {
-            case "bar" -> sb.append("<h2 class=\"h-bar\">").append(title).append("</h2>");
-            case "band" -> sb.append("<h2 class=\"h-band\">").append(title).append("</h2>");
+            case "bar" -> sb.append("<h2 class=\"h-bar\">").append(safeTitle).append("</h2>");
+            case "band" -> sb.append("<h2 class=\"h-band\">").append(safeTitle).append("</h2>");
             case "darkBar" -> sb.append("<h2 class=\"h-bar\" style=\"background:").append(accent).append(";\">")
-                    .append(title).append("</h2>");
+                    .append(safeTitle).append("</h2>");
             case "pill" -> sb.append("<h2 class=\"h-pill\" style=\"border-color:").append(color)
-                    .append(";color:").append(color).append(";\">").append(title).append("</h2>");
+                    .append(";color:").append(color).append(";\">").append(safeTitle).append("</h2>");
             case "number" -> sb.append("<h2 class=\"h-number\"><span class=\"num\" style=\"background:")
-                    .append(accent).append(";\">").append(index).append("</span>").append(title).append("</h2>");
+                    .append(accent).append(";\">").append(index).append("</span>").append(safeTitle).append("</h2>");
             case "leftBorder" -> sb.append("<h2 class=\"h-left\" style=\"border-color:").append(color)
-                    .append(";color:").append(color).append(";\">").append(title).append("</h2>");
+                    .append(";color:").append(color).append(";\">").append(safeTitle).append("</h2>");
             case "card" -> sb.append("<h2 class=\"h-card\" style=\"background:").append(s.secondary())
-                    .append(";color:").append(accent).append(";\">").append(title).append("</h2>");
-            case "railBox" -> sb.append("<h2 class=\"h-rail-box\">").append(title).append("</h2>");
-            case "rail" -> sb.append("<h2 class=\"h-rail\">").append(title).append("</h2>");
+                    .append(";color:").append(accent).append(";\">").append(safeTitle).append("</h2>");
+            case "railBox" -> sb.append("<h2 class=\"h-rail-box\">").append(safeTitle).append("</h2>");
+            case "rail" -> sb.append("<h2 class=\"h-rail\">").append(safeTitle).append("</h2>");
             case "railLight" -> sb.append("<h2 class=\"h-rail-light\" style=\"color:").append(accent)
-                    .append(";border-color:").append(accent).append(";\">").append(title).append("</h2>");
-            case "rule" -> sb.append("<h2 class=\"h-rule\">").append(title).append("</h2>");
+                    .append(";border-color:").append(accent).append(";\">").append(safeTitle).append("</h2>");
+            case "rule" -> sb.append("<h2 class=\"h-rule\">").append(safeTitle).append("</h2>");
             case "plain" -> sb.append("<h2 class=\"h-plain\" style=\"color:")
-                    .append(dark ? "#ffffff" : "#111827").append(";\">").append(title).append("</h2>");
+                    .append(dark ? "#ffffff" : "#111827").append(";\">").append(safeTitle).append("</h2>");
             default -> sb.append("<h2 class=\"h-accent\" style=\"color:").append(color)
-                    .append(";border-color:").append(color).append(";\">").append(title).append("</h2>");
+                    .append(";border-color:").append(color).append(";\">").append(safeTitle).append("</h2>");
         }
     }
 
@@ -1076,19 +1077,21 @@ public class CvPdfServiceImpl implements CvPdfService {
     }
 
     private String initials(CvPersonalInfo info) {
-        String name = name(info);
-        String[] parts = name.trim().split("\\s+");
+        String rawName = info != null && StringUtils.hasText(info.getFullName())
+                ? info.getFullName().trim()
+                : "CV";
+        String[] parts = rawName.split("\\s+");
         if (parts.length == 0) {
             return "CV";
         }
         StringBuilder sb = new StringBuilder();
         int start = Math.max(0, parts.length - 2);
         for (int i = start; i < parts.length; i++) {
-            if (!parts[i].isEmpty()) {
+            if (!parts[i].isEmpty() && Character.isLetterOrDigit(parts[i].charAt(0))) {
                 sb.append(Character.toUpperCase(parts[i].charAt(0)));
             }
         }
-        return sb.length() == 0 ? "CV" : sb.toString();
+        return sb.length() == 0 ? "CV" : text(sb.toString());
     }
 
     private String name(CvPersonalInfo info) {
