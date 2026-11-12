@@ -143,14 +143,14 @@ function CvListContent() {
       const draft = toDraft(detail.data);
       const clonePayload = toCvRequest({
         ...draft,
-        name: `${draft.name} (Bản sao)`,
+        name: `${draft.name} ${t("copySuffix")}`,
       });
       await api.post<Cv>("/cv", clonePayload);
       await queryClient.invalidateQueries({ queryKey: ["cvs"] });
-      toast.success(`Đã nhân bản CV "${cv.name}".`);
+      toast.success(t("duplicateSuccessToast", { name: cv.name }));
     } catch (error) {
       toast.error(
-        getApiErrorMessage(error, "Không thể nhân bản CV. Vui lòng thử lại."),
+        getApiErrorMessage(error, t("duplicateErrorToast")),
       );
     } finally {
       setDuplicatingId(null);
@@ -162,14 +162,12 @@ function CvListContent() {
     try {
       await api.post(`/cv/${cv.id}/sync-profile`);
       await queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
-      toast.success(
-        `Đã đồng bộ CV "${cv.name}" lên Cloudflare R2 làm CV chính của Hồ sơ cá nhân!`,
-      );
+      toast.success(t("syncProfileSuccessToast", { name: cv.name }));
     } catch (error) {
       toast.error(
         getApiErrorMessage(
           error,
-          "Không thể đồng bộ CV sang hồ sơ. Vui lòng thử lại.",
+          t("syncProfileErrorToast"),
         ),
       );
     } finally {
@@ -180,7 +178,7 @@ function CvListContent() {
   const handleClearProfileResume = async () => {
     if (
       !window.confirm(
-        "Bạn có chắc muốn gỡ tệp PDF đính kèm khỏi Hồ sơ cá nhân?",
+        t("confirmRemoveAttachedCv"),
       )
     ) {
       return;
@@ -189,10 +187,10 @@ function CvListContent() {
     try {
       await api.delete("/candidate/profile/resume");
       await queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
-      toast.success("Đã gỡ tệp CV đính kèm khỏi hồ sơ.");
+      toast.success(t("removeAttachedCvSuccess"));
     } catch (error) {
       toast.error(
-        getApiErrorMessage(error, "Không thể gỡ CV đính kèm. Vui lòng thử lại."),
+        getApiErrorMessage(error, t("removeAttachedCvError")),
       );
     } finally {
       setClearingResume(false);
@@ -336,7 +334,7 @@ function CvListContent() {
               ) : (
                 <Trash2 className="h-3.5 w-3.5" />
               )}
-              Xóa CV đính kèm
+              {t("removeAttachedCvBtn")}
             </button>
           </div>
         </section>
@@ -454,7 +452,7 @@ function CvListContent() {
                     type="button"
                     onClick={() => void handleSyncToProfile(cv)}
                     disabled={syncingId === cv.id}
-                    title="Đặt làm CV chính của Hồ sơ cá nhân (lưu lên Cloudflare R2)"
+                    title={t("setAsProfileCvTitle")}
                     className="inline-flex items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-60"
                   >
                     {syncingId === cv.id ? (
@@ -462,15 +460,15 @@ function CvListContent() {
                     ) : (
                       <CheckCircle2 className="h-3.5 w-3.5" />
                     )}
-                    Đặt làm CV hồ sơ
+                    {t("setAsProfileCvBtn")}
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleDuplicate(cv)}
                     disabled={duplicatingId === cv.id}
-                    title="Nhân bản CV"
+                    title={t("duplicateCvTitle")}
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-60"
-                    aria-label="Nhân bản CV"
+                    aria-label={t("duplicateCvAria")}
                   >
                     {duplicatingId === cv.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -482,7 +480,7 @@ function CvListContent() {
                     type="button"
                     onClick={() => handleExport(cv)}
                     disabled={exportingId === cv.id}
-                    title="Xuất PDF"
+                    title={t("exportAria")}
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand disabled:opacity-60"
                     aria-label={t("exportAria")}
                   >

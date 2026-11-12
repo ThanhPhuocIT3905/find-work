@@ -121,7 +121,7 @@ export function Navbar() {
     <>
       <header className="sticky top-0 z-[1040] h-[58px] w-full border-b border-line bg-white/90 backdrop-blur-md">
         <nav
-          aria-label="Điều hướng chính"
+          aria-label={t("mainNavAria")}
           className="cl-wide flex h-full items-center gap-3"
         >
           {/* Hamburger mobile */}
@@ -129,7 +129,7 @@ export function Navbar() {
             type="button"
             onClick={() => setMobileOpen(true)}
             className="-ml-2 shrink-0 rounded-lg p-2 text-brand xl:hidden"
-            aria-label="Mở menu"
+            aria-label={t("openMenuAria")}
           >
             <Menu className="h-6 w-6" />
           </button>

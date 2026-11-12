@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useLanguage } from "@/context/LanguageContext";
 import api from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 import type {
@@ -28,119 +30,134 @@ import {
   Trash2,
 } from "lucide-react";
 
-function formatRelativeTime(iso: string): string {
+function formatRelativeTime(
+  iso: string,
+  t: ReturnType<typeof useTranslations<"notifications">>,
+  locale: "vi" | "en",
+): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (diffSec < 60) return "Vừa xong";
+  if (diffSec < 60) return t("justNow");
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin} phút trước`;
+  if (diffMin < 60) return t("minutesAgo", { count: diffMin });
   const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return `${diffHour} giờ trước`;
+  if (diffHour < 24) return t("hoursAgo", { count: diffHour });
   const diffDay = Math.floor(diffHour / 24);
-  if (diffDay < 7) return `${diffDay} ngày trước`;
-  return date.toLocaleDateString("vi-VN", {
+  if (diffDay < 7) return t("daysAgo", { count: diffDay });
+  return date.toLocaleDateString(locale === "en" ? "en-US" : "vi-VN", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
   });
 }
 
-function getNotificationVisual(type: NotificationType) {
+function getNotificationVisual(type: NotificationType | string) {
   switch (type) {
+    case "APPLICATION_RECEIVED":
+      return {
+        icon: Briefcase,
+        bg: "bg-blue-50 text-blue-600 border-blue-200",
+      };
+    case "APPLICATION_STATUS_CHANGED":
+      return {
+        icon: CheckCircle2,
+        bg: "bg-emerald-50 text-emerald-600 border-emerald-200",
+      };
     case "INTERVIEW_SCHEDULED":
       return {
-        icon: CalendarCheck,
-        bg: "bg-emerald-50 text-emerald-600 border-emerald-200",
+        icon: CalendarClock,
+        bg: "bg-indigo-50 text-indigo-600 border-indigo-200",
       };
     case "INTERVIEW_UPDATED":
       return {
-        icon: CalendarClock,
-        bg: "bg-sky text-brand border-brand/20",
+        icon: CalendarCheck,
+        bg: "bg-amber-50 text-amber-600 border-amber-200",
       };
     case "INTERVIEW_CANCELLED":
       return {
         icon: CalendarX2,
         bg: "bg-rose-50 text-rose-600 border-rose-200",
       };
-    case "INTERVIEW_COMPLETED":
+    case "JOB_APPROVED":
       return {
         icon: CheckCircle2,
-        bg: "bg-indigo-50 text-indigo-600 border-indigo-200",
+        bg: "bg-emerald-50 text-emerald-600 border-emerald-200",
       };
-    case "APPLICATION_RECEIVED":
+    case "JOB_REJECTED":
       return {
-        icon: FileText,
-        bg: "bg-sky text-brand border-brand/20",
+        icon: ShieldAlert,
+        bg: "bg-rose-50 text-rose-600 border-rose-200",
       };
-    case "APPLICATION_STATUS_CHANGED":
-      return {
-        icon: Briefcase,
-        bg: "bg-amber-50 text-amber-600 border-amber-200",
-      };
-    case "COMPANY_CLAIM_APPROVED":
     case "COMPANY_VERIFIED":
       return {
         icon: ShieldCheck,
         bg: "bg-emerald-50 text-emerald-600 border-emerald-200",
       };
+    case "COMPANY_CLAIM_REQUESTED":
+    case "COMPANY_CLAIM_APPROVED":
     case "COMPANY_CLAIM_REJECTED":
       return {
-        icon: ShieldAlert,
-        bg: "bg-rose-50 text-rose-600 border-rose-200",
-      };
-    case "COMPANY_CLAIM_SUBMITTED":
-      return {
         icon: Building2,
-        bg: "bg-amber-50 text-amber-600 border-amber-200",
+        bg: "bg-purple-50 text-purple-600 border-purple-200",
       };
-    case "JOB_STATUS_CHANGED":
+    case "CV_PARSED":
       return {
-        icon: Briefcase,
-        bg: "bg-sky text-brand border-brand/20",
+        icon: FileText,
+        bg: "bg-sky text-brand border-sky-200",
       };
+    case "SYSTEM":
     default:
       return {
         icon: Info,
-        bg: "bg-slate-100 text-slate-600 border-slate-200",
+        bg: "bg-slate-50 text-slate-600 border-slate-200",
       };
   }
 }
 
 export function NotificationBell({ className }: { className?: string }) {
+  const t = useTranslations("notifications");
+  const { locale } = useLanguage();
   const { user } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
+
   const [open, setOpen] = useState(false);
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
+  // Đóng dropdown khi click ra ngoài
   useEffect(() => {
-    const onClickOutside = (event: MouseEvent) => {
+    function handleClickOutside(event: MouseEvent) {
       if (
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
         setOpen(false);
       }
+    }
+    if (open) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
     };
-    document.addEventListener("mousedown", onClickOutside);
-    return () => document.removeEventListener("mousedown", onClickOutside);
-  }, []);
+  }, [open]);
 
+  // Query danh sách thông báo
   const notificationsQuery = useQuery<NotificationListResponse>({
-    queryKey: ["notifications", user?.id, unreadOnly],
+    queryKey: ["notifications", unreadOnly],
     queryFn: async () => {
-      const res = await api.get<NotificationListResponse>(
-        `/notifications?unreadOnly=${unreadOnly}&page=0&size=20`,
-      );
+      const res = await api.get<NotificationListResponse>("/notifications", {
+        params: { unreadOnly, page: 0, size: 20 },
+      });
       return res.data;
     },
     enabled: !!user,
-    refetchInterval: 20000,
-    retry: false,
+    refetchInterval: 30000,
   });
 
+  // Đánh dấu đã đọc 1 thông báo
   const markReadMutation = useMutation({
     mutationFn: async (id: string) => {
       await api.patch(`/notifications/${id}/read`);
@@ -150,15 +167,17 @@ export function NotificationBell({ className }: { className?: string }) {
     },
   });
 
+  // Đánh dấu đã đọc tất cả
   const markAllReadMutation = useMutation({
     mutationFn: async () => {
-      await api.patch("/notifications/read-all");
+      await api.post("/notifications/read-all");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 
+  // Xóa 1 thông báo
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       await api.delete(`/notifications/${id}`);
@@ -176,34 +195,31 @@ export function NotificationBell({ className }: { className?: string }) {
   const roleMeta =
     user.role === "ROLE_RECRUITER"
       ? {
-          badge: "Nhà tuyển dụng",
-          emptyHint:
-            "Hồ sơ ứng viên mới nộp, lịch hẹn phỏng vấn và trạng thái xác minh doanh nghiệp sẽ hiển thị tại đây.",
+          badge: t("recruiterBadge"),
+          emptyHint: t("recruiterEmpty"),
           links: [
-            { label: "Quản lý ứng viên", href: "/recruiter/applications" },
-            { label: "Lịch phỏng vấn", href: "/recruiter/interviews" },
+            { label: t("recruiterActionApplications"), href: "/recruiter/applications" },
+            { label: t("recruiterActionInterviews"), href: "/recruiter/interviews" },
           ],
         }
       : user.role === "ROLE_ADMIN"
         ? {
-            badge: "Quản trị viên",
-            emptyHint:
-              "Yêu cầu xác minh quyền sở hữu công ty, tin tuyển dụng mới và cảnh báo kiểm duyệt sẽ hiển thị tại đây.",
+            badge: t("adminBadge"),
+            emptyHint: t("adminEmpty"),
             links: [
-              { label: "Kiểm duyệt công ty", href: "/admin/moderation" },
-              { label: "Quản lý tin đăng", href: "/admin/jobs" },
+              { label: t("adminActionModeration"), href: "/admin/moderation" },
+              { label: t("adminActionJobs"), href: "/admin/jobs" },
             ],
           }
         : {
-            badge: "Ứng viên",
-            emptyHint:
-              "Thư mời phỏng vấn, kết quả xét duyệt CV và phản hồi từ nhà tuyển dụng sẽ hiển thị tại đây.",
+            badge: t("candidateBadge"),
+            emptyHint: t("candidateEmpty"),
             links: [
               {
-                label: "Việc đã nộp & Lịch phỏng vấn",
+                label: t("candidateActionApplications"),
                 href: "/candidate/applications",
               },
-              { label: "Hồ sơ của tôi", href: "/candidate/profile" },
+              { label: t("candidateActionProfile"), href: "/candidate/profile" },
             ],
           };
 
@@ -227,7 +243,7 @@ export function NotificationBell({ className }: { className?: string }) {
           open && "border-brand/40 bg-sky text-brand",
           className,
         )}
-        aria-label="Thông báo"
+        aria-label={t("bellAria")}
         aria-expanded={open}
       >
         <Bell className="h-[18px] w-[18px]" />
@@ -243,13 +259,13 @@ export function NotificationBell({ className }: { className?: string }) {
           {/* Header */}
           <div className="flex items-center justify-between border-b border-line bg-canvas px-4 py-3">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-ink">Thông báo</h3>
+              <h3 className="text-sm font-bold text-ink">{t("title")}</h3>
               <span className="rounded-md bg-sky px-1.5 py-0.5 text-[10px] font-bold text-brand">
                 {roleMeta.badge}
               </span>
               {unreadCount > 0 && (
                 <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700">
-                  {unreadCount} mới
+                  {t("newBadge", { count: unreadCount })}
                 </span>
               )}
             </div>
@@ -261,7 +277,7 @@ export function NotificationBell({ className }: { className?: string }) {
                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-brand transition hover:bg-sky disabled:opacity-50"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
-                Đọc tất cả
+                {t("markAllRead")}
               </button>
             )}
           </div>
@@ -278,7 +294,7 @@ export function NotificationBell({ className }: { className?: string }) {
                   : "text-ink-soft hover:bg-canvas",
               )}
             >
-              Tất cả
+              {t("all")}
             </button>
             <button
               type="button"
@@ -290,7 +306,7 @@ export function NotificationBell({ className }: { className?: string }) {
                   : "text-ink-soft hover:bg-canvas",
               )}
             >
-              Chưa đọc {unreadCount > 0 ? `(${unreadCount})` : ""}
+              {unreadCount > 0 ? t("unread", { count: unreadCount }) : t("unreadSimple")}
             </button>
           </div>
 
@@ -299,7 +315,7 @@ export function NotificationBell({ className }: { className?: string }) {
             {notificationsQuery.isLoading ? (
               <div className="flex items-center justify-center gap-2 py-10 text-xs text-muted">
                 <Loader2 className="h-4 w-4 animate-spin text-brand" />
-                Đang tải thông báo...
+                {t("loading")}
               </div>
             ) : items.length === 0 ? (
               <div className="px-4 py-10 text-center">
@@ -307,9 +323,7 @@ export function NotificationBell({ className }: { className?: string }) {
                   <Bell className="h-5 w-5" />
                 </div>
                 <p className="text-xs font-semibold text-ink">
-                  {unreadOnly
-                    ? "Bạn đã đọc hết tất cả thông báo"
-                    : "Chưa có thông báo nào"}
+                  {unreadOnly ? t("allRead") : t("noNotifications")}
                 </p>
                 <p className="mt-0.5 text-[11px] text-muted">
                   {roleMeta.emptyHint}
@@ -358,7 +372,7 @@ export function NotificationBell({ className }: { className?: string }) {
                           {item.message}
                         </span>
                         <span className="mt-1 block text-[10px] font-medium text-muted">
-                          {formatRelativeTime(item.createdAt)}
+                          {formatRelativeTime(item.createdAt, t, locale)}
                         </span>
                       </span>
                     </button>
@@ -369,7 +383,7 @@ export function NotificationBell({ className }: { className?: string }) {
                         event.stopPropagation();
                         deleteMutation.mutate(item.id);
                       }}
-                      title="Xóa thông báo"
+                      title={t("deleteAria")}
                       className="mt-0.5 shrink-0 rounded-lg p-1 text-muted opacity-0 transition hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -378,23 +392,6 @@ export function NotificationBell({ className }: { className?: string }) {
                 );
               })
             )}
-          </div>
-
-          {/* Role-specific quick links footer */}
-          <div className="flex items-center justify-between gap-2 border-t border-line bg-canvas px-4 py-2.5">
-            {roleMeta.links.map((link) => (
-              <button
-                key={link.href}
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  router.push(link.href);
-                }}
-                className="text-[11px] font-semibold text-brand transition hover:underline"
-              >
-                {link.label} →
-              </button>
-            ))}
           </div>
         </div>
       )}

@@ -14,10 +14,10 @@ import {
   ApplicationStatus,
 } from "@/types/application";
 import {
-  INTERVIEW_MODE_LABELS,
-  INTERVIEW_RESULT_LABELS,
+  getInterviewModeLabel,
+  getInterviewResultLabel,
+  getInterviewStatusLabel,
   INTERVIEW_RESULT_STYLES,
-  INTERVIEW_STATUS_LABELS,
   INTERVIEW_STATUS_STYLES,
   type Interview,
 } from "@/types/recruiter";
@@ -61,7 +61,10 @@ import {
   Loader2,
 } from "lucide-react";
 
-function buildGoogleCalendarUrl(iv: Interview): string {
+function buildGoogleCalendarUrl(
+  iv: Interview,
+  t: ReturnType<typeof useTranslations<"applications">>,
+): string {
   const start = new Date(iv.scheduledAt);
   if (Number.isNaN(start.getTime())) return "https://calendar.google.com";
   const end = new Date(start.getTime() + (iv.durationMinutes || 60) * 60000);
@@ -70,12 +73,12 @@ function buildGoogleCalendarUrl(iv: Interview): string {
       .toISOString()
       .replace(/[-:]/g, "")
       .replace(/\.\d{3}/, "");
-  const title = `Phỏng vấn: ${iv.jobTitle}${iv.companyName ? ` - ${iv.companyName}` : ""}`;
+  const title = `${t("interviewTitlePrefix", { jobTitle: iv.jobTitle })}${iv.companyName ? ` - ${iv.companyName}` : ""}`;
   const location =
-    iv.mode === "ONLINE" ? iv.meetingLink || "Trực tuyến" : iv.location || "";
+    iv.mode === "ONLINE" ? iv.meetingLink || t("online") : iv.location || "";
   const details = [
-    iv.interviewerName ? `Người phỏng vấn: ${iv.interviewerName}` : "",
-    iv.notes ? `Ghi chú: ${iv.notes}` : "",
+    iv.interviewerName ? t("interviewerLabel", { name: iv.interviewerName }) : "",
+    iv.notes ? t("notesLabel", { notes: iv.notes }) : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -239,10 +242,10 @@ function CandidateApplicationsContent() {
               </span>
               <div>
                 <h2 className="text-sm font-bold text-ink sm:text-base">
-                  Lịch phỏng vấn của bạn ({interviewsQuery.data?.length})
+                  {t("interviewScheduleTitle", { count: interviewsQuery.data?.length ?? 0 })}
                 </h2>
                 <p className="text-xs text-ink-soft">
-                  Thông tin thời gian, địa điểm / link phòng họp từ nhà tuyển dụng.
+                  {t("interviewScheduleSubtitle")}
                 </p>
               </div>
             </div>
@@ -266,13 +269,13 @@ function CandidateApplicationsContent() {
                       <span
                         className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${INTERVIEW_STATUS_STYLES[iv.status]}`}
                       >
-                        {INTERVIEW_STATUS_LABELS[iv.status]}
+                        {getInterviewStatusLabel(iv.status, locale)}
                       </span>
                       {iv.status === "COMPLETED" && iv.result && (
                         <span
                           className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${INTERVIEW_RESULT_STYLES[iv.result]}`}
                         >
-                          {INTERVIEW_RESULT_LABELS[iv.result]}
+                          {getInterviewResultLabel(iv.result, locale)}
                         </span>
                       )}
                     </div>
@@ -287,7 +290,7 @@ function CandidateApplicationsContent() {
                   <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-soft">
                     <span className="inline-flex items-center gap-1 font-semibold text-brand">
                       <Clock className="h-3.5 w-3.5" />
-                      {formatDateTime(iv.scheduledAt)} ({iv.durationMinutes} phút)
+                      {formatDateTime(iv.scheduledAt)} ({t("durationMinutes", { minutes: iv.durationMinutes })})
                     </span>
                     <span className="inline-flex items-center gap-1">
                       {iv.mode === "ONLINE" ? (
@@ -295,7 +298,7 @@ function CandidateApplicationsContent() {
                       ) : (
                         <MapPin className="h-3.5 w-3.5 text-amber-600" />
                       )}
-                      {INTERVIEW_MODE_LABELS[iv.mode]}
+                      {getInterviewModeLabel(iv.mode, locale)}
                       {iv.mode === "ONSITE" && iv.location
                         ? ` • ${iv.location}`
                         : ""}
@@ -303,14 +306,14 @@ function CandidateApplicationsContent() {
                     {iv.interviewerName && (
                       <span className="inline-flex items-center gap-1">
                         <UserIcon className="h-3.5 w-3.5 text-muted" />
-                        Người PV: {iv.interviewerName}
+                        {t("interviewerShort", { name: iv.interviewerName })}
                       </span>
                     )}
                   </div>
 
                   {iv.notes && (
                     <p className="mt-2 rounded-lg bg-canvas px-2.5 py-1.5 text-xs text-ink-soft">
-                      <span className="font-semibold text-ink">Ghi chú từ HR: </span>
+                      <span className="font-semibold text-ink">{t("hrNotes")}</span>
                       {iv.notes}
                     </p>
                   )}
@@ -325,19 +328,19 @@ function CandidateApplicationsContent() {
                       className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
                     >
                       <Video className="h-3.5 w-3.5" />
-                      Tham gia phòng họp
+                      {t("joinMeeting")}
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   )}
                   {iv.status === "SCHEDULED" && (
                     <a
-                      href={buildGoogleCalendarUrl(iv)}
+                      href={buildGoogleCalendarUrl(iv, t)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand/40 hover:bg-sky hover:text-brand"
                     >
                       <CalendarPlus className="h-3.5 w-3.5" />
-                      Thêm vào Google Calendar
+                      {t("addToGoogleCalendar")}
                     </a>
                   )}
                 </div>
@@ -509,17 +512,17 @@ function CandidateApplicationsContent() {
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="inline-flex items-center gap-1 font-bold text-brand">
                             <CalendarCheck className="h-3.5 w-3.5" />
-                            Lịch phỏng vấn: {formatDateTime(iv.scheduledAt)} ({iv.durationMinutes} phút)
+                            {t("interviewTitlePrefix", { jobTitle: formatDateTime(iv.scheduledAt) })} ({t("durationMinutes", { minutes: iv.durationMinutes })})
                           </span>
                           <span className="text-ink-soft">
-                            {INTERVIEW_MODE_LABELS[iv.mode]}
+                            {getInterviewModeLabel(iv.mode, locale)}
                             {iv.mode === "ONSITE" && iv.location
                               ? ` • ${iv.location}`
                               : ""}
                           </span>
                           {iv.interviewerName && (
                             <span className="text-ink-soft">
-                              • Người PV: <strong>{iv.interviewerName}</strong>
+                              • {t("interviewerShort", { name: iv.interviewerName })}
                             </span>
                           )}
                         </div>
@@ -527,7 +530,7 @@ function CandidateApplicationsContent() {
                           <span
                             className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${INTERVIEW_STATUS_STYLES[iv.status]}`}
                           >
-                            {INTERVIEW_STATUS_LABELS[iv.status]}
+                            {getInterviewStatusLabel(iv.status, locale)}
                           </span>
                           {iv.mode === "ONLINE" && iv.meetingLink && (
                             <a
@@ -536,7 +539,7 @@ function CandidateApplicationsContent() {
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-brand-strong"
                             >
-                              <Video className="h-3 w-3" /> Vào phòng họp
+                              <Video className="h-3 w-3" /> {t("joinMeeting")}
                             </a>
                           )}
                         </div>
@@ -624,7 +627,7 @@ function CandidateApplicationsContent() {
               <div className="rounded-2xl border border-brand/25 bg-sky/40 p-4">
                 <p className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-brand">
                   <CalendarCheck className="h-4 w-4" />
-                  Thông tin lịch phỏng vấn
+                  {t("interviewInfoModal")}
                 </p>
                 <div className="space-y-2.5">
                   {(interviewsByApplicationId.get(detail.id) ?? []).map((iv) => (
@@ -634,23 +637,23 @@ function CandidateApplicationsContent() {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-ink">
-                          🕒 {formatDateTime(iv.scheduledAt)} ({iv.durationMinutes} phút)
+                          🕒 {formatDateTime(iv.scheduledAt)} ({t("durationMinutes", { minutes: iv.durationMinutes })})
                         </span>
                         <span
                           className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${INTERVIEW_STATUS_STYLES[iv.status]}`}
                         >
-                          {INTERVIEW_STATUS_LABELS[iv.status]}
+                          {getInterviewStatusLabel(iv.status, locale)}
                         </span>
                       </div>
                       <p className="text-ink-soft">
-                        <strong>Hình thức:</strong> {INTERVIEW_MODE_LABELS[iv.mode]}
+                        <strong>{t("interviewMode")}</strong> {getInterviewModeLabel(iv.mode, locale)}
                         {iv.mode === "ONSITE" && iv.location
-                          ? ` — Địa điểm: ${iv.location}`
+                          ? ` — ${t("interviewLocation", { location: iv.location })}`
                           : ""}
                       </p>
                       {iv.mode === "ONLINE" && iv.meetingLink && (
                         <p className="text-ink-soft">
-                          <strong>Link tham gia:</strong>{" "}
+                          <strong>Link:</strong>{" "}
                           <a
                             href={iv.meetingLink}
                             target="_blank"
@@ -663,12 +666,12 @@ function CandidateApplicationsContent() {
                       )}
                       {iv.interviewerName && (
                         <p className="text-ink-soft">
-                          <strong>Người phỏng vấn:</strong> {iv.interviewerName}
+                          <strong>{t("interviewerLabel", { name: "" })}</strong>{iv.interviewerName}
                         </p>
                       )}
                       {iv.notes && (
                         <p className="text-ink-soft">
-                          <strong>Ghi chú từ HR:</strong> {iv.notes}
+                          <strong>{t("hrNotes")}</strong>{iv.notes}
                         </p>
                       )}
                     </div>

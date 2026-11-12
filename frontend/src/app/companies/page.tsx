@@ -235,7 +235,7 @@ function CompanyCard({ company }: { company: Company }) {
         {company.verified && (
           <span className="absolute right-3 top-2.5 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/95 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 shadow-sm">
             <ShieldCheck className="h-3 w-3" />
-            Đã xác minh
+            {t("verified")}
           </span>
         )}
       </div>

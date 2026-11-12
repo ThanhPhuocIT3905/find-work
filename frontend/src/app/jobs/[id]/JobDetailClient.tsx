@@ -286,7 +286,7 @@ function JobDetailContent() {
       setCvSource("template");
       queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
       toast.success(
-        `Đã chọn & đồng bộ CV "${cv.name}" lên Cloudflare R2 để ứng tuyển!`,
+        t("cvSelectedAndSyncedToast", { name: cv.name }),
       );
     } catch (error) {
       toast.error(getApiErrorMessage(error, t("cvAttachErrorToast")));
@@ -824,7 +824,7 @@ function JobDetailContent() {
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <div>
                       <p className="font-bold text-emerald-900">
-                        Sẽ nộp bằng CV tạo từ mẫu:{" "}
+                        {t("submitWithTemplateCv")}{" "}
                         <span className="underline">
                           {selectedTemplateCv.name}
                           {selectedTemplateCv.targetPosition
@@ -833,9 +833,7 @@ function JobDetailContent() {
                         </span>
                       </p>
                       <p className="mt-0.5 text-[11px] text-emerald-700">
-                        Khi bấm &ldquo;Gửi hồ sơ&rdquo;, hệ thống sẽ tự động
-                        xuất bản PDF mới nhất của CV này lên Cloudflare R2 và
-                        gửi cho Nhà tuyển dụng.
+                        {t("submitWithTemplateCvHint")}
                       </p>
                     </div>
                   </div>
@@ -843,7 +841,7 @@ function JobDetailContent() {
                     href={`/cv/${selectedTemplateCv.id}`}
                     className="shrink-0 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-100"
                   >
-                    Sửa CV
+                    {t("editCvBtn")}
                   </Link>
                 </div>
               );
@@ -854,8 +852,8 @@ function JobDetailContent() {
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
                     <span>
-                      Sẽ nộp bằng file tải từ máy:{" "}
-                      <strong>{uploadedFileName || "CV PDF đã tải lên"}</strong>
+                      {t("submitWithUploadedCv")}{" "}
+                      <strong>{uploadedFileName || "CV PDF"}</strong>
                     </span>
                   </div>
                   <a
@@ -864,7 +862,7 @@ function JobDetailContent() {
                     rel="noreferrer"
                     className="shrink-0 font-semibold underline"
                   >
-                    Xem file
+                    {t("viewFile")}
                   </a>
                 </div>
               );
@@ -875,7 +873,7 @@ function JobDetailContent() {
                   <div className="flex items-start gap-2">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
-                      Đang dùng CV đính kèm trong hồ sơ cá nhân.{" "}
+                      {t("usingProfileCv")}{" "}
                       <a
                         href={profileQuery.data.resumeUrl}
                         target="_blank"
@@ -920,7 +918,7 @@ function JobDetailContent() {
                         onChange={() => setCvSource("template")}
                         className="h-3.5 w-3.5 accent-brand"
                       />
-                      1. Dùng CV đã tạo bằng mẫu trên FindWork (Khuyên dùng)
+                      {t("useTemplateCvOption")}
                     </label>
                     <div className="flex flex-col gap-2 sm:flex-row">
                       <select
@@ -952,8 +950,8 @@ function JobDetailContent() {
                           <FileText className="h-3.5 w-3.5" />
                         )}
                         {cvExporting
-                          ? "Đang đồng bộ..."
-                          : "Đồng bộ làm CV hồ sơ"}
+                          ? t("syncing")
+                          : t("syncCvToProfileBtn")}
                       </button>
                     </div>
                   </div>
@@ -994,7 +992,7 @@ function JobDetailContent() {
                           }}
                           className="h-3.5 w-3.5 accent-brand"
                         />
-                        2. Dùng tệp PDF đang đính kèm trong Hồ sơ cá nhân
+                        {t("useProfileCvOption")}
                       </label>
                       <a
                         href={profileQuery.data.resumeUrl}
@@ -1003,7 +1001,7 @@ function JobDetailContent() {
                         onClick={(e) => e.stopPropagation()}
                         className="text-xs font-semibold text-brand hover:underline"
                       >
-                        Xem PDF
+                        {t("viewPdf")}
                       </a>
                     </div>
                   </div>
