@@ -224,13 +224,13 @@ function LoginContent() {
 
           {/* Khối Logo & Slogan nổi bật ở giữa */}
           <div className="relative z-10 my-auto py-10 text-center">
-            <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-sky shadow-[0_12px_28px_rgba(8,102,217,0.45)]">
+            <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-2xl bg-white/95 shadow-[0_12px_28px_rgba(8,102,217,0.45)]">
               <Image
                 src="/images/logo.svg"
                 alt="FindWork"
-                width={48}
-                height={48}
-                className="h-11 w-11 brightness-0 invert"
+                width={52}
+                height={52}
+                className="h-13 w-13"
               />
             </div>
             <h2 className="text-3xl font-extrabold tracking-tight text-white">
@@ -273,15 +273,13 @@ function LoginContent() {
           {/* Logo FindWork nhỏ góc trên */}
           <div className="mb-6 flex items-center justify-between">
             <Link href="/" className="inline-flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white shadow-sm">
-                <Image
-                  src="/images/logo.svg"
-                  alt="FindWork"
-                  width={22}
-                  height={22}
-                  className="h-5 w-5 brightness-0 invert"
-                />
-              </span>
+              <Image
+                src="/images/logo.svg"
+                alt="FindWork"
+                width={32}
+                height={32}
+                className="h-8 w-8"
+              />
               <span className="text-xl font-black text-ink">
                 Find<span className="text-brand">Work</span>
               </span>
