@@ -40,6 +40,26 @@ public class SchemaBootstrapConfig {
                     CREATE INDEX IF NOT EXISTS idx_notifications_user_created
                     ON public.notifications (user_id, created_at DESC)
                     """);
+
+            // Đảm bảo cột source_url trong bảng jobs cho tính năng import tin tuyển dụng
+            stmt.execute("ALTER TABLE public.jobs ADD COLUMN IF NOT EXISTS source_url VARCHAR(1000)");
+
+            // Nới rộng độ dài và ràng buộc các cột mở rộng (idempotent)
+            try {
+                stmt.execute("ALTER TABLE public.companies ALTER COLUMN user_id DROP NOT NULL");
+            } catch (Exception ignored) {}
+            try {
+                stmt.execute("ALTER TABLE public.companies ALTER COLUMN phone TYPE VARCHAR(100)");
+            } catch (Exception ignored) {}
+            try {
+                stmt.execute("ALTER TABLE public.companies ALTER COLUMN email TYPE VARCHAR(255)");
+            } catch (Exception ignored) {}
+            try {
+                stmt.execute("ALTER TABLE public.cv_skills ALTER COLUMN name TYPE VARCHAR(255)");
+            } catch (Exception ignored) {}
+            try {
+                stmt.execute("ALTER TABLE public.cv_skills ALTER COLUMN level TYPE VARCHAR(255)");
+            } catch (Exception ignored) {}
         } catch (Exception ex) {
             log.warn("Không thể khởi tạo trước bảng notifications: {}", ex.getMessage());
         }
