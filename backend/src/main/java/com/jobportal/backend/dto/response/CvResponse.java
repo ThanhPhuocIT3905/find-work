@@ -1,6 +1,7 @@
 package com.jobportal.backend.dto.response;
 
 import com.jobportal.backend.entity.*;
+import com.jobportal.backend.util.MediaUrls;
 
 import java.time.Instant;
 import java.util.List;
@@ -64,7 +65,7 @@ public record CvResponse(
                     info.getEmail(),
                     info.getPhone(),
                     info.getAddress(),
-                    info.getAvatarUrl(),
+                    MediaUrls.normalize(info.getAvatarUrl()),
                     info.getLinkedin(),
                     info.getWebsite(),
                     info.getDesiredPosition(),

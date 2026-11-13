@@ -10,6 +10,7 @@ import com.jobportal.backend.repository.*;
 import com.jobportal.backend.service.CvPdfService;
 import com.jobportal.backend.service.CvService;
 import com.jobportal.backend.service.StorageService;
+import com.jobportal.backend.util.MediaUrls;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -376,7 +377,7 @@ public class CvServiceImpl implements CvService {
         info.setEmail(trimToNull(dto.email()));
         info.setPhone(trimToNull(dto.phone()));
         info.setAddress(trimToNull(dto.address()));
-        info.setAvatarUrl(trimToNull(dto.avatarUrl()));
+        info.setAvatarUrl(MediaUrls.normalize(trimToNull(dto.avatarUrl())));
         info.setLinkedin(trimToNull(dto.linkedin()));
         info.setWebsite(trimToNull(dto.website()));
         info.setDesiredPosition(trimToNull(dto.desiredPosition()));

@@ -22,6 +22,7 @@ import com.jobportal.backend.exception.UnauthorizedException;
 import com.jobportal.backend.repository.UserRepository;
 import com.jobportal.backend.security.JwtUtils;
 import com.jobportal.backend.service.AuthService;
+import com.jobportal.backend.util.MediaUrls;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -116,7 +117,9 @@ public class AuthServiceImpl implements AuthService {
         user.setFullName(request.fullName().trim());
         user.setPhone(StringUtils.hasText(request.phone()) ? request.phone().trim() : null);
         if (request.avatarUrl() != null) {
-            user.setAvatarUrl(StringUtils.hasText(request.avatarUrl()) ? request.avatarUrl().trim() : null);
+            user.setAvatarUrl(StringUtils.hasText(request.avatarUrl())
+                    ? MediaUrls.normalize(request.avatarUrl().trim())
+                    : null);
         }
 
         User saved = userRepository.save(user);
@@ -153,7 +156,7 @@ public class AuthServiceImpl implements AuthService {
                 .email(user.getEmail())
                 .fullName(user.getFullName())
                 .phone(user.getPhone())
-                .avatarUrl(user.getAvatarUrl())
+                .avatarUrl(MediaUrls.normalize(user.getAvatarUrl()))
                 .role(user.getRole())
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())

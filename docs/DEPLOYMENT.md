@@ -111,6 +111,7 @@ Các biến bắt buộc:
 | `SPRING_DATASOURCE_PASSWORD` | Mật khẩu DB |
 | `JWT_SECRET` | Tạo bằng `openssl rand -hex 32` |
 | `APP_CORS_ALLOWED_ORIGINS` | Domain frontend |
+| `APP_PUBLIC_BASE_URL` | Địa chỉ công khai của backend, ví dụ `https://api.findworkvn.viuphuthien.id.vn` (dùng để tạo URL file media) |
 | `BACKEND_IMAGE` | Image GHCR backend |
 | `FRONTEND_IMAGE` | Image GHCR frontend |
 | `DOMAIN` | Domain chính |
@@ -144,6 +145,33 @@ SPRING_JPA_HIBERNATE_DDL_AUTO=update
 ```
 
 Lần chạy đầu dùng `update` để Hibernate tạo schema; sau khi ổn định đổi lại `validate`.
+
+### 4.3. URL file media (avatar, logo, banner, CV)
+
+Backend tạo URL file theo thứ tự ưu tiên:
+
+1. `R2_PUBLIC_URL` nếu dùng Cloudflare R2 có domain công khai.
+2. `APP_PUBLIC_BASE_URL` nếu dùng endpoint `/api/public/files/...` của backend.
+3. Request context (khi chạy local, không cấu hình gì).
+
+Ở production **bắt buộc** đặt:
+
+```env
+APP_PUBLIC_BASE_URL=https://api.findworkvn.viuphuthien.id.vn
+```
+
+Nếu thiếu biến này (hoặc dữ liệu cũ được tạo khi chạy local), database có thể
+chứa URL `http://localhost:8080/...`. Chạy migration một lần để sửa dữ liệu cũ:
+
+```bash
+psql "$DATABASE_URL" -f docs/migrations/2026-11-13_fix_localhost_media_urls.sql
+```
+
+Sau khi cập nhật code và biến môi trường, khởi động lại backend:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build backend
+```
 
 ---
 

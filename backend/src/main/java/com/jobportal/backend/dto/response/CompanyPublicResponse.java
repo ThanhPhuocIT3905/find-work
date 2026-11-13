@@ -1,6 +1,7 @@
 package com.jobportal.backend.dto.response;
 
 import com.jobportal.backend.entity.Company;
+import com.jobportal.backend.util.MediaUrls;
 
 import java.time.Instant;
 import java.util.List;
@@ -35,8 +36,8 @@ public record CompanyPublicResponse(
         return new CompanyPublicResponse(
                 company.getId(),
                 company.getName(),
-                company.getLogoUrl(),
-                company.getBannerUrl(),
+                MediaUrls.normalize(company.getLogoUrl()),
+                MediaUrls.normalize(company.getBannerUrl()),
                 company.getWebsite(),
                 company.getDescription(),
                 company.getLocation(),

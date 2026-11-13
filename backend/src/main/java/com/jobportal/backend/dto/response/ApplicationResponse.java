@@ -3,6 +3,7 @@ package com.jobportal.backend.dto.response;
 import com.jobportal.backend.entity.Application;
 import com.jobportal.backend.entity.ApplicationStatus;
 import com.jobportal.backend.entity.JobStatus;
+import com.jobportal.backend.util.MediaUrls;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -32,14 +33,14 @@ public record ApplicationResponse(
                 app.getJob().getId(),
                 app.getJob().getTitle(),
                 app.getJob().getCompany().getName(),
-                app.getJob().getCompany().getLogoUrl(),
+                MediaUrls.normalize(app.getJob().getCompany().getLogoUrl()),
                 app.getJob().getStatus(),
                 app.getJob().getDeadline(),
                 app.getUser().getId(),
                 app.getUser().getFullName(),
                 app.getUser().getEmail(),
                 app.getUser().getPhone(),
-                app.getResumeUrl(),
+                MediaUrls.normalize(app.getResumeUrl()),
                 app.getCoverLetter(),
                 app.getStatus(),
                 app.getAppliedAt(),

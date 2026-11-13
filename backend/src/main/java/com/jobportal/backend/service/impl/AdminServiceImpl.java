@@ -6,6 +6,7 @@ import com.jobportal.backend.exception.ResourceNotFoundException;
 import com.jobportal.backend.repository.*;
 import com.jobportal.backend.service.AdminService;
 import com.jobportal.backend.service.NotificationService;
+import com.jobportal.backend.util.MediaUrls;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -176,7 +177,7 @@ public class AdminServiceImpl implements AdminService {
                 .email(user.getEmail())
                 .fullName(user.getFullName())
                 .phone(user.getPhone())
-                .avatarUrl(user.getAvatarUrl())
+                .avatarUrl(MediaUrls.normalize(user.getAvatarUrl()))
                 .role(user.getRole())
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())
