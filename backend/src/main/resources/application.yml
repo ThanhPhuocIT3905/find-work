@@ -1,6 +1,9 @@
 server:
   port: ${SERVER_PORT:8080}
   shutdown: graceful
+  # Tôn trọng X-Forwarded-Proto / X-Forwarded-Host do Nginx gửi lên để URL
+  # file upload không bị tạo thành http://localhost:8080 sau reverse proxy.
+  forward-headers-strategy: framework
 
 # Cấu hình Cloudflare R2 Storage (lưu trữ CV, Avatar, Logo, Banner)
 r2:
@@ -64,6 +67,11 @@ jwt:
 
 # Cấu hình CORS cho Next.js Frontend
 app:
+  # Địa chỉ công khai của backend, dùng để tạo URL file (avatar/logo/banner/CV).
+  # Ví dụ production: APP_PUBLIC_BASE_URL=https://api.findworkvn.viuphuthien.id.vn
+  # Để trống khi chạy local để giữ URL theo request hiện tại.
+  public-base-url: ${APP_PUBLIC_BASE_URL:}
+
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://find-work-olive.vercel.app,https://find-workvn.vercel.app,https://findworkvn.viuphuthien.id.vn,http://localhost:3000,http://localhost:3001}
 

@@ -4,6 +4,7 @@ import com.jobportal.backend.entity.Interview;
 import com.jobportal.backend.entity.InterviewMode;
 import com.jobportal.backend.entity.InterviewResult;
 import com.jobportal.backend.entity.InterviewStatus;
+import com.jobportal.backend.util.MediaUrls;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -42,7 +43,7 @@ public record InterviewResponse(
                 job.getId(),
                 job.getTitle(),
                 company != null ? company.getName() : null,
-                company != null ? company.getLogoUrl() : null,
+                company != null ? MediaUrls.normalize(company.getLogoUrl()) : null,
                 candidate.getId(),
                 candidate.getFullName(),
                 candidate.getEmail(),

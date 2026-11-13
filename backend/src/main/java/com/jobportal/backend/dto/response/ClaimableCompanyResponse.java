@@ -1,6 +1,7 @@
 package com.jobportal.backend.dto.response;
 
 import com.jobportal.backend.entity.Company;
+import com.jobportal.backend.util.MediaUrls;
 
 import java.util.UUID;
 
@@ -17,7 +18,7 @@ public record ClaimableCompanyResponse(
         return new ClaimableCompanyResponse(
                 company.getId(),
                 company.getName(),
-                company.getLogoUrl(),
+                MediaUrls.normalize(company.getLogoUrl()),
                 company.getWebsite(),
                 company.getLocation(),
                 company.getIndustry()

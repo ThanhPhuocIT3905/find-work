@@ -4,6 +4,7 @@ import com.jobportal.backend.dto.request.SeekerProfileRequest.ExperienceItem;
 import com.jobportal.backend.dto.request.SeekerProfileRequest.LanguageItem;
 import com.jobportal.backend.dto.request.SeekerProfileRequest.ProjectItem;
 import com.jobportal.backend.entity.SeekerProfile;
+import com.jobportal.backend.util.MediaUrls;
 
 import java.time.Instant;
 import java.util.List;
@@ -52,7 +53,7 @@ public record SeekerProfileResponse(
                 null,
                 profile.getTitle(),
                 profile.getBio(),
-                profile.getResumeUrl(),
+                MediaUrls.normalize(profile.getResumeUrl()),
                 profile.getSkills() == null ? List.of() : profile.getSkills(),
                 null,
                 null,

@@ -21,6 +21,7 @@ import com.jobportal.backend.service.CompanyService;
 import com.jobportal.backend.service.NotificationService;
 import com.jobportal.backend.util.CompanyClaimNotes;
 import com.jobportal.backend.util.CompanyDomains;
+import com.jobportal.backend.util.MediaUrls;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -169,7 +170,9 @@ public class CompanyServiceImpl implements CompanyService {
     /** Gán toàn bộ trường hồ sơ công ty từ request (dùng chung cho recruiter và admin). */
     private void applyRequest(Company company, CompanyRequest request) {
         company.setName(request.name().trim());
-        company.setLogoUrl(StringUtils.hasText(request.logoUrl()) ? request.logoUrl().trim() : null);
+        company.setLogoUrl(StringUtils.hasText(request.logoUrl())
+                ? MediaUrls.normalize(request.logoUrl().trim())
+                : null);
         company.setWebsite(normalizeUrl(request.website()));
         company.setDescription(StringUtils.hasText(request.description()) ? request.description().trim() : null);
         company.setLocation(StringUtils.hasText(request.location()) ? request.location().trim() : null);
@@ -181,7 +184,9 @@ public class CompanyServiceImpl implements CompanyService {
         company.setFoundedYear(normalizeFoundedYear(request.foundedYear()));
         company.setCulture(StringUtils.hasText(request.culture()) ? request.culture().trim() : null);
         company.setBenefits(StringUtils.hasText(request.benefits()) ? request.benefits().trim() : null);
-        company.setBannerUrl(StringUtils.hasText(request.bannerUrl()) ? request.bannerUrl().trim() : null);
+        company.setBannerUrl(StringUtils.hasText(request.bannerUrl())
+                ? MediaUrls.normalize(request.bannerUrl().trim())
+                : null);
     }
 
     @Override
@@ -452,7 +457,7 @@ public class CompanyServiceImpl implements CompanyService {
         return new CompanyClaimResponse(
                 company.getId(),
                 company.getName(),
-                company.getLogoUrl(),
+                MediaUrls.normalize(company.getLogoUrl()),
                 company.getWebsite(),
                 claim.userId(),
                 claim.email(),

@@ -1,6 +1,7 @@
 package com.jobportal.backend.dto.response;
 
 import com.jobportal.backend.entity.SeekerProfile;
+import com.jobportal.backend.util.MediaUrls;
 
 import java.time.Instant;
 import java.util.List;
@@ -27,13 +28,13 @@ public record CandidateSearchResponse(
         String phone = profile.getPhone() != null && !profile.getPhone().isBlank()
                 ? profile.getPhone()
                 : user.getPhone();
-        String resumeUrl = profile.getResumeUrl();
+        String resumeUrl = MediaUrls.normalize(profile.getResumeUrl());
         return new CandidateSearchResponse(
                 user.getId(),
                 fullName,
                 user.getEmail(),
                 phone,
-                user.getAvatarUrl(),
+                MediaUrls.normalize(user.getAvatarUrl()),
                 profile.getTitle(),
                 profile.getBio(),
                 profile.getSkills() == null ? List.of() : profile.getSkills(),

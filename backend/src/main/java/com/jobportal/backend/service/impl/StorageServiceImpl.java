@@ -75,6 +75,9 @@ public class StorageServiceImpl implements StorageService {
     @Value("${r2.prefix:findwork}")
     private String r2Prefix;
 
+    @Value("${app.public-base-url:}")
+    private String appPublicBaseUrl;
+
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
             .build();
@@ -341,13 +344,20 @@ public class StorageServiceImpl implements StorageService {
     }
 
     private String buildBackendFileGatewayUrl(String folder, String fileName) {
+        String path = "/api/public/files/" + folder + "/" + fileName;
+        // Ưu tiên địa chỉ công khai đã cấu hình: URL không phụ thuộc Host header
+        // và không bao giờ chứa localhost trên môi trường deploy.
+        if (StringUtils.hasText(appPublicBaseUrl)) {
+            return appPublicBaseUrl.trim().replaceAll("/+$", "") + path;
+        }
         try {
             return ServletUriComponentsBuilder.fromCurrentContextPath()
-                    .path("/api/public/files/")
-                    .path(folder + "/" + fileName)
+                    .path(path)
                     .toUriString();
         } catch (Exception e) {
-            return "http://localhost:8080/api/public/files/" + folder + "/" + fileName;
+            // Trả URL tương đối thay vì localhost để trình duyệt tự ghép origin
+            // của API, tránh lưu địa chỉ sai vào database.
+            return path;
         }
     }
 
