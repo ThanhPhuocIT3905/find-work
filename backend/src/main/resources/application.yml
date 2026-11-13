@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:${SERVER_PORT:8080}}
   shutdown: graceful
   # Tôn trọng X-Forwarded-Proto / X-Forwarded-Host do Nginx gửi lên để URL
   # file upload không bị tạo thành http://localhost:8080 sau reverse proxy.
