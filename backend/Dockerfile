@@ -16,7 +16,7 @@ COPY src ./src
 RUN mvn -B -ntp package -DskipTests
 
 # ---------- Stage 2: Runtime tối giản ----------
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:24-jre-alpine
 WORKDIR /app
 
 # Chạy bằng user không phải root để giảm thiểu rủi ro bảo mật
